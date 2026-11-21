@@ -1,0 +1,6 @@
+id: bridge_kit
+title: Bridge Kit
+# Crafted (GDD section 6). Planks and rope: spans water.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/bridge_kit.png

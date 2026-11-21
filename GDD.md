@@ -259,6 +259,9 @@ buildings do.
 Built: crafting from recipes (`server/dat/recipes/*.yml`, the craft
 request); one recipe exists, two crystal shards into a gem.
 
+- **Built:** the workbench, kiln and forge on 1.2 (`crafting.go`, recipes
+  with `station:` in `server/dat/recipes`). Using a station lists its
+  recipes; ingredients come from what you carry, then the depot.
 - **Stations.** Recipes are made at a station:
   - **workbench:** planks, rope, ladders;
   - **kiln:** glass and bricks;

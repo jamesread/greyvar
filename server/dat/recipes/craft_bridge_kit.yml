@@ -1,0 +1,12 @@
+id: craft_bridge_kit
+title: Bridge Kit
+# At a workbench (GDD section 6).
+station: workbench
+inputs:
+  - item: planks
+    count: 6
+  - item: rope
+    count: 2
+outputs:
+  - item: bridge_kit
+    count: 1

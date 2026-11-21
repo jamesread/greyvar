@@ -9,6 +9,8 @@ package greyvarserver
 // entity is the one the hint is about, so the button acts on exactly it.
 
 import (
+	"strings"
+
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
 )
 
@@ -22,8 +24,13 @@ func (s *serverInterface) entityUseLabel(rp *RemotePlayer, ent *Entity) string {
 		return "Try on"
 	}
 	if entdef.Dialog != "" {
-		if entdef.Dialog == requestBoardDialog {
+		switch {
+		case entdef.Dialog == requestBoardDialog:
 			return "Read"
+		case strings.HasPrefix(entdef.Dialog, craftDialogPrefix):
+			return "Craft"
+		case entdef.Dialog == depotDialog:
+			return "Open"
 		}
 		return "Talk"
 	}

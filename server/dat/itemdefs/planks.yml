@@ -1,0 +1,6 @@
+id: planks
+title: Planks
+# Crafted (GDD section 6). Sawn from wood. Bridges a gap, blocks a doorway, burns as fuel.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/planks.png

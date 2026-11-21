@@ -1,0 +1,6 @@
+id: bricks
+title: Bricks
+# Crafted (GDD section 6). Fired clay.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/bricks.png

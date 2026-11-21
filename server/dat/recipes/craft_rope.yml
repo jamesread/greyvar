@@ -1,0 +1,10 @@
+id: craft_rope
+title: Rope
+# At a workbench (GDD section 6).
+station: workbench
+inputs:
+  - item: hay
+    count: 2
+outputs:
+  - item: rope
+    count: 1

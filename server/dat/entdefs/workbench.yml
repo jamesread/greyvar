@@ -1,0 +1,9 @@
+# A workbench on isleOfStarting 1.2 (GDD section 6): use it to craft its
+# recipes (server/dat/recipes with station: workbench; server crafting.go).
+# Art: res/sprites/workshop.
+title: workbench
+solid: true
+initialState: idle
+states:
+  idle: {}
+dialog: "@craft:workbench"

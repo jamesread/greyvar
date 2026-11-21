@@ -1,0 +1,12 @@
+id: craft_ladder
+title: Ladder
+# At a workbench (GDD section 6).
+station: workbench
+inputs:
+  - item: planks
+    count: 4
+  - item: rope
+    count: 1
+outputs:
+  - item: ladder
+    count: 1

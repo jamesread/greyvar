@@ -1,0 +1,12 @@
+id: craft_iron_ingot
+title: Iron Ingot
+# At a forge (GDD section 6).
+station: forge
+inputs:
+  - item: iron_ore
+    count: 2
+  - item: coal
+    count: 1
+outputs:
+  - item: iron_ingot
+    count: 1

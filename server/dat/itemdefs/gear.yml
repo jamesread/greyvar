@@ -1,0 +1,6 @@
+id: gear
+title: Gear
+# Crafted (GDD section 6). Fits a machine socket.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/gear.png

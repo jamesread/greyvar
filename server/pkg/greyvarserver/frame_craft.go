@@ -17,6 +17,13 @@ func processCraftRequest(s *serverInterface, rp *RemotePlayer, req *pb.CraftRequ
 		return
 	}
 
+	// Station recipes are made at their station (crafting.go).
+	if recipe.Station != "" && !s.nearStation(rp, recipe.Station) {
+		msg := "Make this at a " + recipe.Station + "."
+		rp.PendingHudMessage = &msg
+		return
+	}
+
 	if !rp.canAfford(recipe.Inputs) {
 		msg := "Missing ingredients"
 		rp.PendingHudMessage = &msg

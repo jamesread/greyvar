@@ -1,0 +1,12 @@
+id: craft_gear
+title: Gear
+# At a forge (GDD section 6).
+station: forge
+inputs:
+  - item: iron_ingot
+    count: 1
+  - item: copper_ore
+    count: 1
+outputs:
+  - item: gear
+    count: 1

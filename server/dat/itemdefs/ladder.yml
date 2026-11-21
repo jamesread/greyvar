@@ -1,0 +1,6 @@
+id: ladder
+title: Ladder
+# Crafted (GDD section 6). Climbs a high ledge.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/ladder.png

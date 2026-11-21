@@ -16,4 +16,7 @@ type RecipeDefinition struct {
 	Title   string         `yaml:"title" json:"title"`
 	Inputs  []RecipeInput  `yaml:"inputs" json:"inputs"`
 	Outputs []RecipeOutput `yaml:"outputs" json:"outputs"`
+	// Station: the crafting station (entity definition, e.g. workbench) this
+	// can only be made at; "" for anywhere.
+	Station string `yaml:"station,omitempty" json:"station,omitempty"`
 }

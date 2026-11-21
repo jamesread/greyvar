@@ -129,6 +129,8 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 			s.shopAction(rp, action)
 		case strings.HasPrefix(action, "depot:"):
 			s.depotAction(rp, action)
+		case strings.HasPrefix(action, "craft:"):
+			s.craftAction(rp, action)
 		}
 		// Generated dialogs show the result (balances, notes): rebuild.
 		if nd := s.dialogFor(rp, at.name); nd != nil {
@@ -231,6 +233,9 @@ func (s *serverInterface) dialogFor(rp *RemotePlayer, name string) *dialogs.Dial
 	}
 	if key, ok := strings.CutPrefix(name, riftPortalDialog); ok {
 		return s.riftPortalChoice(key)
+	}
+	if station, ok := strings.CutPrefix(name, craftDialogPrefix); ok {
+		return s.craftDialog(rp, station)
 	}
 	if name == depotDialog {
 		return s.depotDialogFor(rp)

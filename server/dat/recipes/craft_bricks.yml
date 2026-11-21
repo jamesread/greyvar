@@ -1,0 +1,12 @@
+id: craft_bricks
+title: Bricks
+# At a kiln (GDD section 6).
+station: kiln
+inputs:
+  - item: clay
+    count: 2
+  - item: coal
+    count: 1
+outputs:
+  - item: bricks
+    count: 2

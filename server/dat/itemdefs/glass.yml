@@ -1,0 +1,6 @@
+id: glass
+title: Glass
+# Crafted (GDD section 6). Melted sand.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/glass.png

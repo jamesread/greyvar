@@ -1,0 +1,6 @@
+id: iron_key
+title: Iron Key
+# Crafted (GDD section 6). Opens a forged lock.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/iron_key.png

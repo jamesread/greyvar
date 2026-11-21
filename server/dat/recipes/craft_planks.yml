@@ -1,0 +1,10 @@
+id: craft_planks
+title: Planks
+# At a workbench (GDD section 6).
+station: workbench
+inputs:
+  - item: wood
+    count: 2
+outputs:
+  - item: planks
+    count: 3

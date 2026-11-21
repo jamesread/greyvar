@@ -1,0 +1,12 @@
+id: craft_lantern
+title: Lantern
+# At a forge (GDD section 6).
+station: forge
+inputs:
+  - item: glass
+    count: 1
+  - item: iron_ingot
+    count: 1
+outputs:
+  - item: lantern
+    count: 1

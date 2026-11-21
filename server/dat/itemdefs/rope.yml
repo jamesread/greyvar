@@ -1,0 +1,6 @@
+id: rope
+title: Rope
+# Crafted (GDD section 6). Twisted from hay.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/rope.png

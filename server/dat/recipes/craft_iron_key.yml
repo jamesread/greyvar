@@ -1,0 +1,10 @@
+id: craft_iron_key
+title: Iron Key
+# At a forge (GDD section 6).
+station: forge
+inputs:
+  - item: iron_ingot
+    count: 1
+outputs:
+  - item: iron_key
+    count: 1

@@ -1,0 +1,6 @@
+id: iron_ingot
+title: Iron Ingot
+# Crafted (GDD section 6). Smelted iron.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/iron_ingot.png

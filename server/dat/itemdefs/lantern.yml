@@ -1,0 +1,6 @@
+id: lantern
+title: Lantern
+# Crafted (GDD section 6). Lights a dark room.
+stackMax: 99
+category: crafted
+icon: img/textures/items/icons/lantern.png
