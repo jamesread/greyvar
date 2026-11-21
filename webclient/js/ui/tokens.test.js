@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONTRAST_PAIRS, SIZES, THEMES, contrast, cssVariables } from './tokens.js'
+import { CONTRAST_PAIRS, HIGH_CONTRAST_PAIRS, SIZES, THEMES, contrast, cssVariables } from './tokens.js'
 
 describe('UI tokens', () => {
   it('computes WCAG contrast', () => {
@@ -15,6 +15,12 @@ describe('UI tokens', () => {
         expect(contrast(theme[fg], theme[bg])).toBeGreaterThanOrEqual(min)
       })
     }
+  }
+
+  for (const [fg, bg, min] of HIGH_CONTRAST_PAIRS) {
+    it(`high: ${fg} on ${bg} is at least ${min}:1`, () => {
+      expect(contrast(THEMES.high[fg], THEMES.high[bg])).toBeGreaterThanOrEqual(min)
+    })
   }
 
   it('keeps text readable and targets touchable', () => {

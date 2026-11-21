@@ -212,10 +212,39 @@ ones; section 14) and where a player stands (everyone starts at the plaza).
 | Walk | WASD / arrows | click a spot: the server finds the path (`walkto.go`); near a map edge, onto the next map | on-screen D-pad, or tap a spot |
 | Use | E | | a **Use** button that appears only when using would do something, labelled with what (Talk, Sit, Gather, Build, Craft, Collect...) |
 | Hotbar | 1-8 | wheel, click | tap |
-| Menus | Esc | click | Menu button, tap options, swipe long lists |
+| Menus | Esc, arrows/WASD, Enter/E, Tab | hover, click | Menu button, tap options, swipe long lists |
 
-The use hint comes from the server (`use_hint.go`), so the label is always
-what will happen. Menus and NPC dialogs hide the HUD and work by tap.
+A **gamepad** works in menus and dialogs too: d-pad or stick to move, A to
+choose, B to go back. The use hint comes from the server (`use_hint.go`), so
+the label is always what will happen.
+
+**Interface and accessibility.** Menus and NPC dialogs are one system
+(`webclient/js/ui`, rules in `res/UI_RULES.md`), drawn as HTML over the game
+in the same pixel style as the HUD:
+
+- **One focus model:** keys, gamepad, mouse and touch all move the same
+  focus, shown by a yellow ring. On-screen hints follow the last input
+  used.
+- **Controls:** list items, radio groups (yes/no in place of checkboxes)
+  and sliders.
+- **NPC dialogs** are a traditional box at the bottom of the screen, or at
+  the top when the speaker is low, so they stay visible. The box has a
+  nameplate, the speaker's portrait, text that types out (a press skips
+  it), pages with a continue mark, then the choices.
+- **Item amounts** show as a count and the item's icon ("6x" and the
+  planks icon), read as "6 planks".
+- **Accessibility is a requirement, not an extra:**
+  - WCAG 2.2 AA contrast, checked by tests: 4.5:1 for text, 3:1 for
+    controls and focus.
+  - 16px or larger text; touch targets of 44px or more.
+  - States are never shown by colour alone: selected options have a check
+    mark, and disabled items a cross and a reason.
+  - Screen readers hear names, roles and values, the dialog text and HUD
+    messages.
+  - Reduced motion is respected.
+- **Settings** (saved per device): text size (up to 200%), pixel or plain
+  font, dialog text speed (including instant), high contrast, reduced
+  motion, menu size, control hints, touch controls, music.
 
 **Looks.** Players are adult characters on a layered rig: hairstyles and
 colours, beards (Claire), dresses, shirts, trousers and shoes (Geraldine),
@@ -507,13 +536,16 @@ API reference: `server/dat/modes/README.md`.
 - **Further islands and tier 3.**
 - **Fire hazards** doused with water (filed as a bead).
 - **Audio:** music and sound for places and actions.
-- **Accessibility:** text size, colour contrast for UI, input options.
+- **Accessibility:** a screen-reader pass with real assistive technology;
+  remapping keys; colour-blind checks on the world art (the UI is covered
+  in section 4).
 
 ## 15. Related documents and code
 
 | Document or code | Covers |
 |---|---|
 | `res/ART_RULES.md` | art: grids, scale, perspective, colour, props and buildings |
+| `res/UI_RULES.md` | menus, dialogs and HUD: tokens, controls, input, accessibility |
 | `res/sprites/README.md` | the character rig and sprite pipeline |
 | `res/sprites/interiors/README.md` | furniture, buildings, the plaza, seats |
 | `res/sprites/workshop/README.md` | resource, machine and station art |

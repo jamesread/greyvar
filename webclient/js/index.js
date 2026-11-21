@@ -79,6 +79,8 @@ export function init() {
 
   const canvas = window.phaser.canvas
   canvas.setAttribute('tabindex', '0')
+  canvas.setAttribute('role', 'application')
+  canvas.setAttribute('aria-label', 'Greyvar game world. Escape opens the menu.')
   canvas.addEventListener('pointerdown', () => canvas.focus())
 
   window.debugGreyvarScenes = sceneSnapshot

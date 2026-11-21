@@ -116,7 +116,7 @@
   color: var(--gv-text);
   cursor: pointer;
   outline: none;
-  border: var(--gv-size-focus-ring) solid transparent;
+  border: var(--gv-size-focus-ring) solid var(--gv-row-border);
   overflow-wrap: anywhere;
 }
 
@@ -315,6 +315,7 @@
 
 /* NPC dialog: a box at the bottom (or top) with a nameplate and portrait. */
 .gv-dialog {
+  flex-wrap: wrap;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -357,7 +358,10 @@
 }
 
 .gv-dialog-main {
-  flex: 1;
+  /* wraps under the portrait when the box is narrow (phones, big text) */
+  flex: 1 1 14em;
+  overflow-y: auto;
+  max-height: calc(100dvh - 140px);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -418,4 +422,12 @@
 
 .gv-ui[data-hints='off'] .gv-hints {
   display: none;
+}
+
+/* Narrow screens: a smaller portrait, so the text keeps its width. */
+@media (max-width: 520px) {
+  .gv-portrait {
+    width: 56px;
+    height: 56px;
+  }
 }

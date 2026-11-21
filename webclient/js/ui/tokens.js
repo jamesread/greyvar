@@ -10,6 +10,7 @@ export const THEMES = {
     overlay: 'rgba(8, 10, 22, 0.62)',
     panel: '#1b2038',
     row: '#232a4a',
+    rowBorder: '#232a4a', // rows are told apart by their fill here
     frameOuter: '#06070f',
     frame: '#4ecca3',
     frameInner: '#2a8f6f',
@@ -29,6 +30,7 @@ export const THEMES = {
     overlay: 'rgba(0, 0, 0, 0.8)',
     panel: '#000000',
     row: '#000000',
+    rowBorder: '#9a9a9a', // no fill difference: a visible edge instead
     frameOuter: '#000000',
     frame: '#ffffff',
     frameInner: '#ffffff',
@@ -87,6 +89,10 @@ export const CONTRAST_PAIRS = [
   ['frame', 'panel', 3],
   ['frame', 'frameOuter', 3]
 ]
+
+// In high contrast, rows have the same fill as the panel, so their edge
+// must show (3:1).
+export const HIGH_CONTRAST_PAIRS = [['rowBorder', 'panel', 3]]
 
 function channel (v) {
   const c = v / 255

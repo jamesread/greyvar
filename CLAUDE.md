@@ -83,4 +83,6 @@ _Add a brief overview of your project architecture_
 - **Art:** all new or redrawn art follows [res/ART_RULES.md](res/ART_RULES.md) (16px grid, a character is one tile,
   flat 2D top-down front view, binary alpha, <=16 colours, contrast against every ground it stands on).
   Check with `python3 res/tools/artcheck.py`; review perspective by eye.
+- **UI:** menus, dialogs and HUD follow [res/UI_RULES.md](res/UI_RULES.md) (one design and focus model;
+  colours only from `webclient/js/ui/tokens.js`, WCAG AA contrast tested; item amounts as `{item:id:n}` tokens).
 
