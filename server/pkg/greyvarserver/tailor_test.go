@@ -110,7 +110,7 @@ func TestGeraldineChangesClothes(t *testing.T) {
 func TestProfessorIvanChangesSkinTone(t *testing.T) {
 	s := tailorServer(t)
 	const world = "isleOfStarting_dev_tiled"
-	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", X: 14 * 16, Y: 11 * 16, WorldId: world, GridId: "0.0.tmj"}
+	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", X: 12 * 16, Y: 11 * 16, WorldId: world, GridId: "0.0.tmj"}
 	s.entityInstances[player.ServerId] = player
 	rp := &RemotePlayer{Username: "guest", Entity: player, CurrentWorldId: world, CurrentGridId: "0.0.tmj",
 		KnownEntities: map[int64]*Entity{}, KnownEntdefs: map[string]bool{}, currentFrame: &pb.ServerUpdate{}}
@@ -148,7 +148,7 @@ func TestProfessorIvanChangesSkinTone(t *testing.T) {
 		processDialogChoiceRequest(s, rp, &pb.DialogChoiceRequest{EntityId: ivan.ServerId, Node: node, Option: option})
 		return rp.currentFrame.Dialog
 	}
-	tones := choose("hello", 0)
+	tones := choose("hello", 3)
 	if tones == nil || tones.Node != "tones" || !strings.HasSuffix(tones.Options[0].Label, "(wearing)") {
 		t.Fatalf("tone choices should mark the current rose: %+v", tones)
 	}
@@ -158,8 +158,8 @@ func TestProfessorIvanChangesSkinTone(t *testing.T) {
 
 	player.X, player.Y = 6*16, 10*16
 	walk(+1)
-	if rp.CurrentGridId != "0.0.tmj" || player.X != 14*16 || player.Y != 11*16 {
-		t.Fatalf("back out in front of his door (11,14), got %s (%d,%d)", rp.CurrentGridId, player.Y/16, player.X/16)
+	if rp.CurrentGridId != "0.0.tmj" || player.X != 12*16 || player.Y != 11*16 {
+		t.Fatalf("back out in front of his door (11,12), got %s (%d,%d)", rp.CurrentGridId, player.Y/16, player.X/16)
 	}
 }
 

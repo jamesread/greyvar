@@ -1,12 +1,17 @@
 import Phaser from 'phaser'
 import { initMovementInput } from '../MovementInput.js'
 import { initInteractInput } from '../InteractInput.js'
-import { initHudShortcutButtons } from '../HudShortcutButtons.js'
+import { initHudShortcutButtons, layoutHudShortcutButtons, makeHudButton } from '../HudShortcutButtons.js'
 import { initMenuShortcuts } from '../MenuShortcuts.js'
-import { initTouchControls } from '../TouchControls.js'
+import { initTouchControls, layoutTouchControls } from '../TouchControls.js'
 import { createFloatingMessageBox } from '../ui/FloatingMessageBox.js'
 import { preloadMenuBorder } from '../menu/menuBorder.js'
 import Hotbar from '../hud/Hotbar.js'
+import { HUD_MARGIN } from '../hud/hudLayout.js'
+
+// Phones report the new size a little after entering or leaving fullscreen
+// (or rotating): lay the HUD out again over the next moments.
+const RELAYOUT_DELAYS_MS = [0, 100, 300, 600]
 
 export default class HudScene extends Phaser.Scene {
   constructor () {
@@ -15,7 +20,6 @@ export default class HudScene extends Phaser.Scene {
 
   preload () {
     this.load.setBaseURL('/res/')
-    this.load.image('menu', 'img/textures/hud/menu.png')
     preloadMenuBorder(this.load)
   }
 
@@ -26,14 +30,34 @@ export default class HudScene extends Phaser.Scene {
     initHudShortcutButtons(this)
     initMenuShortcuts(this)
 
-    const btnMenu = this.add.image(60, 60, 'menu')
-    btnMenu.setScrollFactor(0)
-    btnMenu.setDepth(100)
-    btnMenu.setInteractive({ useHandCursor: true })
-    btnMenu.on('pointerdown', this.mnuClicked)
+    // The pause menu button, in the menu system's style (top left).
+    this.btnMenu = makeHudButton(this, 'Menu', () => this.mnuClicked())
 
     this.floatingMessage = createFloatingMessageBox(this)
     this.hotbar = new Hotbar(this)
+
+    this.relayout = () => {
+      this.btnMenu.setPosition(HUD_MARGIN + this.btnMenu.getBounds().width / 2, HUD_MARGIN + this.btnMenu.getBounds().height / 2)
+      this.hotbar?.layout()
+      layoutTouchControls()
+      layoutHudShortcutButtons()
+    }
+    this.relayoutSoon = () => {
+      this.scale.refresh()
+      for (const ms of RELAYOUT_DELAYS_MS) {
+        this.time.delayedCall(ms, () => {
+          this.scale.refresh()
+          this.relayout()
+        })
+      }
+    }
+    this.scale.on('resize', this.relayout)
+    this.scale.on('enterfullscreen', this.relayoutSoon)
+    this.scale.on('leavefullscreen', this.relayoutSoon)
+    this.scale.on('orientationchange', this.relayoutSoon)
+    document.addEventListener('fullscreenchange', this.relayoutSoon)
+    document.addEventListener('webkitfullscreenchange', this.relayoutSoon)
+    this.relayout()
 
     this.input.keyboard?.on('keydown-ESC', this.onEscape, this)
     this.events.once('shutdown', this.onShutdown, this)
@@ -89,6 +113,12 @@ export default class HudScene extends Phaser.Scene {
 
   onShutdown () {
     this.input.keyboard?.off('keydown-ESC', this.onEscape, this)
+    this.scale.off('resize', this.relayout)
+    this.scale.off('enterfullscreen', this.relayoutSoon)
+    this.scale.off('leavefullscreen', this.relayoutSoon)
+    this.scale.off('orientationchange', this.relayoutSoon)
+    document.removeEventListener('fullscreenchange', this.relayoutSoon)
+    document.removeEventListener('webkitfullscreenchange', this.relayoutSoon)
     this.floatingMessage?.destroy()
     this.floatingMessage = null
     this.hotbar?.destroy()

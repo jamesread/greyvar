@@ -1,0 +1,20 @@
+# The plaza on isleOfStarting 1.1 (the rift hub): outdoor props made with
+# PixelLab create_image_pro (48x48, Claire's salon as the style image; the
+# paving at 160x128 with its cobbles refilled, see README.md). One image each
+# in plaza/<name>.png; `python3 build_props.py plaza.yml` writes
+# res/img/textures/tilesets/plaza.{png,tsx}.
+# footprint: [w, h] px, centred at the canvas bottom (stand props only).
+# seats: how many can sit on it side by side (the use key; server sit.go).
+tile: [144, 112]
+props:
+  fountain: {kind: stand, footprint: [40, 16]}
+  notice_board: {kind: stand, footprint: [32, 8]}
+  street_lamp: {kind: stand, footprint: [8, 8]}
+  park_bench: {kind: stand, seats: 2, footprint: [40, 8]}
+  planter: {kind: stand, footprint: [24, 16]}
+  rift_dais: {kind: floor}
+  plaza_paving: {kind: floor}
+  # The square alternative: a slab grid in a raised kerb (create_image_pro
+  # 144x112 without background removal, white margin cut, then 9-sliced:
+  # corners kept, kerb segments and slab blocks repeated to fill 144x112).
+  town_square_paving: {kind: floor}

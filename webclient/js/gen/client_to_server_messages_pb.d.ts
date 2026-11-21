@@ -63,6 +63,11 @@ export declare type ClientRequests = Message<"greyvarproto.ClientRequests"> & {
    * @generated from field: greyvarproto.RiftRequest riftRequest = 10;
    */
   riftRequest?: RiftRequest | undefined;
+
+  /**
+   * @generated from field: greyvarproto.WalkToRequest walkToRequest = 11;
+   */
+  walkToRequest?: WalkToRequest | undefined;
 };
 
 /**
@@ -70,6 +75,32 @@ export declare type ClientRequests = Message<"greyvarproto.ClientRequests"> & {
  * Use `create(ClientRequestsSchema)` to create a new message.
  */
 export declare const ClientRequestsSchema: GenMessage<ClientRequests>;
+
+/**
+ * Click/tap to walk: the server finds a path on the player's current map to
+ * the map pixel (x, y) and walks them there (walkto.go). A target near an
+ * edge that leads to another map walks them off that edge into it. A move
+ * key cancels it.
+ *
+ * @generated from message greyvarproto.WalkToRequest
+ */
+export declare type WalkToRequest = Message<"greyvarproto.WalkToRequest"> & {
+  /**
+   * @generated from field: int32 x = 1;
+   */
+  x: number;
+
+  /**
+   * @generated from field: int32 y = 2;
+   */
+  y: number;
+};
+
+/**
+ * Describes the message greyvarproto.WalkToRequest.
+ * Use `create(WalkToRequestSchema)` to create a new message.
+ */
+export declare const WalkToRequestSchema: GenMessage<WalkToRequest>;
 
 /**
  * Enter a rift, a generated puzzle world (console `rift`), or leave the one

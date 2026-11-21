@@ -15,6 +15,16 @@ message ClientRequests {
 	AppearanceRequest appearanceRequest = 8;
 	DialogChoiceRequest dialogChoiceRequest = 9;
 	RiftRequest riftRequest = 10;
+	WalkToRequest walkToRequest = 11;
+}
+
+// Click/tap to walk: the server finds a path on the player's current map to
+// the map pixel (x, y) and walks them there (walkto.go). A target near an
+// edge that leads to another map walks them off that edge into it. A move
+// key cancels it.
+message WalkToRequest {
+	int32 x = 1;
+	int32 y = 2;
 }
 
 // Enter a rift, a generated puzzle world (console `rift`), or leave the one

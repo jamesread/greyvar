@@ -41,13 +41,26 @@ func (s *serverInterface) processPlayerRequests() {
 		// One move per player per frame (that is the walking speed); later
 		// moves wait for the next frame rather than being dropped.
 		var deferred []*pb.ClientRequests
-		moved := false
+		// Being ejected from a portal uses the frame's move; the player's
+		// own moves meanwhile are dropped, not queued.
+		ejecting := s.tickEjection(p)
+		moved := ejecting
 
 		for len(p.pendingRequests) > 0 {
 			req := p.pendingRequests[0]
 			p.pendingRequests = p.pendingRequests[1:]
 
-			if req.MoveRequest != nil {
+			// A move key takes over from click-to-walk.
+			if req.MoveRequest != nil && (req.MoveRequest.X != 0 || req.MoveRequest.Y != 0) {
+				p.walk = nil
+			}
+
+			if req.WalkToRequest != nil {
+				processWalkToRequest(s, p, req.WalkToRequest)
+			}
+
+			// Moves made while being ejected are dropped, not queued.
+			if req.MoveRequest != nil && !ejecting {
 				if moved {
 					deferred = append(deferred, &pb.ClientRequests{MoveRequest: req.MoveRequest})
 				} else {
@@ -95,6 +108,14 @@ func (s *serverInterface) processPlayerRequests() {
 			deferred = deferred[len(deferred)-maxDeferredMoves:]
 		}
 		p.pendingRequests = append(deferred, p.pendingRequests...)
+
+		// A click/tap walk takes this frame's step if nothing else did.
+		if !moved {
+			s.tickWalk(p)
+		}
+
+		// Then any portal nearby pulls them in (portal_gravity.go).
+		s.tickPortalGravity(p)
 
 	}
 }

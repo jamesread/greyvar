@@ -1,0 +1,10 @@
+# The notice board in the plaza (isleOfStarting 1.1). Its art is the
+# notice_board prop drawn over it; this entity is where you use it. Using it
+# opens the islanders' requests ("@requests", server requests.go and
+# server/dat/requests.yml).
+title: noticeBoard
+solid: true
+initialState: idle
+states:
+  idle: {}
+dialog: "@requests"

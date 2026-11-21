@@ -1,7 +1,9 @@
 package rig
 
 import (
+	"image"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -300,5 +302,73 @@ func TestAdultHandsInPocketsStance(t *testing.T) {
 	}
 	if diff == 0 {
 		t.Fatal("pockets stance is identical to the natural idle")
+	}
+}
+
+// Shoes: two styles in every pose; lace-ups cover the ankle as well, so
+// they are taller than flats; new looks start in lace-ups.
+func TestAdultShoes(t *testing.T) {
+	r := loadAdult(t)
+	if r.Spec.StartParts["shoes"] != "laced" {
+		t.Fatalf("startParts.shoes = %q, want laced", r.Spec.StartParts["shoes"])
+	}
+	height := func(img *image.NRGBA) int { return opaqueBounds(img).Dy() }
+	for _, p := range r.Poses {
+		laced, err := ReadPNG(r.PartPath("shoes", "laced", p.Parts["shoes"]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		flats, err := ReadPNG(r.PartPath("shoes", "flats", p.Parts["shoes"]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if height(flats) == 0 {
+			t.Errorf("pose %s: no flats drawn", p.Name)
+		}
+		if height(laced) <= height(flats) {
+			t.Errorf("pose %s: lace-ups (%d rows) should be taller than flats (%d)", p.Name, height(laced), height(flats))
+		}
+	}
+}
+
+// Front and back, standing or walking, the legs are split by a single
+// outline line (the same leg width whether you stand or walk).
+func TestAdultLegGapIsOneLine(t *testing.T) {
+	r := loadAdult(t)
+	outline, _ := ParseHex(r.Spec.Fixed[0])
+	pants := map[RGB]bool{}
+	for _, k := range r.Spec.Slots["pants"] {
+		c, _ := ParseHex(k)
+		pants[c] = true
+	}
+	fs := r.Spec.FrameSize
+	for _, p := range r.Poses {
+		if !strings.Contains(p.Name, "_south_") && !strings.Contains(p.Name, "_north_") {
+			continue
+		}
+		img, err := ReadPNG(r.PartPath("pants", "default", p.Parts["pants"]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for y := 0; y < fs; y++ {
+			for x := 1; x < fs; x++ {
+				left, lok := rgbAt(img, x-1, y)
+				c, ok := rgbAt(img, x, y)
+				if !lok || !ok || !pants[left] || c != outline {
+					continue
+				}
+				run := x
+				for run < fs {
+					c, ok := rgbAt(img, run, y)
+					if !ok || c != outline {
+						break
+					}
+					run++
+				}
+				if right, ok := rgbAt(img, run, y); ok && pants[right] && run-x > 1 {
+					t.Errorf("pose %s row %d: %d px gap between the legs", p.Name, y, run-x)
+				}
+			}
+		}
 	}
 }

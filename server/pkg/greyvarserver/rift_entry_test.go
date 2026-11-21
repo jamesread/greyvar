@@ -110,3 +110,100 @@ func TestConsolePuzzleCommand(t *testing.T) {
 		t.Fatalf("puzzle mechanics=lever,keyChest: %q", last())
 	}
 }
+
+// Coming back out of a rift, the portal throws you forward out of it
+// (south by default), easing to a stop; moves made meanwhile are dropped.
+func TestPortalEjectsReturningPlayer(t *testing.T) {
+	s, ann, _ := partyServer(t)
+	portal := isleRiftPortal(t, s)
+	stepOn(s, ann, portal.X, portal.Y)
+	if s.riftFor(ann.CurrentWorldId) == nil {
+		t.Fatal("ann should be in a rift")
+	}
+	if err := s.leaveRift(ann); err != nil {
+		t.Fatal(err)
+	}
+	if ann.CurrentGridId != "1.1.tmj" || ann.Entity.X != portal.X || ann.Entity.Y != portal.Y || ann.eject == nil {
+		t.Fatalf("ann should land on the portal and be ejected: (%d,%d) %+v", ann.Entity.X, ann.Entity.Y, ann.eject)
+	}
+	frame := func() {
+		s.frameTime += 70_000_000
+		ann.pendingRequests = append(ann.pendingRequests, &pb.ClientRequests{MoveRequest: &pb.MoveRequest{Y: -1}})
+		s.processPlayerRequests()
+	}
+	frame() // grid not sent yet: held on the portal
+	ann.NeedsGridUpdate = false
+	var ys []int32
+	for i := 0; i < ejectHoldFrames+len(ejectSteps); i++ {
+		frame()
+		ys = append(ys, ann.Entity.Y)
+	}
+	if ann.Entity.X != portal.X || ann.Entity.Y != portal.Y+32 {
+		t.Fatalf("ejected to (%d,%d), want 32 px south of the portal (%d,%d); path %v", ann.Entity.X, ann.Entity.Y, portal.X, portal.Y+32, ys)
+	}
+	if ann.eject == nil {
+		t.Fatal("the last frame of the push still ignores moves")
+	}
+	// The next frame is yours again: one step, not the moves sent meanwhile.
+	frame()
+	if ann.eject != nil || ann.Entity.Y != portal.Y+32-DISTANCE_PER_REQUEST {
+		t.Fatalf("after the push you walk one step (dropped moves are not queued): y=%d", ann.Entity.Y)
+	}
+	if s.riftFor(ann.CurrentWorldId) != nil {
+		t.Fatal("the push must not send ann back in")
+	}
+}
+
+// Portal gravity: standing near the portal draws you to its centre, and only
+// there does it take you; from the edge of the pull you can walk away.
+func TestPortalGravityDrawsPlayersIn(t *testing.T) {
+	s, ann, bob := partyServer(t)
+	portal := isleRiftPortal(t, s)
+	idle := func(rp *RemotePlayer) {
+		s.frameTime += 70_000_000
+		s.processPlayerRequests()
+	}
+
+	// Out of range: nothing happens.
+	bob.Entity.X, bob.Entity.Y = portal.X, portal.Y+30
+	idle(bob)
+	if bob.Entity.Y != portal.Y+30 {
+		t.Fatalf("30 px away should be out of the pull, moved to y=%d", bob.Entity.Y)
+	}
+	bob.Entity.X, bob.Entity.Y = 200, 200
+
+	// In range: drawn in, gently then faster, and taken at the centre.
+	ann.Entity.X, ann.Entity.Y = portal.X, portal.Y+20
+	var ys []int32
+	for i := 0; i < 20 && ann.CurrentGridId == "1.1.tmj" && s.riftFor(ann.CurrentWorldId) == nil; i++ {
+		before := ann.Entity.Y
+		idle(ann)
+		if s.riftFor(ann.CurrentWorldId) == nil {
+			ys = append(ys, ann.Entity.Y)
+			if ann.Entity.Y >= before {
+				t.Fatalf("ann should be pulled closer every frame: %v", ys)
+			}
+		}
+	}
+	if s.riftFor(ann.CurrentWorldId) == nil {
+		t.Fatalf("ann should be drawn into the rift, path %v", ys)
+	}
+	if len(ys) < 3 {
+		t.Fatalf("the pull should take a few frames, not snap: %v", ys)
+	}
+	for _, y := range ys[:len(ys)-1] {
+		if y-portal.Y <= int32(portalCapturePx) {
+			t.Fatalf("taken only at the centre, but was at %d px earlier: %v", y-portal.Y, ys)
+		}
+	}
+
+	// From the edge of the pull, walking away wins.
+	bob.Entity.X, bob.Entity.Y = portal.X, portal.Y+24
+	for i := 0; i < 4; i++ {
+		bob.pendingRequests = append(bob.pendingRequests, &pb.ClientRequests{MoveRequest: &pb.MoveRequest{Y: 1}})
+		idle(bob)
+	}
+	if bob.Entity.Y <= portal.Y+24 || s.riftFor(bob.CurrentWorldId) != nil {
+		t.Fatalf("bob should walk out of the pull, is at y=%d", bob.Entity.Y-portal.Y)
+	}
+}

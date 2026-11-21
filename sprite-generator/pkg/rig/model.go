@@ -45,6 +45,9 @@ type RigSpec struct {
 	// Hidden[slot] lists palettes that only data uses (a mannequin's grey
 	// skin): never picked for a new player's random look, nor offered.
 	Hidden   map[string][]string `yaml:"hidden,omitempty"`
+	// StartParts: layers every new look starts with (instead of a random
+	// variant), e.g. shoes: laced.
+	StartParts map[string]string `yaml:"startParts,omitempty"`
 	Defaults Defaults            `yaml:"defaults"`
 	Outputs  Outputs                        `yaml:"outputs"`
 	// Hitbox is the collision box [x, y, w, h] within the 16px cell the

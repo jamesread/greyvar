@@ -1,6 +1,7 @@
 package greyvarserver;
 
 import (
+	"net"
 	"fmt"
 	"os"
 	"sync"
@@ -39,6 +40,8 @@ type serverInterface struct {
 	entityVisuals *tiled.EntityVisualCatalog
 	// dialogs are loaded NPC conversations (dat/dialogs), by name.
 	dialogs map[string]*dialogs.Dialog
+	// requestBook: the notice board requests (requests.go), loaded once.
+	requestBook *requestBook
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.
@@ -281,7 +284,7 @@ func playerKey(rp *RemotePlayer) string {
 	return rp.key
 }
 
-func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
+func (s *serverInterface) onConnected(c *websocket.Conn, pid string) (*RemotePlayer) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -303,7 +306,7 @@ func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
 	}
 
 	entityId := s.nextEntityId()
-	username := fmt.Sprintf("player%d", entityId)
+	username, persistent := s.usernameFor(pid, entityId)
 
 	playerEntity := Entity {
 		X: spawnX,
@@ -335,8 +338,12 @@ func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
 		KnownItemdefs: make(map[string]bool),
 		KnownRecipes: make(map[string]bool),
 		TimeOfLastMoveRequest: s.frameTime,
+		persistent: persistent,
 	}
-	s.giveStarterSeeds(rp)
+	if !persistent || !s.loadProfile(rp) {
+		s.giveStarterSeeds(rp)
+		s.saveProfile(rp)
+	}
 
 	connectionFrame := &pb.ServerUpdate{
 		ConnectionResponse: &pb.ConnectionResponse {
@@ -378,6 +385,7 @@ func (s *serverInterface) removePlayer(rp *RemotePlayer) {
 		return
 	}
 
+	s.saveProfile(rp)
 	delete(s.remotePlayers, key)
 	delete(s.entityInstances, rp.Entity.ServerId)
 	s.refreshPlates(rp.CurrentWorldId, rp.CurrentGridId)
@@ -410,7 +418,7 @@ func (server *serverInterface) handleConnection(w http.ResponseWriter, r *http.R
 
 	ctx := r.Context()
 
-	rp := server.onConnected(client)
+	rp := server.onConnected(client, r.URL.Query().Get("pid"))
 
 	for {
 		reqs := &pb.ClientRequests{}
@@ -503,6 +511,8 @@ func Start() {
 
 	mux.HandleFunc("/api", server.handleConnection)
 	mux.HandleFunc("/api/debug/blocking-tiles", server.handleBlockingTiles)
+	mux.HandleFunc("/api/join-url", handleJoinURL)
+	mux.HandleFunc("/api/join-qr", handleJoinQR)
 	mux.Handle("/res/", http.StripPrefix("/res/", http.FileServer(http.Dir(resDir))))
 	mux.Handle("/", http.FileServer(http.Dir(webclientDir)))
 
@@ -514,11 +524,18 @@ func Start() {
 	printCertificateInfo(cert);
 
 	srv := &http.Server {
-		Addr: "0.0.0.0:8443",
+		Addr: listenAddr,
 		Handler: mux,
 	}
 
-	log.Infof("Listening on %v", srv.Addr)
+	// tcp4: IPv4 only. Plain "tcp" on 0.0.0.0 would also take IPv6 ([::]).
+	ln, err := net.Listen("tcp4", listenAddr)
+	if err != nil {
+		log.Fatalf("Cannot listen on %v: %v", listenAddr, err)
+	}
 
-	log.Fatal(srv.ListenAndServeTLS(cert, key))
+	log.Infof("Listening on %v (IPv4)", ln.Addr())
+	log.Infof("Players join at %v (pause menu: Join QR code)", publicURL())
+
+	log.Fatal(srv.ServeTLS(ln, cert, key))
 }

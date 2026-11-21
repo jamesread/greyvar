@@ -1,21 +1,68 @@
-# Professor Ivan, isleOfStarting 0.0. Options with `wear` change the player's
-# skin tone (palettes from the adult rig, res/sprites/adult/rig.yml).
+# Professor Ivan, isleOfStarting 0.0 (0.0.professorHouse.tmj): the island's
+# rift scholar. He studies crystal shards brought back from rifts (study:
+# shard pays 2 rift coins each and adds to the player's tally) and shares
+# what he learns as the tally grows (options gated by research). His
+# Chromatic Tonifier still changes the player's skin tone (wear: skin).
 speaker: Professor Ivan
 start: hello
 nodes:
   hello:
-    text: "Ah, a visitor! My latest invention, the Chromatic Tonifier, can change the tone of your skin. Care to try it?"
+    text: "Ah, a rift-walker! I study the rifts, and every crystal shard you bring back tells me more. You've brought me {studied:shard} so far."
     options:
-      - {label: "Yes, please!", goto: tones}
-      - {label: "What does it do?", goto: about}
-      - {label: "Maybe later."}
-  about:
-    text: "Perfectly safe, I assure you. A gentle hum, a soft glow, and you are a new shade. Reversible too!"
+      - {label: "I've brought shards to study", goto: study}
+      - {label: "What have you learned?", goto: findings}
+      - {label: "What are the rifts?", goto: rifts}
+      - {label: "Your Tonifier, please", goto: tones}
+      - {label: "Goodbye."}
+  rifts:
+    text: "Tears in the world, my friend. Step through the portal in the plaza and you'll find a puzzle that wasn't there yesterday. Crystal shards lie about in them, left over from whatever made them. Bring me the shards, I'll pay two rift coins apiece."
     options:
-      - {label: "Let's try it", goto: tones}
-      - {label: "Maybe later."}
+      - {label: "I've brought shards to study", goto: study}
+      - {label: "What have you learned?", goto: findings}
+      - {label: "Goodbye."}
+  study:
+    text: "Let me see... *squints through a loupe* ...marvellous."
+    study: shard
+    pay: "rift_coin:2"
+    options:
+      - {label: "What have you learned?", goto: findings}
+      - {label: "Thanks, Professor."}
+  findings:
+    text: "My notes, in the order I found them. The more shards you bring, the further I get. ({studied:shard} studied)"
+    options:
+      - {label: "Note 1: Where the shards come from", research: 1, goto: lore1}
+      - {label: "Note 2: Why rifts are puzzles", research: 5, goto: lore2}
+      - {label: "Note 3: The shards' glow", research: 12, goto: lore3}
+      - {label: "Note 4: Rift coins", research: 25, goto: lore4}
+      - {label: "Note 5: The heart of the rifts", research: 50, goto: lore5}
+      - {label: "Back", goto: hello}
+  lore1:
+    text: "Every shard has the same lattice, whatever rift it came from. They're not from the rifts at all: they're splinters of whatever is tearing them open. Something big, and crystalline."
+    options:
+      - {label: "More notes", goto: findings}
+      - {label: "Fascinating."}
+  lore2:
+    text: "A rift isn't random. Each one is solvable, always, and only just. Whatever makes them is testing us, or teaching us. I lean towards teaching: the harder ones come to those who solved the easier ones."
+    options:
+      - {label: "More notes", goto: findings}
+      - {label: "Fascinating."}
+  lore3:
+    text: "Lay the shards out by colour and they glow brighter near the portal, dimmer by the sea. The source is inland. Under the island, perhaps? I've asked Herman to check his vault floor. He was not amused."
+    options:
+      - {label: "More notes", goto: findings}
+      - {label: "Fascinating."}
+  lore4:
+    text: "The coins by the rift exits are struck shards: the same lattice, pressed flat, with a mark no islander has seen. Someone, long ago, was paying rift-walkers. We're not the first."
+    options:
+      - {label: "More notes", goto: findings}
+      - {label: "Fascinating."}
+  lore5:
+    text: "Fifty shards, and the lattice is complete: it's a map. The rifts are rooms of one great structure, opened one at a time. Keep going, rift-walker. I want to know who's at the centre as much as you do."
+    options:
+      - {label: "More notes", goto: findings}
+      - {label: "I'll keep going."}
   tones:
-    text: "Splendid. Which tone shall it be?"
+    text: "The Chromatic Tonifier! Perfectly safe, a gentle hum, a soft glow, and fully reversible. Which tone?"
     options:
       - {label: "Rose", wear: {skin: rose}, goto: done}
       - {label: "Peach", wear: {skin: peach}, goto: done}
@@ -24,7 +71,8 @@ nodes:
       - {label: "Deep", wear: {skin: deep}, goto: done}
       - {label: "Never mind", goto: hello}
   done:
-    text: "*hum* ... *glow* ... Marvellous! The Tonifier works perfectly. Another go?"
+    text: "*hum* ... *glow* ... Marvellous! Another go?"
     options:
       - {label: "Try another tone", goto: tones}
+      - {label: "Back", goto: hello}
       - {label: "That's perfect, thank you!"}

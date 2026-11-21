@@ -1,6 +1,7 @@
 package tiled
 
 import (
+	"strconv"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -112,6 +113,61 @@ type tileInfo struct {
 	// in the tileset's water colour. Nil when none (16x16 atlases only).
 	SeeThrough  *PixelMask
 	WaterPixels *PixelMask
+	// Props (tile type "prop", res/ART_RULES.md): PropName and PropKind
+	// (stand, floor, wall) from the tile's properties; TileW/TileH its size.
+	PropName string
+	PropKind string
+	// PropCanvas: the prop's canvas "WxH" (its art's bounds, at the tile's
+	// bottom-left), from the tile property canvas.
+	PropCanvas string
+	// PropSeats: how many can sit on it side by side (tile property seats).
+	PropSeats int
+	TileW     int
+	TileH      int
+}
+
+// PropTypeName is the tile type that marks a prop (furniture, decor).
+const PropTypeName = "prop"
+
+// IsProp reports whether a tile is a prop.
+func (t tileInfo) IsProp() bool { return t.Type == PropTypeName }
+
+// PropInfo is a prop tile's name, kind, size and footprint (its collision
+// rects, in the tile's pixels).
+type PropInfo struct {
+	Name, Kind   string
+	AtlasKey     string
+	FrameIndex   int32
+	TileW, TileH int
+	// CanvasW, CanvasH: the art's canvas at the tile's bottom-left (the
+	// whole tile when the tile has no canvas property).
+	CanvasW, CanvasH int
+	Footprint        []CollisionRect
+	// Seats: how many can sit on it side by side (0: not a seat).
+	Seats int
+}
+
+func seatsProperty(v string) int {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
+}
+
+// Prop returns the prop for a gid, if that tile is a prop.
+func (c *TilesetCatalog) Prop(gid uint32) (PropInfo, bool) {
+	info, ok := c.Lookup(gid)
+	if !ok || !info.IsProp() {
+		return PropInfo{}, false
+	}
+	p := PropInfo{Name: info.PropName, Kind: info.PropKind, AtlasKey: info.AtlasKey, FrameIndex: info.FrameIndex,
+		TileW: info.TileW, TileH: info.TileH, CanvasW: info.TileW, CanvasH: info.TileH, Footprint: info.Collision, Seats: info.PropSeats}
+	var w, h int
+	if n, _ := fmt.Sscanf(info.PropCanvas, "%dx%d", &w, &h); n == 2 && w > 0 && h > 0 {
+		p.CanvasW, p.CanvasH = w, h
+	}
+	return p, true
 }
 
 type TilesetCatalog struct {
@@ -321,6 +377,12 @@ func (c *TilesetCatalog) loadExternalTileset(mapDir string, ref tilesetRef) erro
 			Above:            boolProperty(tsxPropsToEntries(tile.Properties.Properties), "above"),
 			SeeThrough:       masks[tile.ID].seeThrough,
 			WaterPixels:      masks[tile.ID].water,
+			PropName:         stringProperty(tsxPropsToEntries(tile.Properties.Properties), "name"),
+			PropKind:         stringProperty(tsxPropsToEntries(tile.Properties.Properties), "kind"),
+			PropCanvas:       stringProperty(tsxPropsToEntries(tile.Properties.Properties), "canvas"),
+			PropSeats:        seatsProperty(stringProperty(tsxPropsToEntries(tile.Properties.Properties), "seats")),
+			TileW:            ts.TileWidth,
+			TileH:            ts.TileHeight,
 		}
 
 		if tile.Image.Source != "" {
@@ -405,6 +467,12 @@ func (c *TilesetCatalog) loadEmbeddedTileset(ref tilesetRef) {
 			NeedsWaterBelow:  boolProperty(tile.Properties, "needs_water_below"),
 			Overlay:          boolProperty(tile.Properties, "overlay"),
 			Above:            boolProperty(tile.Properties, "above"),
+			PropName:         stringProperty(tile.Properties, "name"),
+			PropKind:         stringProperty(tile.Properties, "kind"),
+			PropCanvas:       stringProperty(tile.Properties, "canvas"),
+			PropSeats:        seatsProperty(stringProperty(tile.Properties, "seats")),
+			TileW:            ref.TileWidth,
+			TileH:            ref.TileHeight,
 		}
 
 		if tile.Image != "" {

@@ -30,6 +30,8 @@ export default class Tile {
     this.decor = netTile.decor === true
     this.overlay = netTile.overlay === true
     this.above = netTile.above === true
+    // Collision only (a prop's footprint): never drawn.
+    this.noDraw = netTile.noDraw === true
     this.collision = (netTile.collision ?? []).map((rect) => ({
       x: rect.x ?? 0,
       y: rect.y ?? 0,

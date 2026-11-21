@@ -1,5 +1,67 @@
 # House interiors
 
+**Furniture is props** (res/ART_RULES.md "Furniture sizes" and "Props"):
+images sized against the adult on the 8 px grid, placed as objects, drawn
+depth-sorted with characters, colliding with a footprint at their base.
+
+- `props/<name>.png`: one image per prop (art cropped to its pixels), made
+  with PixelLab for adult scale: `create_1_direction_object` in two batches
+  of 16 (48 px, the redrawn small pieces as style images), then
+  `create_image_pro` at the exact canvas for pieces that came out too big
+  (armchair, wardrobe, bookshelf, fabric shelf, grandfather clock, floor
+  lamp, plant, globe); drawers, kitchen counter, rugs and wall pieces are the
+  original 32 px set. Six pieces had their outline and wood darkened to pass
+  the floor contrast rule.
+- `props.yml`: each prop's kind (stand, floor, wall) and footprint.
+- `build_props.py`: writes `res/img/textures/tilesets/props.{png,tsx}`
+  (48x48 tiles, canvas at the tile's bottom-left; tile type `prop`,
+  properties name, kind, canvas; stand footprints as collision rects).
+- `build_tileset.py <outdir>`: the room pieces (floors, walls, doormat) in
+  `house_interior.{png,tsx}`, and `house_index.json` (a build output). The
+  old 16 px furniture tiles are still in that tileset but no map uses them.
+- `build_maps.py <worlds/isleOfStarting_dev_tiled> <house_index.json>`:
+  rewrites each house's `room` layer and its `props` object layer from
+  HOUSES (prop name, column, row; halves for the 8 px grid), keeping the
+  map's entity objects (NPCs, mannequins, the way out).
+
+**House exteriors** are props too: `buildings/<name>.png` (whole-house
+images made with PixelLab `create_image_pro` at 96x80 and 112x96, Claire's
+salon as the style reference) and `buildings.yml` (each house's door x and
+wall extent: the footprint is the house below its roof's top 16 px, except
+the door cell). `python3 build_props.py buildings.yml` writes
+`res/img/textures/tilesets/buildings.{png,tsx}`. In the maps (isleOfStarting
+0.0, 0.1, 1.2) each house is a tile object on the `buildings` layer, placed
+so its painted door is on the `houseDoor` entity's cell; the door and shop
+sign entities keep working but draw nothing (the façade has them). Spare
+designs: cottage_orange, cottage_teal.
+
+**The plaza** (isleOfStarting 1.1, the rift hub) uses `plaza.yml` and
+`plaza/<name>.png`: fountain, notice_board, street_lamp, park_bench, planter
+(stand) and rift_dais, plaza_paving (floor), made with `create_image_pro`
+at 48x48 with the salon as the style image. PixelLab's background removal
+erased the paving's light cobbles, leaving only the mortar lines: each
+enclosed cobble was refilled with one of three stone greys. Check every
+candidate on a dark background for erased light areas before picking it.
+`python3 build_props.py plaza.yml` writes `res/img/textures/tilesets/plaza.{png,tsx}`;
+the props are on 1.1's `plaza` layer (floor props draw in layer order, so
+the paving comes before the dais).
+
+**Seats**: a prop with `seats: N` in its spec (chairs, stools, armchairs
+1; benches, sofas 2) can be sat on with the use key (server `sit.go`): the
+player takes the nearest free place within 24 px (places spread evenly
+across the canvas), sits facing south in the rig's `sit` pose with feet 2 px
+above the seat's base (the client draws them just in front of it), and any
+move or the use key stands them up where they were.
+
+Rebuild: `python3 build_props.py`, `python3 build_props.py buildings.yml`, `python3 build_props.py plaza.yml`, `python3 build_tileset.py /tmp/idx`,
+`python3 build_maps.py ../../../server/dat/worlds/isleOfStarting_dev_tiled
+/tmp/idx/house_index.json`; check with `python3 res/tools/artcheck.py
+--props`, `make datlint` and the server's `TestInteriorPropsLeaveRoomForNPCs`
+(NPCs clear of furniture, their strolls free, the door reaches them).
+
+## Before props (history)
+
+
 `res/img/textures/tilesets/house_interior.{png,tsx}` and the isleOfStarting
 house interiors (`0.0.tailorShop`, `0.0.professorHouse`, `1.2.salon`,
 `1.2.redHouse`, `0.1.hermanHouse`) are built by the scripts here.

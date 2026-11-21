@@ -1,6 +1,7 @@
-// Per-browser memory of the player's chosen look. There are no accounts yet
-// (each connection is a new playerN), so the client keeps the look and asks
-// the server to re-apply it after joining; the server still validates it.
+// Per-browser memory of the player's chosen look. The server keeps the
+// inventory per player (playerId.js) but not the look, so the client keeps
+// it and asks the server to re-apply it after joining; the server still
+// validates it.
 
 const KEY = 'greyvar.appearance'
 

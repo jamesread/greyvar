@@ -18,6 +18,10 @@ func init() {
 		249, 250, 251, 269, 271, 289, 290, 291} {
 		hillTiles[id] = true
 	}
+	// The plain hill's variants (tufts, flowers; all "high" in the wangset).
+	for id := int32(576); id <= 583; id++ {
+		hillTiles[id] = true
+	}
 }
 
 // baseTile is the cell's terrain tile (not decor or a generated overlay).
@@ -51,7 +55,7 @@ func TestHillsAreSealed(t *testing.T) {
 		plateau := func(x, y int32) bool {
 			r, c := cellOf(x, y)
 			tl := baseTile(g, r, c)
-			return tl != nil && tl.AtlasKey == "grass_terains" && tl.FrameIndex == 70
+			return tl != nil && tl.AtlasKey == "grass_terains" && (tl.FrameIndex == 70 || tl.FrameIndex >= 576 && tl.FrameIndex <= 583)
 		}
 		lowGround := func(x, y int32) bool {
 			r, c := cellOf(x, y)

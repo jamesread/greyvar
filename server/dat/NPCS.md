@@ -56,6 +56,7 @@ Skirts (`pants: skirt`) are no longer sold.
 
 Professor Ivan (`dialogs/ivan.yml`, `0.0.professorHouse.tmj`, beside the
 tailor's shop) uses the same mechanism for skin tone: `wear: {skin: deep}`.
+He is also the island's rift scholar (see "Ivan's research" below).
 
 Claire (`dialogs/claire.yml`, `1.2.salon.tmj`, across from Bill's house)
 changes hairstyle (all seven: `wear: {hair: bob}`), hair colour (`wear: {hair:
@@ -78,7 +79,10 @@ title: blue dress                               # for the message
 ```
 
 Using one (E) puts the outfit on the player ("You put on the blue dress.").
-Include `outfit=none` in a shirt-and-trousers outfit so it takes a dress off.
+Include `outfit=none` in a shirt-and-trousers outfit so it takes a dress off,
+and a shoe style (`shoes=laced` with trousers, `shoes=flats` with a dress).
+A wear map can set either a style or a colour for `shoes` (like `hair`), not
+both. Geraldine also sells shoes: "Some shoes" → a style → a colour.
 Mannequins have the grey `mannequin` skin (a hidden palette: never given to
 a new player at random), so a dress's bare arms match the plaster head.
 Any figure with an appearance and a `wear` property works the same way;
@@ -103,3 +107,33 @@ Accounts outlast the inventory: the server keeps them per username in
 
 Herman stands behind his counter, so his entdef sets `interactRange: 52`
 (px, Chebyshev; default 24): players reach him from the other side.
+
+## Ivan's research (study)
+
+Ivan studies crystal shards (found in every rift). His `study` node
+(`study: shard`, `pay: "rift_coin:2"`) takes every shard the player carries,
+pays 2 rift coins each and adds them to the player's research tally, kept in
+their profile. His notes are options with `research: N`: shown as
+"??? (study N more ...)" and unpickable until the tally reaches N
+(1, 5, 12, 25, 50). Text shows the tally with `{studied:shard}`.
+
+## The notice board (requests)
+
+The plaza on 1.1 has a notice board: the `notice_board` prop (art) with a
+blank `noticeBoard` entity at its base (`dialog: "@requests"`, a dialog the
+server builds per player). It lists one daily request (the same for
+everyone, new at midnight UTC) and `rotating` others drawn from a pool every
+`rotation_hours`, all in `server/dat/requests.yml`. Handing one in is a dialog
+node with `take` (the wanted items) and `give` (the reward): `give` only
+happens if `take` succeeds. Each player can do each request once per
+day/rotation; what they've done is kept in their profile.
+
+## Player profiles
+
+The browser keeps a random player id (`webclient/js/playerId.js`) and sends
+it as `?pid=` when connecting; the server names the player `p-<id>` and keeps
+their inventory, research and requests in
+`$GREYVAR_STATE_DIR/players/p-<id>.json` (server `players.go`). Herman's
+accounts and rift progress are keyed by the same name, so all of it
+survives reconnects and restarts. A second tab with the same id plays as a
+guest (not saved).

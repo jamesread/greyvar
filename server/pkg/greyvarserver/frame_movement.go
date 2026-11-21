@@ -44,6 +44,13 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 		return
 	}
 
+	// Seated: the move only gets them up (sit.go).
+	if rp.seat != nil {
+		s.standUp(rp)
+		rp.TimeOfLastMoveRequest = s.frameTime
+		return
+	}
+
 	step := int32(DISTANCE_PER_REQUEST)
 	if mr.X != 0 && mr.Y != 0 {
 		step = diagonalStep
@@ -310,6 +317,11 @@ func (s *serverInterface) processEntityInteractions(rp *RemotePlayer) {
 }
 
 func (s *serverInterface) entityContactTriggered(player, ent *Entity, vis tiled.TypedTileVisual, ct tiled.CollisionType) (bool, float64) {
+	if isRiftPortal(ent) && ct == tiled.CollisionPressure {
+		// Only at its centre: its gravity draws you there (portal_gravity.go).
+		_, _, d := portalDistance(player, ent)
+		return d <= portalCapturePx, d
+	}
 	rects := triggerRectsForVisual(vis)
 	switch ct {
 	case tiled.CollisionPressure, tiled.CollisionPickup:

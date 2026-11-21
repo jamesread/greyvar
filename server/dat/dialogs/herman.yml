@@ -23,7 +23,7 @@ nodes:
       - {label: "Deposit my rift coins", goto: deposited}
       - {label: "Goodbye."}
   spend:
-    text: "Spend them? Not yet, not yet! Word is the island's shops will take them soon. Best to save up. You have {balance:rift_coin} banked so far."
+    text: "Spend them? The notice board in the plaza has folk who want them, and Professor Ivan pays in them for rift shards. Best to save up too. You have {balance:rift_coin} banked so far."
     options:
       - {label: "Deposit my rift coins", goto: deposited}
       - {label: "I'll keep saving."}

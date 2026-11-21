@@ -1,0 +1,46 @@
+# Props (furniture and decor): res/ART_RULES.md "Furniture sizes" and "Props".
+# One image each in props/<name>.png (art cropped to its pixels). The build
+# (build_props.py) gives each a canvas rounded up to the 8 px grid, the art
+# bottom-centred in it, and writes res/img/textures/tilesets/props.{png,tsx}.
+# footprint: [w, h] px, centred at the canvas bottom (stand props only).
+# seats: how many can sit on it side by side (the use key; server sit.go).
+props:
+  armchair: {kind: stand, seats: 1, footprint: [16, 8]}
+  barber_chair: {kind: stand, seats: 1, footprint: [24, 8]}
+  barrel: {kind: stand, footprint: [16, 8]}
+  basin: {kind: stand, footprint: [16, 8]}
+  bed_double: {kind: stand, footprint: [40, 32]}
+  bed_single: {kind: stand, footprint: [24, 32]}
+  bench: {kind: stand, seats: 2, footprint: [40, 8]}
+  bookshelf: {kind: stand, footprint: [32, 8]}
+  chair: {kind: stand, seats: 1, footprint: [16, 8]}
+  chalkboard: {kind: wall}
+  coat_stand: {kind: stand, footprint: [8, 8]}
+  coin_table: {kind: stand, footprint: [24, 8]}
+  crate: {kind: stand, footprint: [16, 16]}
+  desk: {kind: stand, footprint: [40, 16]}
+  dining_table: {kind: stand, footprint: [48, 16]}
+  drawers: {kind: stand, footprint: [24, 8]}
+  fabric_shelf: {kind: stand, footprint: [24, 8]}
+  fireplace: {kind: stand, footprint: [40, 8]}
+  floor_lamp: {kind: stand, footprint: [8, 8]}
+  globe: {kind: stand, footprint: [16, 8]}
+  grandfather_clock: {kind: stand, footprint: [16, 8]}
+  kitchen_counter: {kind: stand, footprint: [32, 16]}
+  ledger_desk: {kind: stand, footprint: [40, 16]}
+  mirror: {kind: stand, footprint: [16, 8]}
+  painting: {kind: wall}
+  plant: {kind: stand, footprint: [16, 8]}
+  rug_blue: {kind: floor}
+  rug_red: {kind: floor}
+  sewing_table: {kind: stand, footprint: [32, 16]}
+  side_table: {kind: stand, footprint: [16, 8]}
+  sofa: {kind: stand, seats: 2, footprint: [48, 8]}
+  stool: {kind: stand, seats: 1, footprint: [16, 8]}
+  stove: {kind: stand, footprint: [24, 8]}
+  teller_counter: {kind: stand, footprint: [48, 16]}
+  vanity: {kind: stand, footprint: [24, 8]}
+  vault: {kind: stand, footprint: [40, 16]}
+  wall_clock: {kind: wall}
+  wardrobe: {kind: stand, footprint: [24, 8]}
+  window: {kind: wall}

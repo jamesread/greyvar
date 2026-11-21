@@ -29,8 +29,13 @@ func TestHermanBanksRiftCoins(t *testing.T) {
 	if rp.CurrentGridId != "0.1.hermanHouse.tmj" || player.X != 6*16 || player.Y != 10*16 {
 		t.Fatalf("into the bank at (10,6), got %s (%d,%d)", rp.CurrentGridId, player.Y/16, player.X/16)
 	}
+	// The teller counter is a prop: its footprint (row 6) blocks the way
+	// to Herman; the floor in front of it is free.
 	if s.isTraversableAt(rp, 6*16, 6*16) {
-		t.Error("the teller counter should block the way behind it")
+		t.Error("the teller counter's footprint should block the way behind it")
+	}
+	if !s.isTraversableAt(rp, 6*16, 7*16) {
+		t.Error("in front of the teller counter is free floor")
 	}
 
 	var herman *Entity

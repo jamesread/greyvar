@@ -272,8 +272,10 @@ func (s *serverInterface) returnFromRift(rp *RemotePlayer, inst *rift) error {
 	} else {
 		err = s.placePlayer(rp, origin.World, origin.Grid, origin.X, origin.Y)
 	}
-	// Back on the portal: it must not fire again until they step off it.
+	// Back on the portal: it must not fire again until they step off it,
+	// and it pushes them out.
 	s.settleContacts(rp)
+	s.startEjection(rp)
 	return err
 }
 
@@ -329,6 +331,10 @@ func (s *serverInterface) placePlayer(rp *RemotePlayer, worldId, gridId string, 
 		return s.loadPlayerWorld(rp, worldId)
 	}
 	old := rp.CurrentWorldId
+	if rp.seat != nil {
+		rp.seat = nil
+		rp.Entity.State = "idle"
+	}
 	s.leaveCurrentLocation(rp)
 	rp.PendingGridTransition = nil
 	rp.CurrentWorldId, rp.CurrentGridId = worldId, gridId

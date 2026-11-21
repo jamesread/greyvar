@@ -12,7 +12,15 @@ func processInteractRequest(s *serverInterface, rp *RemotePlayer, req *pb.Intera
 		return
 	}
 	s.broadcastUse(rp, req.GetFacing())
+	if rp.seat != nil {
+		s.standUp(rp)
+		return
+	}
 	if processEntityInteract(s, rp, req.EntityId) {
+		return
+	}
+	// Then a seat in reach (benches, chairs: sit.go).
+	if s.trySit(rp) {
 		return
 	}
 	// Nothing to do with the entity (or none sent): act on the faced cell.

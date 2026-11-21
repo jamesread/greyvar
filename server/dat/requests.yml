@@ -1,0 +1,41 @@
+# Notice board requests (server/pkg/greyvarserver/requests.go). The board in
+# the plaza (isleOfStarting 1.1) shows one daily request, the same for
+# everyone and changing at midnight UTC, plus `rotating` drawn from the pool
+# every rotation_hours. Each player can do each one once per day/rotation.
+# want and reward are item[:count], ... (itemdefs ids). Things to ask for:
+# shard (found in rifts), gem (crafted from 2 shards), hay (grown from
+# Bill's hay_seeds), rift_coin (found by rift exits).
+rotation_hours: 4
+rotating: 3
+daily:
+  - {id: daily_hay_bales, from: Bill, want: "hay:6", reward: "rift_coin:12",
+     text: "The cows are hungry and my back is sore. Six bales of hay would see me right."}
+  - {id: daily_gem_display, from: Geraldine, want: "gem:2", reward: "rift_coin:14",
+     text: "A pair of gems for a new brooch design. The customers will swoon!"}
+  - {id: daily_shard_survey, from: Professor Ivan, want: "shard:5", reward: "rift_coin:10, gem:1",
+     text: "Five crystal shards for a calibration run. Fresh from the rifts, please."}
+  - {id: daily_vault_fee, from: Herman, want: "rift_coin:8", reward: "gem:2",
+     text: "Collector's offer: I'll swap two polished gems for eight rift coins. Today only!"}
+  - {id: daily_salon_mirror, from: Claire, want: "shard:3, hay:2", reward: "rift_coin:10",
+     text: "Shards for a sparkling mirror frame, and hay for... don't ask. A new look is coming."}
+pool:
+  - {id: hay_small, from: Bill, want: "hay:2", reward: "rift_coin:3",
+     text: "Just a couple of bales to tide me over."}
+  - {id: hay_large, from: Bill, want: "hay:5", reward: "rift_coin:7, hay_seeds:3",
+     text: "Big order for the market. I'll throw in some seeds."}
+  - {id: shard_one, from: Professor Ivan, want: "shard:1", reward: "rift_coin:2",
+     text: "A single shard for the spectroscope. Any shard will do."}
+  - {id: shard_three, from: Professor Ivan, want: "shard:3", reward: "rift_coin:6",
+     text: "Three shards, so I can compare their glow."}
+  - {id: gem_one, from: Geraldine, want: "gem:1", reward: "rift_coin:5",
+     text: "One gem for a button. A very fancy button."}
+  - {id: salon_shards, from: Claire, want: "shard:2", reward: "rift_coin:4",
+     text: "Crystal shards make the best hair glitter. Two, please!"}
+  - {id: salon_hay, from: Claire, want: "hay:3", reward: "rift_coin:4",
+     text: "Three bales of hay for my new scarecrow wig display."}
+  - {id: bank_coins, from: Herman, want: "rift_coin:5", reward: "hay_seeds:4, shard:1",
+     text: "Spare coins for the float? I'll pay in seeds and a shard from the vault."}
+  - {id: tailor_hay, from: Geraldine, want: "hay:4", reward: "rift_coin:5",
+     text: "Straw for stuffing my new mannequins. Four bales."}
+  - {id: rift_samples, from: Professor Ivan, want: "shard:2, rift_coin:2", reward: "gem:1, rift_coin:2",
+     text: "Shards and coins from the same rift, for my resonance theory."}

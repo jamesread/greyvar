@@ -7,6 +7,12 @@ import {
   preloadMenuBorder
 } from './menuBorder.js'
 import { openCraftingMenu, openInventoryMenu, registerInventoryMenus } from './inventoryMenus.js'
+import { registerJoinMenu } from './joinMenu.js'
+import { setHudShown } from './hudVisibility.js'
+import { MENU_PAD, layoutMenu, menuPanelWidth, menuRowHeight, scrollToShow } from './menuLayout.js'
+
+// A press that moves further than this is a swipe (scroll), not a tap.
+const DRAG_PX = 8
 
 const DEFAULT_MENU_ID = 'main'
 
@@ -40,7 +46,8 @@ export default class MenuSystem {
       subtitle: config.subtitle ?? '',
       items: config.items ?? [],
       // Optional extras drawn with the menu (e.g. a live preview):
-      // decorate({scene, root}) -> {layout(rect), focus(itemId)}
+      // decorate({scene, root}) -> {layout(rect), focus(itemId), destroy()}
+      // (destroy, if given, runs when the menu's UI is torn down)
       decorate: config.decorate ?? null
     })
 
@@ -75,6 +82,7 @@ export default class MenuSystem {
     this.focusItemId = null
     this.ensureSceneRunning()
     this.render()
+    setHudShown(this.game, false)
   }
 
   close () {
@@ -82,6 +90,7 @@ export default class MenuSystem {
     this.focusIndex = 0
     this.focusItemId = null
     this.clearUi()
+    setHudShown(this.game, true)
 
     if (this.game.scene.isActive(this.sceneKey)) {
       this.game.scene.stop(this.sceneKey)
@@ -265,6 +274,7 @@ export default class MenuSystem {
     for (const row of rows) {
       this.applyFocusStyle(row, row.index === clamped)
     }
+    this.ui?.showRow?.(clamped)
     this.ui?.decoration?.focus?.(this.focusItemId)
   }
 
@@ -277,8 +287,12 @@ export default class MenuSystem {
   }
 
   clearUi () {
+    this.ui?.decoration?.destroy?.()
     if (this.ui?.root != null) {
       this.boundScene?.scale?.off('resize', this.ui.layoutHandler)
+      this.boundScene?.input?.off('pointermove', this.ui.onPointerMove)
+      this.boundScene?.input?.off('pointerup', this.ui.onPointerUp)
+      this.boundScene?.input?.off('wheel', this.ui.onWheel)
       this.ui.root.destroy(true)
     }
     this.ui = null
@@ -383,7 +397,18 @@ export default class MenuSystem {
     }
 
     const panelLayer = panelBorder ?? panelGfx
-    root.add([overlay, panelLayer, title])
+    // The panel itself takes taps (so tapping its blank parts doesn't close
+    // the menu) and starts swipes that scroll a long list.
+    const panelHit = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.001).setOrigin(0)
+    panelHit.setInteractive()
+    panelHit.on('pointerdown', (pointer) => {
+      pointer.event?.stopPropagation?.()
+      this.drag = { y: pointer.y, scroll: this.ui?.scroll ?? 0, row: null, moved: false }
+    })
+    const hintStyle = { fontFamily: MENU_THEME.fontFamily, fontSize: '12px', color: MENU_THEME.subtitle }
+    const moreUp = scene.add.text(0, 0, '\u25B2', hintStyle).setOrigin(0.5, 1)
+    const moreDown = scene.add.text(0, 0, '\u25BC', hintStyle).setOrigin(0.5, 0)
+    root.add([overlay, panelLayer, panelHit, title, moreUp, moreDown])
     if (subtitle != null) {
       root.add(subtitle)
     }
@@ -391,21 +416,30 @@ export default class MenuSystem {
       root.add(row.container)
     }
 
+    let heights = []
+    let lastLayout = null
     const layout = () => {
       const { width, height } = scene.scale
-      const pad = 28
-      const panelW = Math.min(360, width - 48)
-      const rowH = 40
-      const innerW = panelW - pad * 2
+      const panelW = menuPanelWidth(width)
+      const innerW = panelW - MENU_PAD * 2
       // Long subtitles (e.g. an NPC's line) wrap; the header grows to fit.
       subtitle?.setWordWrapWidth(innerW)
       const headerH = subtitle != null ? Math.max(88, 36 + subtitle.height + 24) : 64
-      const panelH = pad * 2 + headerH + itemRows.length * rowH
-      const panelX = (width - panelW) / 2
-      const panelY = Math.max(24, (height - panelH) / 2)
+      // Rows are as tall as their wrapped labels (two-line options).
+      heights = itemRows.map((row) => {
+        row.label.setWordWrapWidth(innerW - 28)
+        return menuRowHeight(row.label.height)
+      })
+      const L = layoutMenu({ width, height, headerH, rowHeights: heights, scroll: this.ui?.scroll ?? 0 })
+      lastLayout = L
+      if (this.ui != null) {
+        this.ui.scroll = L.scroll
+      }
+      const { panelX, panelY, panelH } = L
 
       overlay.setPosition(0, 0)
       overlay.setSize(width, height)
+      panelHit.setPosition(panelX, panelY).setSize(panelW, panelH)
 
       if (panelBorder != null) {
         layoutMenuBorderPanel(panelBorder, panelX, panelY, panelW, panelH)
@@ -413,32 +447,86 @@ export default class MenuSystem {
         drawMenuBorderFallback(panelGfx, panelX, panelY, panelW, panelH, MENU_THEME)
       }
 
-      title.setPosition(width / 2, panelY + pad + 4)
+      title.setPosition(width / 2, panelY + MENU_PAD + 4)
       if (subtitle != null) {
-        subtitle.setPosition(width / 2, panelY + pad + 36)
+        subtitle.setPosition(width / 2, panelY + MENU_PAD + 36)
       }
 
-      let rowY = panelY + pad + headerH
-      for (const row of itemRows) {
-        row.container.setPosition(panelX + pad, rowY)
-        row.hitArea.setSize(innerW, rowH - 4)
-        row.focusBg.setSize(innerW, rowH - 4)
-        row.label.setWordWrapWidth(innerW - 28)
-        rowY += rowH
-      }
+      itemRows.forEach((row, i) => {
+        const r = L.rows[i]
+        row.container.setPosition(panelX + MENU_PAD, r.y).setVisible(r.visible)
+        row.hitArea.setSize(innerW, r.h - 4)
+        row.focusBg.setSize(innerW, r.h - 4)
+        row.caret.setY((r.h - 4) / 2)
+        row.label.setY((r.h - 4) / 2)
+      })
+      moreUp.setPosition(width / 2, L.viewTop - 1).setVisible(L.canUp)
+      moreDown.setPosition(width / 2, L.viewTop + L.viewH + 1).setVisible(L.canDown)
       decoration?.layout?.({ panelX, panelY, panelW, panelH, width, height })
     }
 
+    // Swipe to scroll; a press that didn't move is a tap on its row.
+    const onPointerMove = (pointer) => {
+      const d = this.drag
+      if (d == null || !pointer.isDown) {
+        return
+      }
+      const dy = pointer.y - d.y
+      if (Math.abs(dy) > DRAG_PX) {
+        d.moved = true
+      }
+      if (d.moved && this.ui != null) {
+        this.ui.scroll = d.scroll - dy
+        layout()
+      }
+    }
+    const onPointerUp = (pointer) => {
+      const d = this.drag
+      this.drag = null
+      if (d == null || d.moved || d.row == null) {
+        return
+      }
+      const row = itemRows[d.row]
+      if (row?.container.visible && row.hitArea.getBounds().contains(pointer.x, pointer.y)) {
+        row.activate()
+      }
+    }
+    const onWheel = (_pointer, _over, _dx, dy) => {
+      if (this.ui != null && dy !== 0) {
+        this.ui.scroll += dy * 0.5
+        layout()
+      }
+    }
+
     const decoration = menu.decorate?.({ scene, root }) ?? null
-    layout()
     this.ui = {
       root,
       layout,
       layoutHandler: layout,
       itemRows,
-      decoration
+      decoration,
+      scroll: 0,
+      onPointerMove,
+      onPointerUp,
+      onWheel,
+      // Keep row i (e.g. the keyboard focus) in view.
+      showRow: (i) => {
+        if (lastLayout == null || this.ui == null) {
+          return
+        }
+        const next = scrollToShow(this.ui.scroll, heights, i, lastLayout.viewH)
+        if (next !== this.ui.scroll) {
+          this.ui.scroll = next
+          layout()
+        }
+      }
     }
+    this.drag = null
+    layout()
     scene.scale.on('resize', layout)
+    scene.input.on('pointermove', onPointerMove)
+    scene.input.on('pointerup', onPointerUp)
+    scene.input.on('wheel', onWheel)
 
     this.setFocus(this.resolveInitialFocus(itemRows))
   }
@@ -489,11 +577,17 @@ export default class MenuSystem {
 
     if (enabled) {
       hitArea.setInteractive({ useHandCursor: true })
-      hitArea.on('pointerover', () => this.setFocus(index))
+      hitArea.on('pointerover', (pointer) => {
+        if (!pointer.isDown) {
+          this.setFocus(index)
+        }
+      })
+      // Chosen when the press ends on it without a swipe (render's
+      // onPointerUp), so a swipe starting on an option scrolls instead.
       hitArea.on('pointerdown', (pointer) => {
-        pointer.event.stopPropagation()
+        pointer.event?.stopPropagation?.()
+        this.drag = { y: pointer.y, scroll: this.ui?.scroll ?? 0, row: index, moved: false }
         this.setFocus(index)
-        activate()
       })
     }
 
@@ -513,6 +607,7 @@ export default class MenuSystem {
 
 export function registerDefaultMenus (menuSystem) {
   registerInventoryMenus(menuSystem)
+  registerJoinMenu(menuSystem)
 
   menuSystem.registerMenu({
     id: 'main',
@@ -533,6 +628,11 @@ export function registerDefaultMenus (menuSystem) {
         id: 'crafting',
         label: 'Crafting',
         action: () => openCraftingMenu()
+      },
+      {
+        id: 'join',
+        label: 'Join QR code',
+        action: ({ menuSystem: ms }) => ms.navigateTo('join')
       },
       {
         id: 'fullscreen',

@@ -26,6 +26,28 @@
 //	  deposit: rift_coin
 //
 // Node text may show an account balance with {balance:<item>}.
+//
+// A node's take makes give a trade: on arrival the player hands over the
+// take items and gets give, or, short of them, is told what is missing and
+// gets nothing:
+//
+//	paid:
+//	  text: "A fine sample."
+//	  take: "hay:5"
+//	  give: "rift_coin:4"
+//
+// A node's study hands every one of that item the player carries to the
+// NPC, paying `pay` for each, and adds them to the player's research tally
+// for it (kept across sessions; text shows it with {studied:<item>}). An
+// option's research gates it behind that tally: it is shown locked until
+// the player has studied that many.
+//
+//	study:
+//	  text: "Let me look at those."
+//	  study: shard
+//	  pay: "rift_coin:2"
+//	  options:
+//	    - {label: "Tell me about the rifts", research: 5, goto: lore1}
 package dialogs
 
 import (
@@ -47,9 +69,15 @@ type Dialog struct {
 }
 
 type Node struct {
-	Text    string   `yaml:"text"`
-	Give    string   `yaml:"give,omitempty"`
-	Deposit string   `yaml:"deposit,omitempty"` // item id: all carried go into the account
+	Text    string `yaml:"text"`
+	Give    string `yaml:"give,omitempty"`
+	Deposit string `yaml:"deposit,omitempty"` // item id: all carried go into the account
+	Take    string `yaml:"take,omitempty"`    // item[:count], ...: give only if these are handed over
+	Study   string `yaml:"study,omitempty"`   // item id: all carried are studied
+	Pay     string `yaml:"pay,omitempty"`     // item[:count], ... paid per item studied
+	// Request marks a notice-board request done when its take succeeds
+	// (set by the server's generated board, never in YAML).
+	Request string   `yaml:"-"`
 	Options []Option `yaml:"options"`
 }
 
@@ -57,6 +85,18 @@ type Option struct {
 	Label string            `yaml:"label"`
 	Goto  string            `yaml:"goto,omitempty"`
 	Wear  map[string]string `yaml:"wear,omitempty"`
+	// Research: the study tally (of the dialog's studied item) needed to pick it.
+	Research int `yaml:"research,omitempty"`
+}
+
+// Studied is the item a dialog's study nodes take, "" if none.
+func (d *Dialog) Studied() string {
+	for _, n := range d.Nodes {
+		if n.Study != "" {
+			return n.Study
+		}
+	}
+	return ""
 }
 
 // Read loads dat/dialogs/<name>.yml and validates it.
@@ -96,7 +136,13 @@ func (d *Dialog) Validate() []string {
 			errs = append(errs, fmt.Sprintf("node %q needs at least one option", n))
 			continue
 		}
+		if node.Pay != "" && node.Study == "" {
+			errs = append(errs, fmt.Sprintf("node %q: pay without study", n))
+		}
 		for _, o := range node.Options {
+			if o.Research > 0 && d.Studied() == "" {
+				errs = append(errs, fmt.Sprintf("node %q: option %q needs research but nothing is studied", n, o.Label))
+			}
 			if o.Label == "" {
 				errs = append(errs, fmt.Sprintf("node %q: option without a label", n))
 			}
@@ -114,6 +160,14 @@ func (d *Dialog) Validate() []string {
 }
 
 var reBalance = regexp.MustCompile(`\{balance:([a-z0-9_]+)\}`)
+var reStudied = regexp.MustCompile(`\{studied:([a-z0-9_]+)\}`)
+
+// FillStudied replaces each {studied:item} in text with studied(item).
+func FillStudied(text string, studied func(item string) int) string {
+	return reStudied.ReplaceAllStringFunc(text, func(m string) string {
+		return strconv.Itoa(studied(reStudied.FindStringSubmatch(m)[1]))
+	})
+}
 
 // BalanceItems lists the items whose balance a text shows ({balance:item}).
 func BalanceItems(text string) []string {

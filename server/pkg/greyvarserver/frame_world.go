@@ -261,6 +261,7 @@ func frameInventoryUpdates(s *serverInterface, p *RemotePlayer) {
 	}
 	p.currentFrame.InventoryUpdate = &pb.InventoryUpdate{Items: items}
 	p.PendingInventoryUpdate = false
+	s.saveProfile(p)
 }
 
 func copyStringMap(in map[string]string) map[string]string {

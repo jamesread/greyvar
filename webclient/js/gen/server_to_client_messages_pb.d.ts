@@ -671,6 +671,13 @@ export declare type Tile = Message<"greyvarproto.Tile"> & {
    * @generated from field: bool above = 14;
    */
   above: boolean;
+
+  /**
+   * Collision only: never drawn (the props' footprints, see Prop).
+   *
+   * @generated from field: bool noDraw = 15;
+   */
+  noDraw: boolean;
 };
 
 /**
@@ -859,6 +866,13 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
    * @generated from field: repeated greyvarproto.GridLayer layers = 9;
    */
   layers: GridLayer[];
+
+  /**
+   * Furniture and decor placed on the 8 px grid (res/ART_RULES.md "Props").
+   *
+   * @generated from field: repeated greyvarproto.Prop props = 10;
+   */
+  props: Prop[];
 };
 
 /**
@@ -866,6 +880,73 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
  * Use `create(GridSchema)` to create a new message.
  */
 export declare const GridSchema: GenMessage<Grid>;
+
+/**
+ * A prop: one image from an atlas tileset at a pixel position. kind: stand
+ * (depth-sorted with characters; its footprint collides via the noDraw tiles
+ * of the "props (collision)" layer), floor (under everything) or wall.
+ *
+ * @generated from message greyvarproto.Prop
+ */
+export declare type Prop = Message<"greyvarproto.Prop"> & {
+  /**
+   * @generated from field: int32 x = 1;
+   */
+  x: number;
+
+  /**
+   * @generated from field: int32 y = 2;
+   */
+  y: number;
+
+  /**
+   * @generated from field: int32 w = 3;
+   */
+  w: number;
+
+  /**
+   * @generated from field: int32 h = 4;
+   */
+  h: number;
+
+  /**
+   * @generated from field: string atlasKey = 5;
+   */
+  atlasKey: string;
+
+  /**
+   * @generated from field: int32 frameIndex = 6;
+   */
+  frameIndex: number;
+
+  /**
+   * @generated from field: string kind = 7;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string name = 8;
+   */
+  name: string;
+
+  /**
+   * The art's canvas (w x h) at the image's bottom-left: its real bounds.
+   *
+   * @generated from field: int32 cw = 9;
+   */
+  cw: number;
+
+  /**
+   * @generated from field: int32 ch = 10;
+   */
+  ch: number;
+};
+
+/**
+ * Describes the message greyvarproto.Prop.
+ * Use `create(PropSchema)` to create a new message.
+ */
+export declare const PropSchema: GenMessage<Prop>;
 
 /**
  * @generated from message greyvarproto.ConnectionResponse

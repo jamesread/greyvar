@@ -9,6 +9,7 @@ poses:
         outfit: idle_south_0
         pants: idle_south_0
         shirt: idle_south_0
+        shoes: idle_south_0
     - name: idle_east_0
       parts:
         beard: idle_east_0
@@ -18,6 +19,7 @@ poses:
         outfit: idle_east_0
         pants: idle_east_0
         shirt: idle_east_0
+        shoes: idle_east_0
     - name: idle_north_0
       parts:
         beard: idle_north_0
@@ -27,6 +29,7 @@ poses:
         outfit: idle_north_0
         pants: idle_north_0
         shirt: idle_north_0
+        shoes: idle_north_0
     - name: idle_west_0
       parts:
         beard: idle_west_0
@@ -36,6 +39,7 @@ poses:
         outfit: idle_west_0
         pants: idle_west_0
         shirt: idle_west_0
+        shoes: idle_west_0
     - name: breathe_south_0
       parts:
         beard: breathe_south_0
@@ -45,6 +49,7 @@ poses:
         outfit: breathe_south_0
         pants: breathe_south_0
         shirt: breathe_south_0
+        shoes: breathe_south_0
     - name: breathe_south_1
       parts:
         beard: breathe_south_1
@@ -54,6 +59,7 @@ poses:
         outfit: breathe_south_1
         pants: breathe_south_1
         shirt: breathe_south_1
+        shoes: breathe_south_1
     - name: breathe_south_2
       parts:
         beard: breathe_south_2
@@ -63,6 +69,7 @@ poses:
         outfit: breathe_south_2
         pants: breathe_south_2
         shirt: breathe_south_2
+        shoes: breathe_south_2
     - name: breathe_south_3
       parts:
         beard: breathe_south_3
@@ -72,6 +79,7 @@ poses:
         outfit: breathe_south_3
         pants: breathe_south_3
         shirt: breathe_south_3
+        shoes: breathe_south_3
     - name: breathe_east_0
       parts:
         beard: breathe_east_0
@@ -81,6 +89,7 @@ poses:
         outfit: breathe_east_0
         pants: breathe_east_0
         shirt: breathe_east_0
+        shoes: breathe_east_0
     - name: breathe_east_1
       parts:
         beard: breathe_east_1
@@ -90,6 +99,7 @@ poses:
         outfit: breathe_east_1
         pants: breathe_east_1
         shirt: breathe_east_1
+        shoes: breathe_east_1
     - name: breathe_east_2
       parts:
         beard: breathe_east_2
@@ -99,6 +109,7 @@ poses:
         outfit: breathe_east_2
         pants: breathe_east_2
         shirt: breathe_east_2
+        shoes: breathe_east_2
     - name: breathe_east_3
       parts:
         beard: breathe_east_3
@@ -108,6 +119,7 @@ poses:
         outfit: breathe_east_3
         pants: breathe_east_3
         shirt: breathe_east_3
+        shoes: breathe_east_3
     - name: breathe_north_0
       parts:
         beard: breathe_north_0
@@ -117,6 +129,7 @@ poses:
         outfit: breathe_north_0
         pants: breathe_north_0
         shirt: breathe_north_0
+        shoes: breathe_north_0
     - name: breathe_north_1
       parts:
         beard: breathe_north_1
@@ -126,6 +139,7 @@ poses:
         outfit: breathe_north_1
         pants: breathe_north_1
         shirt: breathe_north_1
+        shoes: breathe_north_1
     - name: breathe_north_2
       parts:
         beard: breathe_north_2
@@ -135,6 +149,7 @@ poses:
         outfit: breathe_north_2
         pants: breathe_north_2
         shirt: breathe_north_2
+        shoes: breathe_north_2
     - name: breathe_north_3
       parts:
         beard: breathe_north_3
@@ -144,6 +159,7 @@ poses:
         outfit: breathe_north_3
         pants: breathe_north_3
         shirt: breathe_north_3
+        shoes: breathe_north_3
     - name: breathe_west_0
       parts:
         beard: breathe_west_0
@@ -153,6 +169,7 @@ poses:
         outfit: breathe_west_0
         pants: breathe_west_0
         shirt: breathe_west_0
+        shoes: breathe_west_0
     - name: breathe_west_1
       parts:
         beard: breathe_west_1
@@ -162,6 +179,7 @@ poses:
         outfit: breathe_west_1
         pants: breathe_west_1
         shirt: breathe_west_1
+        shoes: breathe_west_1
     - name: breathe_west_2
       parts:
         beard: breathe_west_2
@@ -171,6 +189,7 @@ poses:
         outfit: breathe_west_2
         pants: breathe_west_2
         shirt: breathe_west_2
+        shoes: breathe_west_2
     - name: breathe_west_3
       parts:
         beard: breathe_west_3
@@ -180,6 +199,7 @@ poses:
         outfit: breathe_west_3
         pants: breathe_west_3
         shirt: breathe_west_3
+        shoes: breathe_west_3
     - name: pockets_south_0
       parts:
         beard: pockets_south_0
@@ -189,6 +209,7 @@ poses:
         outfit: pockets_south_0
         pants: pockets_south_0
         shirt: pockets_south_0
+        shoes: pockets_south_0
     - name: pockets_south_1
       parts:
         beard: pockets_south_1
@@ -198,6 +219,7 @@ poses:
         outfit: pockets_south_1
         pants: pockets_south_1
         shirt: pockets_south_1
+        shoes: pockets_south_1
     - name: pockets_south_2
       parts:
         beard: pockets_south_2
@@ -207,6 +229,7 @@ poses:
         outfit: pockets_south_2
         pants: pockets_south_2
         shirt: pockets_south_2
+        shoes: pockets_south_2
     - name: pockets_south_3
       parts:
         beard: pockets_south_3
@@ -216,6 +239,7 @@ poses:
         outfit: pockets_south_3
         pants: pockets_south_3
         shirt: pockets_south_3
+        shoes: pockets_south_3
     - name: pockets_east_0
       parts:
         beard: pockets_east_0
@@ -225,6 +249,7 @@ poses:
         outfit: pockets_east_0
         pants: pockets_east_0
         shirt: pockets_east_0
+        shoes: pockets_east_0
     - name: pockets_east_1
       parts:
         beard: pockets_east_1
@@ -234,6 +259,7 @@ poses:
         outfit: pockets_east_1
         pants: pockets_east_1
         shirt: pockets_east_1
+        shoes: pockets_east_1
     - name: pockets_east_2
       parts:
         beard: pockets_east_2
@@ -243,6 +269,7 @@ poses:
         outfit: pockets_east_2
         pants: pockets_east_2
         shirt: pockets_east_2
+        shoes: pockets_east_2
     - name: pockets_east_3
       parts:
         beard: pockets_east_3
@@ -252,6 +279,7 @@ poses:
         outfit: pockets_east_3
         pants: pockets_east_3
         shirt: pockets_east_3
+        shoes: pockets_east_3
     - name: pockets_north_0
       parts:
         beard: pockets_north_0
@@ -261,6 +289,7 @@ poses:
         outfit: pockets_north_0
         pants: pockets_north_0
         shirt: pockets_north_0
+        shoes: pockets_north_0
     - name: pockets_north_1
       parts:
         beard: pockets_north_1
@@ -270,6 +299,7 @@ poses:
         outfit: pockets_north_1
         pants: pockets_north_1
         shirt: pockets_north_1
+        shoes: pockets_north_1
     - name: pockets_north_2
       parts:
         beard: pockets_north_2
@@ -279,6 +309,7 @@ poses:
         outfit: pockets_north_2
         pants: pockets_north_2
         shirt: pockets_north_2
+        shoes: pockets_north_2
     - name: pockets_north_3
       parts:
         beard: pockets_north_3
@@ -288,6 +319,7 @@ poses:
         outfit: pockets_north_3
         pants: pockets_north_3
         shirt: pockets_north_3
+        shoes: pockets_north_3
     - name: pockets_west_0
       parts:
         beard: pockets_west_0
@@ -297,6 +329,7 @@ poses:
         outfit: pockets_west_0
         pants: pockets_west_0
         shirt: pockets_west_0
+        shoes: pockets_west_0
     - name: pockets_west_1
       parts:
         beard: pockets_west_1
@@ -306,6 +339,7 @@ poses:
         outfit: pockets_west_1
         pants: pockets_west_1
         shirt: pockets_west_1
+        shoes: pockets_west_1
     - name: pockets_west_2
       parts:
         beard: pockets_west_2
@@ -315,6 +349,7 @@ poses:
         outfit: pockets_west_2
         pants: pockets_west_2
         shirt: pockets_west_2
+        shoes: pockets_west_2
     - name: pockets_west_3
       parts:
         beard: pockets_west_3
@@ -324,6 +359,17 @@ poses:
         outfit: pockets_west_3
         pants: pockets_west_3
         shirt: pockets_west_3
+        shoes: pockets_west_3
+    - name: sit_south_0
+      parts:
+        beard: sit_south_0
+        body: sit_south_0
+        form: sit_south_0
+        hair: sit_south_0
+        outfit: sit_south_0
+        pants: sit_south_0
+        shirt: sit_south_0
+        shoes: sit_south_0
     - name: walk_south_0
       parts:
         beard: walk_south_0
@@ -333,6 +379,7 @@ poses:
         outfit: walk_south_0
         pants: walk_south_0
         shirt: walk_south_0
+        shoes: walk_south_0
     - name: walk_south_1
       parts:
         beard: walk_south_1
@@ -342,6 +389,7 @@ poses:
         outfit: walk_south_1
         pants: walk_south_1
         shirt: walk_south_1
+        shoes: walk_south_1
     - name: walk_south_2
       parts:
         beard: walk_south_2
@@ -351,6 +399,7 @@ poses:
         outfit: walk_south_2
         pants: walk_south_2
         shirt: walk_south_2
+        shoes: walk_south_2
     - name: walk_south_3
       parts:
         beard: walk_south_3
@@ -360,6 +409,7 @@ poses:
         outfit: walk_south_3
         pants: walk_south_3
         shirt: walk_south_3
+        shoes: walk_south_3
     - name: walk_south_4
       parts:
         beard: walk_south_4
@@ -369,6 +419,7 @@ poses:
         outfit: walk_south_4
         pants: walk_south_4
         shirt: walk_south_4
+        shoes: walk_south_4
     - name: walk_south_5
       parts:
         beard: walk_south_5
@@ -378,6 +429,7 @@ poses:
         outfit: walk_south_5
         pants: walk_south_5
         shirt: walk_south_5
+        shoes: walk_south_5
     - name: walk_south_6
       parts:
         beard: walk_south_6
@@ -387,6 +439,7 @@ poses:
         outfit: walk_south_6
         pants: walk_south_6
         shirt: walk_south_6
+        shoes: walk_south_6
     - name: walk_south_7
       parts:
         beard: walk_south_7
@@ -396,6 +449,7 @@ poses:
         outfit: walk_south_7
         pants: walk_south_7
         shirt: walk_south_7
+        shoes: walk_south_7
     - name: walk_east_0
       parts:
         beard: walk_east_0
@@ -405,6 +459,7 @@ poses:
         outfit: walk_east_0
         pants: walk_east_0
         shirt: walk_east_0
+        shoes: walk_east_0
     - name: walk_east_1
       parts:
         beard: walk_east_1
@@ -414,6 +469,7 @@ poses:
         outfit: walk_east_1
         pants: walk_east_1
         shirt: walk_east_1
+        shoes: walk_east_1
     - name: walk_east_2
       parts:
         beard: walk_east_2
@@ -423,6 +479,7 @@ poses:
         outfit: walk_east_2
         pants: walk_east_2
         shirt: walk_east_2
+        shoes: walk_east_2
     - name: walk_east_3
       parts:
         beard: walk_east_3
@@ -432,6 +489,7 @@ poses:
         outfit: walk_east_3
         pants: walk_east_3
         shirt: walk_east_3
+        shoes: walk_east_3
     - name: walk_east_4
       parts:
         beard: walk_east_4
@@ -441,6 +499,7 @@ poses:
         outfit: walk_east_4
         pants: walk_east_4
         shirt: walk_east_4
+        shoes: walk_east_4
     - name: walk_east_5
       parts:
         beard: walk_east_5
@@ -450,6 +509,7 @@ poses:
         outfit: walk_east_5
         pants: walk_east_5
         shirt: walk_east_5
+        shoes: walk_east_5
     - name: walk_east_6
       parts:
         beard: walk_east_6
@@ -459,6 +519,7 @@ poses:
         outfit: walk_east_6
         pants: walk_east_6
         shirt: walk_east_6
+        shoes: walk_east_6
     - name: walk_east_7
       parts:
         beard: walk_east_7
@@ -468,6 +529,7 @@ poses:
         outfit: walk_east_7
         pants: walk_east_7
         shirt: walk_east_7
+        shoes: walk_east_7
     - name: walk_north_0
       parts:
         beard: walk_north_0
@@ -477,6 +539,7 @@ poses:
         outfit: walk_north_0
         pants: walk_north_0
         shirt: walk_north_0
+        shoes: walk_north_0
     - name: walk_north_1
       parts:
         beard: walk_north_1
@@ -486,6 +549,7 @@ poses:
         outfit: walk_north_1
         pants: walk_north_1
         shirt: walk_north_1
+        shoes: walk_north_1
     - name: walk_north_2
       parts:
         beard: walk_north_2
@@ -495,6 +559,7 @@ poses:
         outfit: walk_north_2
         pants: walk_north_2
         shirt: walk_north_2
+        shoes: walk_north_2
     - name: walk_north_3
       parts:
         beard: walk_north_3
@@ -504,6 +569,7 @@ poses:
         outfit: walk_north_3
         pants: walk_north_3
         shirt: walk_north_3
+        shoes: walk_north_3
     - name: walk_north_4
       parts:
         beard: walk_north_4
@@ -513,6 +579,7 @@ poses:
         outfit: walk_north_4
         pants: walk_north_4
         shirt: walk_north_4
+        shoes: walk_north_4
     - name: walk_north_5
       parts:
         beard: walk_north_5
@@ -522,6 +589,7 @@ poses:
         outfit: walk_north_5
         pants: walk_north_5
         shirt: walk_north_5
+        shoes: walk_north_5
     - name: walk_north_6
       parts:
         beard: walk_north_6
@@ -531,6 +599,7 @@ poses:
         outfit: walk_north_6
         pants: walk_north_6
         shirt: walk_north_6
+        shoes: walk_north_6
     - name: walk_north_7
       parts:
         beard: walk_north_7
@@ -540,6 +609,7 @@ poses:
         outfit: walk_north_7
         pants: walk_north_7
         shirt: walk_north_7
+        shoes: walk_north_7
     - name: walk_west_0
       parts:
         beard: walk_west_0
@@ -549,6 +619,7 @@ poses:
         outfit: walk_west_0
         pants: walk_west_0
         shirt: walk_west_0
+        shoes: walk_west_0
     - name: walk_west_1
       parts:
         beard: walk_west_1
@@ -558,6 +629,7 @@ poses:
         outfit: walk_west_1
         pants: walk_west_1
         shirt: walk_west_1
+        shoes: walk_west_1
     - name: walk_west_2
       parts:
         beard: walk_west_2
@@ -567,6 +639,7 @@ poses:
         outfit: walk_west_2
         pants: walk_west_2
         shirt: walk_west_2
+        shoes: walk_west_2
     - name: walk_west_3
       parts:
         beard: walk_west_3
@@ -576,6 +649,7 @@ poses:
         outfit: walk_west_3
         pants: walk_west_3
         shirt: walk_west_3
+        shoes: walk_west_3
     - name: walk_west_4
       parts:
         beard: walk_west_4
@@ -585,6 +659,7 @@ poses:
         outfit: walk_west_4
         pants: walk_west_4
         shirt: walk_west_4
+        shoes: walk_west_4
     - name: walk_west_5
       parts:
         beard: walk_west_5
@@ -594,6 +669,7 @@ poses:
         outfit: walk_west_5
         pants: walk_west_5
         shirt: walk_west_5
+        shoes: walk_west_5
     - name: walk_west_6
       parts:
         beard: walk_west_6
@@ -603,6 +679,7 @@ poses:
         outfit: walk_west_6
         pants: walk_west_6
         shirt: walk_west_6
+        shoes: walk_west_6
     - name: walk_west_7
       parts:
         beard: walk_west_7
@@ -612,6 +689,7 @@ poses:
         outfit: walk_west_7
         pants: walk_west_7
         shirt: walk_west_7
+        shoes: walk_west_7
     - name: bumpDown
       parts:
         beard: idle_south_0
@@ -621,6 +699,7 @@ poses:
         outfit: idle_south_0
         pants: idle_south_0
         shirt: idle_south_0
+        shoes: idle_south_0
       offsets:
         beard:
             - 0
@@ -641,6 +720,9 @@ poses:
             - 0
             - 1
         shirt:
+            - 0
+            - 1
+        shoes:
             - 0
             - 1
     - name: bumpRight
@@ -652,6 +734,7 @@ poses:
         outfit: idle_east_0
         pants: idle_east_0
         shirt: idle_east_0
+        shoes: idle_east_0
       offsets:
         beard:
             - 1
@@ -672,6 +755,9 @@ poses:
             - 1
             - 0
         shirt:
+            - 1
+            - 0
+        shoes:
             - 1
             - 0
     - name: bumpUp
@@ -683,6 +769,7 @@ poses:
         outfit: idle_north_0
         pants: idle_north_0
         shirt: idle_north_0
+        shoes: idle_north_0
       offsets:
         beard:
             - 0
@@ -703,6 +790,9 @@ poses:
             - 0
             - -1
         shirt:
+            - 0
+            - -1
+        shoes:
             - 0
             - -1
     - name: bumpLeft
@@ -714,6 +804,7 @@ poses:
         outfit: idle_west_0
         pants: idle_west_0
         shirt: idle_west_0
+        shoes: idle_west_0
       offsets:
         beard:
             - -1
@@ -734,5 +825,8 @@ poses:
             - -1
             - 0
         shirt:
+            - -1
+            - 0
+        shoes:
             - -1
             - 0

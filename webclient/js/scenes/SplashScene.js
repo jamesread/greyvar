@@ -88,6 +88,11 @@ export default class SplashScene extends Phaser.Scene {
 
     this.layout()
     this.scale.on('resize', this.layout, this)
+    // Phaser doesn't call shutdown() by itself: without these the resize
+    // listener outlives the scene, throws on its destroyed panel and stops
+    // later resize listeners (the HUD) from running.
+    this.events.once('shutdown', this.shutdown, this)
+    this.events.once('destroy', this.shutdown, this)
   }
 
   makeStatusRow (label) {
@@ -119,6 +124,9 @@ export default class SplashScene extends Phaser.Scene {
   }
 
   layout () {
+    if (!this.sys.isActive() && !this.sys.isVisible()) {
+      return // stopped: its panel is gone
+    }
     const { width, height } = this.scale
     const cx = width / 2
     const pad = 36

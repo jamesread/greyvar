@@ -4,6 +4,7 @@ import { buildGridFromMessage } from './gridFromMessage.js'
 import { normalizeEntityStateChange } from './entityUtils.js'
 import { logGreyvar } from './sceneDebug.js'
 import { reconnectDelayMs, setDisconnectedBanner } from './reconnect.js'
+import { playerId } from './playerId.js'
 
 export default class ServerConnection {
   isOk = false
@@ -21,7 +22,7 @@ export default class ServerConnection {
   connect () {
     try {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      const address = `${protocol}//${window.location.host}/api`
+      const address = `${protocol}//${window.location.host}/api?pid=${encodeURIComponent(playerId())}`
 
       console.log('address', address)
 

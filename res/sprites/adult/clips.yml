@@ -112,6 +112,9 @@ clips:
           ms: 600
         - pose: pockets_north_3
           ms: 600
+    sit:
+        - pose: sit_south_0
+          ms: 1000
     stand:
         - pose: idle_south_0
           ms: 1000
@@ -280,6 +283,7 @@ idle:
 states:
     idle: idle
     pockets: pockets
+    sit: sit
     stand: stand
     walkDown: walkDown
     walkDownLeft: walkDownLeft

@@ -8,7 +8,9 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 const resDir = normalize(process.env.GREYVAR_RES ?? join(rootDir, '../res'))
-const serverTarget = process.env.GREYVAR_SERVER ?? 'https://localhost:8443'
+// 127.0.0.1, not localhost: the server listens on IPv4 only, and Node may
+// resolve localhost to ::1 first.
+const serverTarget = process.env.GREYVAR_SERVER ?? 'https://127.0.0.1:8443'
 
 const contentTypes = {
   '.png': 'image/png',

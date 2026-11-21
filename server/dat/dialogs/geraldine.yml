@@ -11,6 +11,7 @@ nodes:
       - {label: "A dress", goto: dresses}
       - {label: "A new shirt", goto: shirts}
       - {label: "New trousers", goto: pants}
+      - {label: "Some shoes", goto: shoes}
       - {label: "Just looking, thanks."}
   dresses:
     text: "A dress, how lovely! Which colour?"
@@ -59,10 +60,27 @@ nodes:
       - {label: "Light blue", wear: {pants: lightblue, outfit: none}, goto: done}
       - {label: "Trousers instead of a skirt", wear: {pants: default, outfit: none}, goto: done}
       - {label: "Never mind", goto: hello}
+  shoes:
+    text: "Lace-ups go with trousers, flats with a dress. Which style?"
+    options:
+      - {label: "Lace-ups", wear: {shoes: laced}, goto: shoecolours}
+      - {label: "Flats", wear: {shoes: flats}, goto: shoecolours}
+      - {label: "Never mind", goto: hello}
+  shoecolours:
+    text: "And in which colour?"
+    options:
+      - {label: "Black", wear: {shoes: black}, goto: done}
+      - {label: "Brown", wear: {shoes: brown}, goto: done}
+      - {label: "Tan", wear: {shoes: tan}, goto: done}
+      - {label: "White", wear: {shoes: white}, goto: done}
+      - {label: "Red", wear: {shoes: red}, goto: done}
+      - {label: "Blue", wear: {shoes: blue}, goto: done}
+      - {label: "Keep the colour", goto: done}
   done:
     text: "Oh, that suits you! Anything else?"
     options:
       - {label: "Another dress", goto: dresses}
       - {label: "Back to a shirt and trousers", wear: {outfit: none}, goto: done}
       - {label: "Another shirt", goto: shirts}
+      - {label: "Some shoes", goto: shoes}
       - {label: "That's all, thank you!"}

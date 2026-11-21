@@ -29,6 +29,8 @@ type Rig struct {
 	// Hidden[slot]: palettes only data uses (a mannequin's grey skin), never
 	// picked for a random look.
 	Hidden map[string][]string `json:"hidden"`
+	// StartParts: layers a new look starts with instead of a random variant.
+	StartParts map[string]string `json:"startParts"`
 	Defaults  struct {
 		Palettes map[string]string `json:"palettes"`
 		Parts    map[string]string `json:"parts"`
@@ -230,6 +232,8 @@ func (r *Rig) Default(seed string) Appearance {
 	a := Appearance{Rig: r.Size, Parts: map[string]string{}, Palettes: map[string]string{}}
 	for _, l := range r.Layers {
 		switch {
+		case r.StartParts[l.Name] != "":
+			a.Parts[l.Name] = r.StartParts[l.Name]
 		case len(l.Variants) > 0 && l.Variants[0] == "none":
 			// Optional layers (outfits) start empty: new players wear their
 			// shirt and trousers, not a random dress.

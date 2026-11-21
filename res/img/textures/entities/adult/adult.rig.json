@@ -2,7 +2,7 @@
   "name": "adult",
   "frameSize": 33,
   "columns": 8,
-  "frameCount": 72,
+  "frameCount": 73,
   "layers": [
     {
       "name": "pants",
@@ -77,6 +77,21 @@
       ]
     },
     {
+      "name": "shoes",
+      "default": "laced",
+      "variants": [
+        "laced",
+        "flats"
+      ],
+      "sheets": {
+        "flats": "img/textures/entities/adult/shoes_flats.png",
+        "laced": "img/textures/entities/adult/shoes_laced.png"
+      },
+      "slots": [
+        "shoes"
+      ]
+    },
+    {
       "name": "beard",
       "default": "none",
       "variants": [
@@ -124,7 +139,8 @@
     "pants",
     "garment",
     "trim",
-    "form"
+    "form",
+    "shoes"
   ],
   "slots": {
     "form": [
@@ -154,6 +170,11 @@
       "#851667",
       "#a61684",
       "#c42f95"
+    ],
+    "shoes": [
+      "#3a2a20",
+      "#6a4a34",
+      "#8c6a4a"
     ],
     "skin": [
       "#935968",
@@ -351,6 +372,38 @@
         "#ecd060"
       ]
     },
+    "shoes": {
+      "black": [
+        "#16141a",
+        "#2a2630",
+        "#4a4454"
+      ],
+      "blue": [
+        "#18284e",
+        "#2c4a8e",
+        "#4a70c0"
+      ],
+      "brown": [
+        "#3a2418",
+        "#6a4026",
+        "#8e5c36"
+      ],
+      "red": [
+        "#4a1014",
+        "#9a2026",
+        "#cc3c38"
+      ],
+      "tan": [
+        "#6a4a2a",
+        "#a8784a",
+        "#c89a64"
+      ],
+      "white": [
+        "#8a8c96",
+        "#d8dae2",
+        "#ffffff"
+      ]
+    },
     "skin": {
       "brown": [
         "#4f2e22",
@@ -434,6 +487,7 @@
       "hair": "brown",
       "pants": "denim",
       "shirt": "magenta",
+      "shoes": "black",
       "skin": "rose",
       "trim": "gold"
     },
@@ -442,7 +496,8 @@
       "form": "none",
       "hair": "short",
       "outfit": "none",
-      "pants": "default"
+      "pants": "default",
+      "shoes": "laced"
     }
   },
   "poses": [
@@ -663,218 +718,224 @@
       "itemZ": "front"
     },
     {
-      "name": "walk_south_0",
+      "name": "sit_south_0",
       "frame": 36,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_1",
+      "name": "walk_south_0",
       "frame": 37,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_2",
+      "name": "walk_south_1",
       "frame": 38,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_3",
+      "name": "walk_south_2",
       "frame": 39,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_4",
+      "name": "walk_south_3",
       "frame": 40,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_5",
+      "name": "walk_south_4",
       "frame": 41,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_6",
+      "name": "walk_south_5",
       "frame": 42,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_south_7",
+      "name": "walk_south_6",
       "frame": 43,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_0",
+      "name": "walk_south_7",
       "frame": 44,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_1",
+      "name": "walk_east_0",
       "frame": 45,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_2",
+      "name": "walk_east_1",
       "frame": 46,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_3",
+      "name": "walk_east_2",
       "frame": 47,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_4",
+      "name": "walk_east_3",
       "frame": 48,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_5",
+      "name": "walk_east_4",
       "frame": 49,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_6",
+      "name": "walk_east_5",
       "frame": 50,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_east_7",
+      "name": "walk_east_6",
       "frame": 51,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_0",
+      "name": "walk_east_7",
       "frame": 52,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_1",
+      "name": "walk_north_0",
       "frame": 53,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_2",
+      "name": "walk_north_1",
       "frame": 54,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_3",
+      "name": "walk_north_2",
       "frame": 55,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_4",
+      "name": "walk_north_3",
       "frame": 56,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_5",
+      "name": "walk_north_4",
       "frame": 57,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_6",
+      "name": "walk_north_5",
       "frame": 58,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_north_7",
+      "name": "walk_north_6",
       "frame": 59,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_0",
+      "name": "walk_north_7",
       "frame": 60,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_1",
+      "name": "walk_west_0",
       "frame": 61,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_2",
+      "name": "walk_west_1",
       "frame": 62,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_3",
+      "name": "walk_west_2",
       "frame": 63,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_4",
+      "name": "walk_west_3",
       "frame": 64,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_5",
+      "name": "walk_west_4",
       "frame": 65,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_6",
+      "name": "walk_west_5",
       "frame": 66,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "walk_west_7",
+      "name": "walk_west_6",
       "frame": 67,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "bumpDown",
+      "name": "walk_west_7",
       "frame": 68,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "bumpRight",
+      "name": "bumpDown",
       "frame": 69,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "bumpUp",
+      "name": "bumpRight",
       "frame": 70,
       "hand": null,
       "itemZ": "front"
     },
     {
-      "name": "bumpLeft",
+      "name": "bumpUp",
       "frame": 71,
+      "hand": null,
+      "itemZ": "front"
+    },
+    {
+      "name": "bumpLeft",
+      "frame": 72,
       "hand": null,
       "itemZ": "front"
     }
@@ -883,7 +944,7 @@
     "bumpDown": [
       {
         "pose": "bumpDown",
-        "frame": 68,
+        "frame": 69,
         "ms": 120
       },
       {
@@ -895,7 +956,7 @@
     "bumpDownLeft": [
       {
         "pose": "bumpLeft",
-        "frame": 71,
+        "frame": 72,
         "ms": 120
       },
       {
@@ -907,7 +968,7 @@
     "bumpDownRight": [
       {
         "pose": "bumpRight",
-        "frame": 69,
+        "frame": 70,
         "ms": 120
       },
       {
@@ -919,7 +980,7 @@
     "bumpLeft": [
       {
         "pose": "bumpLeft",
-        "frame": 71,
+        "frame": 72,
         "ms": 120
       },
       {
@@ -931,7 +992,7 @@
     "bumpRight": [
       {
         "pose": "bumpRight",
-        "frame": 69,
+        "frame": 70,
         "ms": 120
       },
       {
@@ -943,7 +1004,7 @@
     "bumpUp": [
       {
         "pose": "bumpUp",
-        "frame": 70,
+        "frame": 71,
         "ms": 120
       },
       {
@@ -955,7 +1016,7 @@
     "bumpUpLeft": [
       {
         "pose": "bumpLeft",
-        "frame": 71,
+        "frame": 72,
         "ms": 120
       },
       {
@@ -967,7 +1028,7 @@
     "bumpUpRight": [
       {
         "pose": "bumpRight",
-        "frame": 69,
+        "frame": 70,
         "ms": 120
       },
       {
@@ -1152,6 +1213,13 @@
         "ms": 600
       }
     ],
+    "sit": [
+      {
+        "pose": "sit_south_0",
+        "frame": 36,
+        "ms": 1000
+      }
+    ],
     "stand": [
       {
         "pose": "idle_south_0",
@@ -1162,7 +1230,7 @@
     "useDown": [
       {
         "pose": "bumpDown",
-        "frame": 68,
+        "frame": 69,
         "ms": 150
       },
       {
@@ -1174,7 +1242,7 @@
     "useLeft": [
       {
         "pose": "bumpLeft",
-        "frame": 71,
+        "frame": 72,
         "ms": 150
       },
       {
@@ -1186,7 +1254,7 @@
     "useRight": [
       {
         "pose": "bumpRight",
-        "frame": 69,
+        "frame": 70,
         "ms": 150
       },
       {
@@ -1198,7 +1266,7 @@
     "useUp": [
       {
         "pose": "bumpUp",
-        "frame": 70,
+        "frame": 71,
         "ms": 150
       },
       {
@@ -1210,336 +1278,336 @@
     "walkDown": [
       {
         "pose": "walk_south_0",
-        "frame": 36,
-        "ms": 100
-      },
-      {
-        "pose": "walk_south_1",
         "frame": 37,
         "ms": 100
       },
       {
-        "pose": "walk_south_2",
+        "pose": "walk_south_1",
         "frame": 38,
         "ms": 100
       },
       {
-        "pose": "walk_south_3",
+        "pose": "walk_south_2",
         "frame": 39,
         "ms": 100
       },
       {
-        "pose": "walk_south_4",
+        "pose": "walk_south_3",
         "frame": 40,
         "ms": 100
       },
       {
-        "pose": "walk_south_5",
+        "pose": "walk_south_4",
         "frame": 41,
         "ms": 100
       },
       {
-        "pose": "walk_south_6",
+        "pose": "walk_south_5",
         "frame": 42,
         "ms": 100
       },
       {
-        "pose": "walk_south_7",
+        "pose": "walk_south_6",
         "frame": 43,
+        "ms": 100
+      },
+      {
+        "pose": "walk_south_7",
+        "frame": 44,
         "ms": 100
       }
     ],
     "walkDownLeft": [
       {
         "pose": "walk_west_0",
-        "frame": 60,
-        "ms": 100
-      },
-      {
-        "pose": "walk_west_1",
         "frame": 61,
         "ms": 100
       },
       {
-        "pose": "walk_west_2",
+        "pose": "walk_west_1",
         "frame": 62,
         "ms": 100
       },
       {
-        "pose": "walk_west_3",
+        "pose": "walk_west_2",
         "frame": 63,
         "ms": 100
       },
       {
-        "pose": "walk_west_4",
+        "pose": "walk_west_3",
         "frame": 64,
         "ms": 100
       },
       {
-        "pose": "walk_west_5",
+        "pose": "walk_west_4",
         "frame": 65,
         "ms": 100
       },
       {
-        "pose": "walk_west_6",
+        "pose": "walk_west_5",
         "frame": 66,
         "ms": 100
       },
       {
-        "pose": "walk_west_7",
+        "pose": "walk_west_6",
         "frame": 67,
+        "ms": 100
+      },
+      {
+        "pose": "walk_west_7",
+        "frame": 68,
         "ms": 100
       }
     ],
     "walkDownRight": [
       {
         "pose": "walk_east_0",
-        "frame": 44,
-        "ms": 100
-      },
-      {
-        "pose": "walk_east_1",
         "frame": 45,
         "ms": 100
       },
       {
-        "pose": "walk_east_2",
+        "pose": "walk_east_1",
         "frame": 46,
         "ms": 100
       },
       {
-        "pose": "walk_east_3",
+        "pose": "walk_east_2",
         "frame": 47,
         "ms": 100
       },
       {
-        "pose": "walk_east_4",
+        "pose": "walk_east_3",
         "frame": 48,
         "ms": 100
       },
       {
-        "pose": "walk_east_5",
+        "pose": "walk_east_4",
         "frame": 49,
         "ms": 100
       },
       {
-        "pose": "walk_east_6",
+        "pose": "walk_east_5",
         "frame": 50,
         "ms": 100
       },
       {
-        "pose": "walk_east_7",
+        "pose": "walk_east_6",
         "frame": 51,
+        "ms": 100
+      },
+      {
+        "pose": "walk_east_7",
+        "frame": 52,
         "ms": 100
       }
     ],
     "walkLeft": [
       {
         "pose": "walk_west_0",
-        "frame": 60,
-        "ms": 100
-      },
-      {
-        "pose": "walk_west_1",
         "frame": 61,
         "ms": 100
       },
       {
-        "pose": "walk_west_2",
+        "pose": "walk_west_1",
         "frame": 62,
         "ms": 100
       },
       {
-        "pose": "walk_west_3",
+        "pose": "walk_west_2",
         "frame": 63,
         "ms": 100
       },
       {
-        "pose": "walk_west_4",
+        "pose": "walk_west_3",
         "frame": 64,
         "ms": 100
       },
       {
-        "pose": "walk_west_5",
+        "pose": "walk_west_4",
         "frame": 65,
         "ms": 100
       },
       {
-        "pose": "walk_west_6",
+        "pose": "walk_west_5",
         "frame": 66,
         "ms": 100
       },
       {
-        "pose": "walk_west_7",
+        "pose": "walk_west_6",
         "frame": 67,
+        "ms": 100
+      },
+      {
+        "pose": "walk_west_7",
+        "frame": 68,
         "ms": 100
       }
     ],
     "walkRight": [
       {
         "pose": "walk_east_0",
-        "frame": 44,
-        "ms": 100
-      },
-      {
-        "pose": "walk_east_1",
         "frame": 45,
         "ms": 100
       },
       {
-        "pose": "walk_east_2",
+        "pose": "walk_east_1",
         "frame": 46,
         "ms": 100
       },
       {
-        "pose": "walk_east_3",
+        "pose": "walk_east_2",
         "frame": 47,
         "ms": 100
       },
       {
-        "pose": "walk_east_4",
+        "pose": "walk_east_3",
         "frame": 48,
         "ms": 100
       },
       {
-        "pose": "walk_east_5",
+        "pose": "walk_east_4",
         "frame": 49,
         "ms": 100
       },
       {
-        "pose": "walk_east_6",
+        "pose": "walk_east_5",
         "frame": 50,
         "ms": 100
       },
       {
-        "pose": "walk_east_7",
+        "pose": "walk_east_6",
         "frame": 51,
+        "ms": 100
+      },
+      {
+        "pose": "walk_east_7",
+        "frame": 52,
         "ms": 100
       }
     ],
     "walkUp": [
       {
         "pose": "walk_north_0",
-        "frame": 52,
-        "ms": 100
-      },
-      {
-        "pose": "walk_north_1",
         "frame": 53,
         "ms": 100
       },
       {
-        "pose": "walk_north_2",
+        "pose": "walk_north_1",
         "frame": 54,
         "ms": 100
       },
       {
-        "pose": "walk_north_3",
+        "pose": "walk_north_2",
         "frame": 55,
         "ms": 100
       },
       {
-        "pose": "walk_north_4",
+        "pose": "walk_north_3",
         "frame": 56,
         "ms": 100
       },
       {
-        "pose": "walk_north_5",
+        "pose": "walk_north_4",
         "frame": 57,
         "ms": 100
       },
       {
-        "pose": "walk_north_6",
+        "pose": "walk_north_5",
         "frame": 58,
         "ms": 100
       },
       {
-        "pose": "walk_north_7",
+        "pose": "walk_north_6",
         "frame": 59,
+        "ms": 100
+      },
+      {
+        "pose": "walk_north_7",
+        "frame": 60,
         "ms": 100
       }
     ],
     "walkUpLeft": [
       {
         "pose": "walk_west_0",
-        "frame": 60,
-        "ms": 100
-      },
-      {
-        "pose": "walk_west_1",
         "frame": 61,
         "ms": 100
       },
       {
-        "pose": "walk_west_2",
+        "pose": "walk_west_1",
         "frame": 62,
         "ms": 100
       },
       {
-        "pose": "walk_west_3",
+        "pose": "walk_west_2",
         "frame": 63,
         "ms": 100
       },
       {
-        "pose": "walk_west_4",
+        "pose": "walk_west_3",
         "frame": 64,
         "ms": 100
       },
       {
-        "pose": "walk_west_5",
+        "pose": "walk_west_4",
         "frame": 65,
         "ms": 100
       },
       {
-        "pose": "walk_west_6",
+        "pose": "walk_west_5",
         "frame": 66,
         "ms": 100
       },
       {
-        "pose": "walk_west_7",
+        "pose": "walk_west_6",
         "frame": 67,
+        "ms": 100
+      },
+      {
+        "pose": "walk_west_7",
+        "frame": 68,
         "ms": 100
       }
     ],
     "walkUpRight": [
       {
         "pose": "walk_east_0",
-        "frame": 44,
-        "ms": 100
-      },
-      {
-        "pose": "walk_east_1",
         "frame": 45,
         "ms": 100
       },
       {
-        "pose": "walk_east_2",
+        "pose": "walk_east_1",
         "frame": 46,
         "ms": 100
       },
       {
-        "pose": "walk_east_3",
+        "pose": "walk_east_2",
         "frame": 47,
         "ms": 100
       },
       {
-        "pose": "walk_east_4",
+        "pose": "walk_east_3",
         "frame": 48,
         "ms": 100
       },
       {
-        "pose": "walk_east_5",
+        "pose": "walk_east_4",
         "frame": 49,
         "ms": 100
       },
       {
-        "pose": "walk_east_6",
+        "pose": "walk_east_5",
         "frame": 50,
         "ms": 100
       },
       {
-        "pose": "walk_east_7",
+        "pose": "walk_east_6",
         "frame": 51,
+        "ms": 100
+      },
+      {
+        "pose": "walk_east_7",
+        "frame": 52,
         "ms": 100
       }
     ]
@@ -1555,6 +1623,7 @@
   "states": {
     "idle": "idle",
     "pockets": "pockets",
+    "sit": "sit",
     "stand": "stand",
     "walkDown": "walkDown",
     "walkDownLeft": "walkDownLeft",
@@ -1581,5 +1650,8 @@
     "skin": [
       "mannequin"
     ]
+  },
+  "startParts": {
+    "shoes": "laced"
   }
 }

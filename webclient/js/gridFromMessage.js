@@ -25,6 +25,23 @@ function buildLayersFromMessage (netGrid, rowCount, colCount) {
   }))
 }
 
+/** Furniture and decor (res/ART_RULES.md "Props"); JSON omits zeros. */
+export function propsFromMessage (netGrid) {
+  return (netGrid.props ?? []).map((p) => ({
+    x: p.x ?? 0,
+    y: p.y ?? 0,
+    w: p.w ?? 0,
+    h: p.h ?? 0,
+    atlasKey: p.atlasKey ?? '',
+    frameIndex: p.frameIndex ?? 0,
+    kind: p.kind || 'stand',
+    name: p.name ?? '',
+    // the art's real bounds: a canvas at the image's bottom-left
+    cw: p.cw || p.w || 0,
+    ch: p.ch || p.h || 0
+  }))
+}
+
 export function buildGridFromMessage (netGrid) {
   if (netGrid == null) {
     return null
@@ -62,6 +79,7 @@ export function buildGridFromMessage (netGrid) {
   }))
   newGrid.transition = netGrid.transition ?? null
   newGrid.layers = buildLayersFromMessage(netGrid, rowCount, colCount)
+  newGrid.props = propsFromMessage(netGrid)
   newGrid.rebuildTopTileMap()
 
   return newGrid

@@ -1,6 +1,9 @@
 package greyvarserver
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/jamesread/greyvar/datlib/dialogs"
 	"github.com/jamesread/greyvar/datlib/rigs"
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
@@ -32,7 +35,7 @@ func (s *serverInterface) dialog(name string) *dialogs.Dialog {
 
 // startDialog opens an NPC's conversation for rp (interact key).
 func (s *serverInterface) startDialog(rp *RemotePlayer, ent *Entity, name string) bool {
-	d := s.dialog(name)
+	d := s.dialogFor(rp, name)
 	if d == nil {
 		return false
 	}
@@ -43,22 +46,44 @@ func (s *serverInterface) startDialog(rp *RemotePlayer, ent *Entity, name string
 
 func (s *serverInterface) sendDialogNode(rp *RemotePlayer, ent *Entity, name string, d *dialogs.Dialog, nodeName string) {
 	node := d.Nodes[nodeName]
+	// Effects first, so the text's balances and tallies include them.
+	var notes []string
+	if node.Deposit != "" {
+		notes = append(notes, s.depositNote(rp, node.Deposit))
+	}
+	if node.Study != "" {
+		notes = append(notes, s.studyNote(rp, node.Study, node.Pay))
+	}
+	give := node.Give != ""
+	if node.Take != "" {
+		note, ok := s.trade(rp, node.Take, node.Request)
+		notes = append(notes, note)
+		give = give && ok
+	}
+	if give {
+		if got := s.grantLoot(rp, parseLoot(node.Give)); got != "" {
+			notes = append(notes, "(Got "+got+")")
+		}
+	}
 	text := dialogs.FillBalances(node.Text, func(item string) int64 {
 		return s.accountBalance(rp.Username, item)
 	})
-	if node.Deposit != "" {
-		text += "\n" + s.depositNote(rp, node.Deposit)
-	}
-	if node.Give != "" {
-		if got := s.grantLoot(rp, parseLoot(node.Give)); got != "" {
-			text += "\n(Got " + got + ")"
+	text = dialogs.FillStudied(text, func(item string) int { return rp.studied[item] })
+	for _, n := range notes {
+		if n != "" {
+			text += "\n" + n
 		}
 	}
+	text = strings.TrimPrefix(text, "\n")
 	msg := &pb.Dialog{EntityId: ent.ServerId, Node: nodeName, Speaker: d.Speaker, Text: text}
+	studied := rp.studied[d.Studied()]
 	for _, o := range node.Options {
 		label := o.Label
 		if len(o.Wear) > 0 && s.wearing(rp, o.Wear) {
 			label += " (wearing)"
+		}
+		if o.Research > studied {
+			label = fmt.Sprintf("??? (study %d more %s)", o.Research-studied, itemTitle(s, d.Studied())+"s")
 		}
 		msg.Options = append(msg.Options, &pb.DialogOption{Label: label, Ends: o.Goto == "", Wear: o.Wear})
 	}
@@ -74,7 +99,7 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 		return
 	}
 	ent := s.entityInstances[at.entityId]
-	d := s.dialog(at.name)
+	d := s.dialogFor(rp, at.name)
 	if ent == nil || d == nil || ent.WorldId != rp.CurrentWorldId || ent.GridId != rp.CurrentGridId || !s.inInteractRange(rp.Entity, ent) {
 		rp.dialog = nil
 		return
@@ -82,6 +107,11 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 	node := d.Nodes[at.node]
 	i := int(req.GetOption())
 	if node == nil || i < 0 || i >= len(node.Options) {
+		return
+	}
+	if node.Options[i].Research > rp.studied[d.Studied()] {
+		// Still locked: show the same node again.
+		s.sendDialogNode(rp, ent, at.name, d, at.node)
 		return
 	}
 	if wear := node.Options[i].Wear; len(wear) > 0 {
@@ -142,7 +172,13 @@ func (s *serverInterface) applyWear(rp *RemotePlayer, wear map[string]string) {
 	}
 	look := s.currentLook(rp)
 	r := s.rigFor(&look)
-	parts, palettes := s.splitWear(r, wear)
+	// Keep what this size has (a child has no shoes layer): the rest of
+	// the outfit still applies.
+	wp, wpal := s.splitWear(r, wear)
+	parts, palettes, dropped := knownOnly(r, wp, wpal)
+	if len(dropped) > 0 {
+		log.Debugf("wear %v on the %s rig: skipping %v", wear, r.Size, dropped)
+	}
 	next, err := r.Apply(look, parts, palettes)
 	if err != nil {
 		log.Warnf("dialog wear %v: %v", wear, err)
@@ -169,4 +205,67 @@ func (s *serverInterface) wearing(rp *RemotePlayer, wear map[string]string) bool
 		}
 	}
 	return true
+}
+
+// dialogFor is the conversation name opens for rp: a generated one (the
+// notice board, requests.go) or dat/dialogs/<name>.yml.
+func (s *serverInterface) dialogFor(rp *RemotePlayer, name string) *dialogs.Dialog {
+	if name == requestBoardDialog {
+		return s.requestBoard(rp)
+	}
+	return s.dialog(name)
+}
+
+// trade takes the items in take from rp. With request set, it also marks
+// that notice-board request done (and refuses if it already is).
+func (s *serverInterface) trade(rp *RemotePlayer, take, request string) (string, bool) {
+	if request != "" && s.requestDone(rp, request) {
+		return "(You have already done this one.)", false
+	}
+	want := parseLoot(take)
+	var short []string
+	for _, w := range want {
+		if have := rp.inventoryCount(w.Item); int64(have) < int64(w.Count) {
+			short = append(short, fmt.Sprintf("%s x%d", itemTitle(s, w.Item), int64(w.Count)-int64(have)))
+		}
+	}
+	if len(short) > 0 {
+		return "(You still need " + strings.Join(short, ", ") + ".)", false
+	}
+	var gave []string
+	for _, w := range want {
+		rp.removeInventoryItem(w.Item, int32(w.Count))
+		gave = append(gave, fmt.Sprintf("%s x%d", itemTitle(s, w.Item), w.Count))
+	}
+	rp.PendingInventoryUpdate = true
+	if request != "" {
+		s.markRequestDone(rp, request)
+	}
+	return "(Handed over " + strings.Join(gave, ", ") + ")", true
+}
+
+// studyNote hands every carried item to the NPC to study, paying pay for
+// each, and adds them to the player's tally.
+func (s *serverInterface) studyNote(rp *RemotePlayer, item, pay string) string {
+	n := rp.inventoryCount(item)
+	if n <= 0 || !rp.removeInventoryItem(item, n) {
+		return fmt.Sprintf("(You have no %ss to study. Studied so far: %d)", itemTitle(s, item), rp.studied[item])
+	}
+	if rp.studied == nil {
+		rp.studied = map[string]int{}
+	}
+	rp.studied[item] += int(n)
+	rp.PendingInventoryUpdate = true
+	note := fmt.Sprintf("(Handed over %s x%d. Studied so far: %d)", itemTitle(s, item), n, rp.studied[item])
+	if pay != "" {
+		loot := parseLoot(pay)
+		for i := range loot {
+			loot[i].Count *= n
+		}
+		if got := s.grantLoot(rp, loot); got != "" {
+			note += "\n(Got " + got + ")"
+		}
+	}
+	s.saveProfile(rp)
+	return note
 }

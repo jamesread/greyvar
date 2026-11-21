@@ -1,6 +1,8 @@
 package lint
 
 import (
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -330,5 +332,53 @@ func TestLintWearPropertiesChecksMapOutfits(t *testing.T) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("want %s in:\n%s", want, joined)
 		}
+	}
+}
+
+// Props must sit on the 8 px grid, and stand props need a footprint.
+func TestLintProps(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewNRGBA(image.Rect(0, 0, 96, 48))
+	f, err := os.Create(filepath.Join(dir, "props.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = png.Encode(f, img)
+	f.Close()
+	tsx := `<?xml version="1.0" encoding="UTF-8"?>
+<tileset version="1.10" name="props" tilewidth="48" tileheight="48" tilecount="2" columns="2">
+ <image source="props.png" width="96" height="48"/>
+ <tile id="0" type="prop">
+  <properties><property name="name" value="table"/><property name="kind" value="stand"/></properties>
+  <objectgroup><object id="1" x="0" y="32" width="48" height="16"/></objectgroup>
+ </tile>
+ <tile id="1" type="prop">
+  <properties><property name="name" value="stool"/><property name="kind" value="stand"/></properties>
+ </tile>
+</tileset>`
+	_ = os.WriteFile(filepath.Join(dir, "props.tsx"), []byte(tsx), 0o644)
+	tmj := `{"width":8,"height":8,"tilewidth":16,"tileheight":16,"nextobjectid":4,
+ "tilesets":[{"firstgid":1,"source":"props.tsx"}],
+ "layers":[{"type":"objectgroup","name":"props","visible":true,"objects":[
+  {"id":1,"gid":1,"x":16,"y":64,"width":48,"height":48,"visible":true},
+  {"id":2,"gid":1,"x":20,"y":120,"width":48,"height":48,"visible":true},
+  {"id":3,"gid":2,"x":64,"y":64,"width":48,"height":48,"visible":true}]}]}`
+	path := filepath.Join(dir, "0.tmj")
+	_ = os.WriteFile(path, []byte(tmj), 0o644)
+	c := CheckTMJFile(path, map[string]struct{}{})
+	var errs []string
+	for _, i := range c.Issues {
+		if i.Severity == SeverityError {
+			errs = append(errs, i.Issue)
+		}
+	}
+	joined := strings.Join(errs, "\n")
+	for _, want := range []string{`prop "table" at (20,72): not on the 8 px grid`, `prop "stool" at (64,16): a stand prop needs a footprint`} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("want %q in:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "(16,16)") {
+		t.Errorf("the on-grid table should pass:\n%s", joined)
 	}
 }

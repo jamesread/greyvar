@@ -1,0 +1,16 @@
+# Buildings (house exteriors): whole-house props, res/ART_RULES.md "Props".
+# buildings/<name>.png is the art (its full canvas). door: the door cell's
+# left x in the art (on the 8 px grid; the door is 16 px wide at the bottom,
+# where the houseDoor entity goes). walls: the solid front, [left, right] px;
+# the footprint is everything between the walls below the roof's top 16 px,
+# except the door cell (the roof is the house seen from above).
+# Built by build_props.py into res/img/textures/tilesets/buildings.{png,tsx}.
+tile: [112, 96]
+props:
+  salon: {kind: stand, door: 48, walls: [8, 104]}
+  tailor: {kind: stand, door: 48, walls: [16, 96]}
+  bank: {kind: stand, door: 48, walls: [8, 104]}
+  farmhouse: {kind: stand, door: 40, walls: [16, 88]}
+  professor: {kind: stand, door: 32, walls: [16, 80]}
+  cottage_orange: {kind: stand, door: 48, walls: [24, 88]}
+  cottage_teal: {kind: stand, door: 40, walls: [16, 80]}

@@ -78,6 +78,13 @@ func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
 		gridToSend.Layers = append(gridToSend.Layers, netLayer)
 	}
 
+	for _, p := range memGrid.Props {
+		gridToSend.Props = append(gridToSend.Props, &pb.Prop{
+			X: p.X, Y: p.Y, W: p.W, H: p.H, Cw: p.CW, Ch: p.CH,
+			AtlasKey: p.AtlasKey, FrameIndex: p.FrameIndex, Kind: p.Kind, Name: p.Name,
+		})
+	}
+
 	for _, pos := range memGrid.CellIterator() {
 		memTile := memGrid.TopTileAt(pos.Row, pos.Col)
 		if memTile == nil || !tileVisibleToClient(memTile) {
@@ -103,6 +110,7 @@ func netTileFromMem(memTile *gridfiles.Tile) *pb.Tile {
 		Decor:            memTile.Decor,
 		Overlay:          memTile.Overlay,
 		Above:            memTile.Above,
+		NoDraw:           memTile.NoDraw,
 	}
 
 	for _, rect := range memTile.Collision {

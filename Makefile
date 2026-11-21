@@ -1,4 +1,4 @@
-.PHONY: server webclient proto datlint dat-editor tidy test sprites sprites-check
+.PHONY: server webclient proto datlint dat-editor tidy test sprites sprites-check tilesets-export
 
 server:
 	$(MAKE) -C server
@@ -31,6 +31,15 @@ sprites:
 	go run ./sprite-generator flora build res/sprites/crops
 	go run ./sprite-generator tiles animate res/sprites/water
 	go run ./sprite-generator tiles faces res/sprites/faces
+
+# Export hand-edited GIMP tilesets to their PNGs (needs GIMP 3) and
+# regenerate the rows the sprite tools own (the water tide in grass_terrains,
+# which also re-encodes the PNG the way the checks expect). The .xcf is the
+# source; never paint the PNG directly.
+tilesets-export:
+	XCF=res/img/textures/tilesets/grass_terrains.xcf PNG=res/img/textures/tilesets/grass_terrains.png \
+		gimp-console -i --quit --batch-interpreter python-fu-eval -b "exec(open('res/tools/gimp_export.py').read())"
+	go run ./sprite-generator tiles animate res/sprites/water
 
 # Fail if a rig is invalid or its generated files are stale.
 sprites-check:

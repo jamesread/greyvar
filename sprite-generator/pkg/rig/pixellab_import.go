@@ -15,12 +15,14 @@ import (
 // mode with its palette locked to the rig's key colours, then template
 // animations) is split into rig layers by colour. Source frames are named
 //
-//	<anim>_<dir>_<i>.png   anim: idle | breathe | pockets | walk; dir: south | east | north | west
+//	<anim>_<dir>_<i>.png   anim: idle | breathe | pockets | sit | walk; dir: south | east | north | west
 //
 // idle is the still standing pose (idle_<dir>_0; bump, use and the `stand`
 // state show it); breathe, when present, is the looping idle animation;
 // pockets, when present, is a second breathing stance (hands in pockets:
-// clips pockets, pocketsUp, pocketsLeft, pocketsRight and state `pockets`).
+// clips pockets, pocketsUp, pocketsLeft, pocketsRight and state `pockets`);
+// sit, when present, is the seated pose (sit_south_0 only: seats are drawn
+// from the front, so you sit facing south; clip and state `sit`).
 //
 // and are pivot-centred on a square canvas. Every frame is placed on the
 // rig's frame (feet on the anchor's baseline), each pixel snapped to the
@@ -176,7 +178,7 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 		img                *image.NRGBA
 	}
 	var frames []frame
-	for _, anim := range []string{"idle", "breathe", "pockets", "walk"} {
+	for _, anim := range []string{"idle", "breathe", "pockets", "sit", "walk"} {
 		for _, d := range pixellabDirs {
 			for i := 0; ; i++ {
 				p := filepath.Join(o.Source, fmt.Sprintf("%s_%s_%d.png", anim, d.src, i))
@@ -423,6 +425,10 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 			clips.Clips[name] = steps(frames, o.BreatheMs)
 		}
 		clips.States["pockets"] = "pockets"
+	}
+	if sit := byAnim["sit_Down"]; len(sit) > 0 {
+		clips.Clips["sit"] = []Step{{Pose: sit[0], Ms: 1000}}
+		clips.States["sit"] = "sit"
 	}
 	clips.Idle = IdleSpec{Base: "idle", IntervalMs: [2]int{4000, 9000}}
 

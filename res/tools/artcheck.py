@@ -102,7 +102,31 @@ def report(name, results):
     return not bad
 
 
+def check_props(verbose=False):
+    """Every prop in res/sprites/interiors/props.yml on the house floor:
+    pixels and contrast, the footprint inside the canvas, the canvas within
+    the 48 px tile (res/ART_RULES.md "Furniture sizes")."""
+    import yaml
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sprites', 'interiors')
+    spec = yaml.safe_load(open(os.path.join(here, 'props.yml')))['props']
+    ok = True
+    for name in sorted(spec):
+        p = spec[name]
+        im = Image.open(os.path.join(here, 'props', name + '.png')).convert('RGBA')
+        cw, ch = (max(8, (n + 7) // 8 * 8) for n in im.size)
+        res = check(im, 'house_floor' if p.get('kind') != 'wall' else None, canvas=False)
+        res.append(('prop canvas', cw <= 48 and ch <= 48, f'{cw}x{ch} (8 px grid, at most 48x48)'))
+        if p.get('kind', 'stand') == 'stand':
+            fw, fh = p.get('footprint', (0, 0))
+            res.append(('footprint', 0 < fw <= cw and 0 < fh <= ch and fw % 8 == 0 and fh % 8 == 0,
+                        f'{fw}x{fh} in a {cw}x{ch} canvas (8 px grid)'))
+        ok = report(f'prop {name}', res) and ok
+    return ok
+
+
 def main():
+    if '--props' in sys.argv:
+        sys.exit(0 if check_props() else 1)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('png', nargs='?')
     ap.add_argument('--ground', choices=sorted(GROUNDS))

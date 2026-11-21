@@ -67,6 +67,10 @@ export function init() {
   const backgroundMusic = BackgroundMusic.init(window.phaser)
   backgroundMusic.bindUnlock()
 
+  // Fit the world camera after Phaser has the new size (the window's resize
+  // event can come first, e.g. entering fullscreen or rotating a phone).
+  window.phaser.scale.on('resize', () => window.resizeGame?.())
+
   const canvas = window.phaser.canvas
   canvas.setAttribute('tabindex', '0')
   canvas.addEventListener('pointerdown', () => canvas.focus())

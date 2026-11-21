@@ -12,6 +12,8 @@ import { indexTileAnimations, phaserTileAnimConfig, tileAnimKey, tileAnimStartFr
 import { preloadRigs, getRig, sizeOf } from '../sprites/PlayerRig.js'
 import { loadZoom, saveZoom, clampZoom } from '../camera/zoom.js'
 import { spriteBounds } from '../sprites/spriteBounds.js'
+import { propSortY, depthKey, propCovers } from '../props.js'
+import { initClickToWalk } from '../ClickToWalk.js'
 import { TILE_SIZE, ENTITY_SIZE, isCollisionDebugEnabled, refreshCollisionDebugOverlay, tileCollisionRectsWorld, entityCollisionRectsWorld, isLegacyTileBlocked } from '../collisionDebug.js'
 
 const MOVE_DURATION_MS = 67
@@ -105,6 +107,7 @@ export default class GridScene extends Phaser.Scene {
     this.entitiesReady = true
 
     initMovementInput(this)
+    initClickToWalk(this)
     this.input.keyboard.enabled = true
 
     if (window.gameState?.fadeInNextGrid) {
@@ -295,6 +298,10 @@ export default class GridScene extends Phaser.Scene {
         }
       }
     }
+    // Behind a tall prop (a wardrobe drawn in front of you) counts too.
+    if (img != null && !covered) {
+      covered = propCovers(this.propImages ?? [], img)
+    }
     this.occlusionGhost?.update(img?.playState != null ? img : null, covered)
   }
 
@@ -316,7 +323,8 @@ export default class GridScene extends Phaser.Scene {
     // Draw characters nearer the bottom of the screen in front: adults are
     // taller than a cell, so they overlap whoever stands in the row above.
     for (const img of this.layerEntities?.list ?? []) {
-      if (img.depth !== img.y) img.setDepth(img.y)
+      const key = depthKey(img)
+      if (img.depth !== key) img.setDepth(key)
     }
 
     pollMovementInput()
@@ -519,6 +527,7 @@ export default class GridScene extends Phaser.Scene {
   }
 
   renderGrid() {
+    this.renderProps()
     // name -> { layer, cells: Map("row,col" -> GameObject) } so server-owned
     // layers (crops) can be patched one cell at a time by TileChange messages.
     this.gridLayers = new Map()
@@ -533,6 +542,34 @@ export default class GridScene extends Phaser.Scene {
     }
 
     this.renderGridIntoLayer(this.grid, 0, 0, this.layerGrid)
+  }
+
+  /**
+   * Draw the grid's props (furniture, decor): stand props join the
+   * entities and sort by their base with the characters; floor and wall
+   * props go under them.
+   */
+  renderProps () {
+    this.clearProps()
+    for (const prop of this.grid?.props ?? []) {
+      if (!prop.atlasKey || !this.textures.exists(prop.atlasKey)) {
+        continue
+      }
+      const img = this.add.image(prop.x, prop.y, prop.atlasKey, prop.frameIndex).setOrigin(0)
+      img.setVertexRoundMode('off')
+      img.prop = prop
+      img.sortY = propSortY(prop)
+      const layer = prop.kind === 'stand' ? this.layerEntities : (this.layerFloorEntities ?? this.layerEntities)
+      layer.add(img)
+      this.propImages.push(img)
+    }
+  }
+
+  clearProps () {
+    for (const img of this.propImages ?? []) {
+      img.destroy()
+    }
+    this.propImages = []
   }
 
   ensureGridLayer (name) {
@@ -590,6 +627,9 @@ export default class GridScene extends Phaser.Scene {
   }
 
   renderTile(tile, opts = {}) {
+    if (tile.noDraw) {
+      return // collision only (a prop's footprint)
+    }
     const tileSize = 16
     const offsetX = opts.offsetX ?? 0
     const offsetY = opts.offsetY ?? 0
@@ -722,7 +762,9 @@ export default class GridScene extends Phaser.Scene {
     }
 
     for (const tile of grid.allLayerTiles?.() ?? grid.allTiles()) {
-      if (tile.atlasKey) {
+      // Atlas tiles come with their tileset; collision-only tiles (a prop's
+      // footprint) and blank ones have no image to load.
+      if (tile.atlasKey || tile.noDraw || !tile.textureName) {
         continue
       }
 
@@ -846,6 +888,11 @@ export default class GridScene extends Phaser.Scene {
       }
     } else {
       this.renderGridIntoLayer(newGrid, deltaX, deltaY, this.incomingLayer)
+    }
+    for (const prop of newGrid.props ?? []) {
+      if (prop.atlasKey && this.textures.exists(prop.atlasKey)) {
+        this.incomingLayer.add(this.add.image(prop.x + deltaX, prop.y + deltaY, prop.atlasKey, prop.frameIndex).setOrigin(0))
+      }
     }
     // Draw the incoming grid beneath entities so the player walks over it.
     this.children.moveBelow(this.incomingLayer, this.layerFloorEntities ?? this.layerEntities)
@@ -1199,6 +1246,16 @@ export default class GridScene extends Phaser.Scene {
     if (img == null || ent.definition !== 'player') {
       return
     }
+    // Moved by the server (click-to-walk, a portal's pull or push): keep
+    // walking until the moves stop.
+    if (ent.moveTween != null || this.time.now - (ent.lastMovedAt ?? -Infinity) < 150) {
+      return
+    }
+    // Seated (server sit.go): stay in the sit pose until the server says.
+    if (ent.state === 'sit') {
+      img.playState?.('sit')
+      return
+    }
 
     if (img.playState != null) {
       img.playState('idle')
@@ -1227,6 +1284,7 @@ export default class GridScene extends Phaser.Scene {
       return
     }
     ent.moveTarget = { x, y }
+    ent.lastMovedAt = this.time.now
 
     const fromX = img.x
     const fromY = img.y

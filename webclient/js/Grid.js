@@ -28,7 +28,7 @@ export default class Grid {
     for (let i = this.layers.length - 1; i >= 0; i--) {
       const layer = this.layers[i]
       for (const tile of layer.tiles) {
-        if (tile.row === row && tile.col === col) {
+        if (tile.row === row && tile.col === col && !tile.noDraw) {
           return tile
         }
       }

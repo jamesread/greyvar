@@ -135,6 +135,9 @@ func ReadGridTMJ(filename string) (*Grid, error) {
 
 	dropCovered(g, entityLayer)
 	applyWaterCollision(g)
+	if layer, ok := propsCollisionLayer(g, doc.TileWidth, doc.TileHeight); ok {
+		g.Layers = append(g.Layers, layer)
+	}
 	g.SyncTopTiles()
 
 	if doc.NextObjectID > 1 {
@@ -248,6 +251,17 @@ func applyObjectLayer(g *Grid, catalog *tiled.TilesetCatalog, doc tmjMap, layer 
 			}
 			if entityName == "" {
 				entityName = tpl.EntityName
+			}
+		}
+
+		// Props (furniture, decor): free-placed images, not entities.
+		if obj.GID != 0 && strings.TrimSpace(obj.Type) == "" {
+			if info, ok := catalog.Prop(tiled.DecodeGID(obj.GID).ID); ok {
+				g.Props = append(g.Props, propFromObject(obj, info))
+				if obj.ID > 0 {
+					g.LastEntityId = fmt.Sprintf("%d", obj.ID)
+				}
+				continue
 			}
 		}
 

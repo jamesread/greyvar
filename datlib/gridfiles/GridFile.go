@@ -26,6 +26,9 @@ type Tile struct {
 	TeleportX int `yaml:"teleportX,omitempty"`
 	TeleportY int `yaml:"teleportY,omitempty"`
 	Hidden bool `yaml:"-"`
+	// NoDraw: sent to the client (for its collision) but never drawn, e.g.
+	// the props' footprints (PropsCollisionLayer).
+	NoDraw bool `yaml:"-"`
 	// Decor tiles (tile property decor=true, e.g. flowers) draw on top but
 	// are skipped for collision and tile triggers; see CollisionTileAt.
 	Decor bool `yaml:"-"`
@@ -152,6 +155,8 @@ type Grid struct {
 	SpawnPoints []SpawnPoint
 	LastEntityId string `yaml:"lastEntityId"`
 	Tilesets []GridTileset
+	// Props: furniture and decor placed on the 8 px grid (props.go).
+	Props []Prop
 }
 
 func (g *Grid) BuildEmpty() {
@@ -200,6 +205,13 @@ func (g *Grid) CollisionTileAt(row, col uint32) *Tile {
 		// Only decor/overlays in this cell: an empty cell plus overlay rects.
 		return &Tile{Row: row, Col: col, Traversable: len(extra) == 0, Collision: extra, CollisionFromTSX: true}
 	}
+	if top != nil && len(extra) > 0 {
+		// Only a prop footprint here (no ground tile): its rects still collide.
+		merged := *top
+		merged.Collision = append(append([]CollisionRect(nil), top.Collision...), extra...)
+		merged.CollisionFromTSX = true
+		return &merged
+	}
 	return top
 }
 
@@ -209,7 +221,8 @@ func (g *Grid) TopTileAt(row, col uint32) *Tile {
 	}
 
 	for i := len(g.Layers) - 1; i >= 0; i-- {
-		if tile := g.Layers[i].TileAt(row, col); tile != nil {
+		// Props' footprint tiles only add collision (CollisionTileAt).
+		if tile := g.Layers[i].TileAt(row, col); tile != nil && !tile.NoDraw {
 			return tile
 		}
 	}

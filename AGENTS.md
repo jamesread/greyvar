@@ -19,6 +19,12 @@ Player art is a layered rig: edit `res/sprites/player/` (YAML + small part PNGs)
 Never hand-edit generated sheets, `player.rig.json`, or `server/dat/entdefs/player.tsx`.
 Recipes and safe-editing rules: [res/sprites/README.md](res/sprites/README.md).
 
+## Design
+
+New levels, puzzles, NPCs and systems follow the core design rules in [GDD.md](GDD.md) section 2
+(show the goal, problems not puzzles, no forced failure, multiple solutions, connected maps, ...).
+Check a design against them and note any rule it breaks on purpose.
+
 ## Art
 
 All new or redrawn art follows [res/ART_RULES.md](res/ART_RULES.md): 16px grid, a character is one

@@ -31,6 +31,7 @@ type tmjLayer struct {
 }
 
 type tmjMapObject struct {
+	GID        uint32        `json:"gid"`
 	Template   string        `json:"template"`
 	Type       string        `json:"type"`
 	Class      string        `json:"class"`
@@ -295,18 +296,73 @@ func CheckTMJFile(path string, entdefNames map[string]struct{}) Check {
 		}
 	}
 
+	var g *grids.Grid
 	withQuietLogs(func() {
-		_, err = grids.ReadGrid(path)
+		g, err = grids.ReadGrid(path)
 	})
 	if err != nil {
 		check.AddError(err.Error())
+	} else {
+		addPropIssues(&check, g)
 	}
 
 	return check
 }
 
+// addPropIssues checks props (res/ART_RULES.md "Props"): placed on the 8 px
+// grid, named, a known kind, stand props with a footprint, and no footprint
+// on a solid cell (a wall).
+func addPropIssues(check *Check, g *grids.Grid) {
+	const fine = 8
+	for _, p := range g.Props {
+		where := fmt.Sprintf("prop %q at (%d,%d)", p.Name, p.X, p.Y)
+		if p.Name == "" {
+			check.AddError(fmt.Sprintf("%s: its tile has no name property", where))
+		}
+		if p.X%fine != 0 || p.Y%fine != 0 {
+			check.AddError(fmt.Sprintf("%s: not on the %d px grid (snap it in Tiled)", where, fine))
+		}
+		switch p.Kind {
+		case grids.PropStand:
+			if len(p.Footprint) == 0 {
+				check.AddError(fmt.Sprintf("%s: a stand prop needs a footprint (collision rect on its tile)", where))
+			}
+		case grids.PropFloor, grids.PropWall:
+		default:
+			check.AddError(fmt.Sprintf("%s: unknown kind %q (stand, floor or wall)", where, p.Kind))
+		}
+		for _, r := range p.Footprint {
+			for y := int(r.Y) / 16; y <= int(r.Y+r.H-1)/16; y++ {
+				for x := int(r.X) / 16; x <= int(r.X+r.W-1)/16; x++ {
+					if y < 0 || x < 0 || uint32(y) >= g.RowCount || uint32(x) >= g.ColCount {
+						check.AddError(fmt.Sprintf("%s: footprint is off the map", where))
+						continue
+					}
+					if t := g.TopTileAt(uint32(y), uint32(x)); t != nil && fullCell(t) {
+						check.AddError(fmt.Sprintf("%s: footprint on a solid cell (%d,%d), e.g. a wall", where, y, x))
+					}
+				}
+			}
+		}
+	}
+}
+
+func fullCell(t *grids.Tile) bool {
+	for _, r := range t.Collision {
+		if r.X <= 0 && r.Y <= 0 && r.W >= 16 && r.H >= 16 {
+			return true
+		}
+	}
+	return !t.Traversable && len(t.Collision) == 0
+}
+
 func addObjectEntdefIssue(check *Check, mapDir string, obj tmjMapObject, entdefNames map[string]struct{}) {
-	name := firstNonEmpty(obj.Type, obj.Class, obj.Name)
+	name := firstNonEmpty(obj.Type, obj.Class)
+	if obj.GID == 0 {
+		// A tile object (e.g. a prop) gets its kind from its tile, so its
+		// name is just a label; other objects may name their entdef.
+		name = firstNonEmpty(name, obj.Name)
+	}
 
 	if template := strings.TrimSpace(obj.Template); template != "" {
 		if tplPath := resolveTemplatePath(mapDir, template); tplPath != "" {

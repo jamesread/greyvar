@@ -35,6 +35,7 @@ type RigJSON struct {
 	Size         string                         `json:"size"`
 	Anchor       [2]int                         `json:"anchor"`
 	Hidden       map[string][]string            `json:"hidden,omitempty"`
+	StartParts   map[string]string              `json:"startParts,omitempty"`
 }
 
 // LayerJSON lists a layer's sheets (web paths under /res) and which colour
@@ -277,6 +278,7 @@ func (r *Rig) Build() ([]Output, error) {
 		Size:         r.Spec.Size,
 		Anchor:       r.Spec.AnchorOrDefault(),
 		Hidden:       r.Spec.Hidden,
+		StartParts:   r.Spec.StartParts,
 	}
 
 	for _, l := range r.Spec.Layers {

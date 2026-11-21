@@ -134,11 +134,15 @@ In game the server opens them on demand as **rifts**
 Ways in (`rift_entry.go`):
 
 - **Rift portal** (`riftPortal`, gold pad; one on isleOfStarting 1.1 by the
-  spawn): step on it for a rift one level above your best. Anyone who steps on
+  spawn): its gravity pulls you in if you stand within 28 px (gently at the
+  edge, where you can still walk away; nearly walking speed near the middle),
+  and at its centre it takes you to a rift one level above your best. Anyone who steps on
   the same portal while that rift is open joins the party. Optional map
   properties: `rift_level` (always this level) and `rift_mechanics` (e.g.
-  `lever,keyChest`). After the rift you are back on the portal; step off and
-  on again for the next level.
+  `lever,keyChest`) and `eject` (`north`/`east`/`south`/`west`, default
+  `south`). After the rift you come back out of the portal and it throws you
+  forward 2 cells in the `eject` direction (your moves are ignored for that
+  half second); walk back on for the next level.
 - **Console**: `rift` (your next level), `rift 5`, `rift 5 seed=7`,
   `rift mechanics=lever,keyChest`, and `rift leave` to flee. A console rift is
   private (nobody joins it).

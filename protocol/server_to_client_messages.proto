@@ -171,6 +171,8 @@ message Tile {
 	bool overlay = 13;
 	// Draw over characters (e.g. a tree's canopy).
 	bool above = 14;
+	// Collision only: never drawn (the props' footprints, see Prop).
+	bool noDraw = 15;
 }
 
 message Tileset {
@@ -215,6 +217,25 @@ message Grid {
 	repeated Tileset tilesets = 7;
 	GridTransition transition = 8;
 	repeated GridLayer layers = 9;
+	// Furniture and decor placed on the 8 px grid (res/ART_RULES.md "Props").
+	repeated Prop props = 10;
+}
+
+// A prop: one image from an atlas tileset at a pixel position. kind: stand
+// (depth-sorted with characters; its footprint collides via the noDraw tiles
+// of the "props (collision)" layer), floor (under everything) or wall.
+message Prop {
+	int32 x = 1;
+	int32 y = 2;
+	int32 w = 3;
+	int32 h = 4;
+	string atlasKey = 5;
+	int32 frameIndex = 6;
+	string kind = 7;
+	string name = 8;
+	// The art's canvas (w x h) at the image's bottom-left: its real bounds.
+	int32 cw = 9;
+	int32 ch = 10;
 }
 
 message ConnectionResponse {

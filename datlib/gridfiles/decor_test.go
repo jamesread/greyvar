@@ -42,8 +42,22 @@ func TestMigratedMapFlowersAreDecor(t *testing.T) {
 			}
 		}
 	}
-	// Where a flower is the visible top tile, collision sees the grass below.
+	// Where a flower is the visible top tile, collision sees the grass below
+	// (unless a prop stands on it: its footprint is collision).
+	underProp := func(row, col uint32) bool {
+		for _, p := range g.Props {
+			for _, r := range p.Footprint {
+				if r.X < float64(col*16+16) && r.X+r.W > float64(col*16) && r.Y < float64(row*16+16) && r.Y+r.H > float64(row*16) {
+					return true
+				}
+			}
+		}
+		return false
+	}
 	for _, pos := range g.CellIterator() {
+		if underProp(pos.Row, pos.Col) {
+			continue
+		}
 		if top := g.TopTileAt(pos.Row, pos.Col); top != nil && top.Decor {
 			if under := g.CollisionTileAt(pos.Row, pos.Col); under.Decor || len(under.Collision) > 0 {
 				t.Fatalf("cell %v: collision tile should be plain grass, got %+v", pos, under)

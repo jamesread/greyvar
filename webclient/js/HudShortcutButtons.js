@@ -1,6 +1,7 @@
 import { MENU_THEME } from './menu/MenuTheme.js'
 import { openCraftingMenu, openInventoryMenu } from './menu/inventoryMenus.js'
 import { isTouchDevice } from './TouchControls.js'
+import { aboveHotbar } from './hud/hudLayout.js'
 
 const BUTTON_W = 52
 const BUTTON_H = 44
@@ -11,7 +12,11 @@ const DEPTH = 100
 let container = null
 let sceneRef = null
 
-function makeLabelButton (scene, label, onPress) {
+/**
+ * A HUD button in the menu system's style (MENU_THEME panel, border and
+ * font): Craft, Items, and the Menu button.
+ */
+export function makeHudButton (scene, label, onPress) {
   const btn = scene.add.container(0, 0)
 
   const bg = scene.add.rectangle(0, 0, BUTTON_W, BUTTON_H, MENU_THEME.panel, 0.85)
@@ -37,13 +42,15 @@ function makeLabelButton (scene, label, onPress) {
   return btn
 }
 
-function layoutButtons () {
+/** Place Craft and Items: bottom right, just above the hotbar. */
+export function layoutHudShortcutButtons () {
   if (container == null || sceneRef == null) {
     return
   }
 
-  const x = sceneRef.scale.width - MARGIN - BUTTON_W / 2
-  const invY = sceneRef.scale.height - MARGIN - BUTTON_H / 2
+  const { width, height } = sceneRef.scale
+  const x = width - MARGIN - BUTTON_W / 2
+  const invY = height - aboveHotbar(width, height) - BUTTON_H / 2
   const craftY = invY - BUTTON_H - BUTTON_GAP
 
   const children = container.list
@@ -63,19 +70,19 @@ export function initHudShortcutButtons (scene) {
   container.setScrollFactor(0)
   container.setDepth(DEPTH)
 
-  const craftBtn = makeLabelButton(scene, 'Craft', openCraftingMenu)
-  const invBtn = makeLabelButton(scene, 'Items', openInventoryMenu)
+  const craftBtn = makeHudButton(scene, 'Craft', openCraftingMenu)
+  const invBtn = makeHudButton(scene, 'Items', openInventoryMenu)
   container.add([craftBtn, invBtn])
 
-  scene.scale.on('resize', layoutButtons)
+  scene.scale.on('resize', layoutHudShortcutButtons)
   scene.events.once('shutdown', destroyHudShortcutButtons)
 
-  layoutButtons()
+  layoutHudShortcutButtons()
 }
 
 export function destroyHudShortcutButtons () {
   if (sceneRef != null) {
-    sceneRef.scale?.off('resize', layoutButtons)
+    sceneRef.scale?.off('resize', layoutHudShortcutButtons)
   }
 
   container?.destroy(true)

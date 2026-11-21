@@ -1,11 +1,9 @@
 import { MENU_THEME } from './menu/MenuTheme.js'
+import { aboveHotbar } from './hud/hudLayout.js'
 
 const BUTTON_SIZE = 44
 const BUTTON_GAP = 4
 const MARGIN = 20
-
-/** How far up from the bottom edge the on-screen D-pad reaches. */
-export const TOUCH_CONTROLS_HEIGHT = MARGIN + 3 * BUTTON_SIZE + 2 * BUTTON_GAP
 const DEPTH = 99
 
 const directions = {
@@ -40,13 +38,15 @@ function clearDirections () {
   }
 }
 
-function layoutControls () {
+/** Place the D-pad: bottom left, just above the hotbar. */
+export function layoutTouchControls () {
   if (container == null || sceneRef == null) {
     return
   }
 
+  const { width, height } = sceneRef.scale
   const cx = MARGIN + BUTTON_SIZE * 1.5 + BUTTON_GAP
-  const cy = sceneRef.scale.height - MARGIN - BUTTON_SIZE * 1.5 - BUTTON_GAP
+  const cy = height - aboveHotbar(width, height) - BUTTON_SIZE * 1.5 - BUTTON_GAP
   container.setPosition(cx, cy)
 
   const step = BUTTON_SIZE + BUTTON_GAP
@@ -98,16 +98,16 @@ export function initTouchControls (scene) {
   }
 
   scene.input.on('pointerup', clearDirections)
-  scene.scale.on('resize', layoutControls)
+  scene.scale.on('resize', layoutTouchControls)
   scene.events.once('shutdown', destroyTouchControls)
 
-  layoutControls()
+  layoutTouchControls()
 }
 
 export function destroyTouchControls () {
   if (sceneRef != null) {
     sceneRef.input?.off('pointerup', clearDirections)
-    sceneRef.scale?.off('resize', layoutControls)
+    sceneRef.scale?.off('resize', layoutTouchControls)
   }
 
   clearDirections()

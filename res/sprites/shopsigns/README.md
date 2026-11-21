@@ -12,3 +12,7 @@ Icons for the hanging signs over shop doors, generated with PixelLab
 
 They are packed in this order into `res/img/textures/entities/shopsigns.png`
 (used by `server/dat/entdefs/shopsigns.tsx`).
+
+The sign tiles in `shopsigns.png` are now blank (the house façades in
+`res/sprites/interiors/buildings/` paint their own signs; the entities still
+show the shop name). Tile 5 is the blank `noticeBoard` use spot in the plaza.

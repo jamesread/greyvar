@@ -33,6 +33,13 @@ layers:
     variants:
       - none
       - dress
+  - name: shoes
+    # Drawn over trousers and dresses; laced (lace-ups, for trousers) or
+    # flats (low shoes, for dresses), in the `shoes` colours. Made by
+    # source/assemble.py from the feet's shape.
+    variants:
+      - laced
+      - flats
   - name: beard
     # Drawn in the hair colours.
     variants:
@@ -80,6 +87,11 @@ slots:
     - '#5a4a10'
     - '#a88a2a'
     - '#e8cc66'
+  # Shoes (shoes layer): dark, base, highlight.
+  shoes:
+    - '#3a2a20'
+    - '#6a4a34'
+    - '#8c6a4a'
   # Mannequin figure (form layer).
   form:
     - '#5c5852'
@@ -94,6 +106,7 @@ slotOrder:
   - garment
   - trim
   - form
+  - shoes
 fixed:
   - '#151215'
   - '#1f1a1f'
@@ -147,12 +160,22 @@ palettes:
     pink: ['#a0105a', '#ff3fa8', '#ff9fd8']
     blue: ['#1f4a8a', '#4a8ad8', '#9ac4f0']
     green: ['#26703a', '#58b868', '#a0e0a0']
+  shoes:
+    black: ['#16141a', '#2a2630', '#4a4454']
+    brown: ['#3a2418', '#6a4026', '#8e5c36']
+    tan: ['#6a4a2a', '#a8784a', '#c89a64']
+    white: ['#8a8c96', '#d8dae2', '#ffffff']
+    red: ['#4a1014', '#9a2026', '#cc3c38']
+    blue: ['#18284e', '#2c4a8e', '#4a70c0']
   form:
     plaster: ['#5c5852', '#a8a197', '#c4bdb2', '#ddd7cd']
     linen: ['#6a5a3e', '#c8b48c', '#d8c6a0', '#ece0c2']
 # Palettes only data uses: never picked for a new player's random look.
 hidden:
   skin: [mannequin]
+# New looks start in lace-ups rather than a random shoe style.
+startParts:
+  shoes: laced
 defaults:
   palettes:
     form: plaster
@@ -160,6 +183,7 @@ defaults:
     hair: brown
     pants: denim
     shirt: magenta
+    shoes: black
     skin: rose
     trim: gold
   parts:
@@ -168,6 +192,7 @@ defaults:
     hair: short
     outfit: none
     pants: default
+    shoes: laced
 # Collision box [x, y, w, h] in the character's 16px cell (its feet): the
 # same footprint as the child rig, so doors and corridors work unchanged.
 hitbox: [4, 0, 8, 16]

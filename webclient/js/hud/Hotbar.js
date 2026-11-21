@@ -4,12 +4,10 @@
 import Phaser from 'phaser'
 import { MENU_THEME } from '../menu/MenuTheme.js'
 import { localHeldItem } from '../menu/inventoryMenus.js'
-import { isTouchDevice, TOUCH_CONTROLS_HEIGHT } from '../TouchControls.js'
+import { hotbarGeometry } from './hudLayout.js'
 import { HOTBAR_SIZE, hotbarSlots, heldItemForSlot, cycleHeldItem, hotbarSignature } from './hotbarModel.js'
 
 const SLOT = 44
-const GAP = 6
-const MARGIN = 16
 const ICON_SCALE = 2
 const DEPTH = 90
 const LABEL_MS = 1600
@@ -77,17 +75,11 @@ export default class Hotbar {
 
   layout () {
     const { width, height } = this.scene.scale
-    // Shrink to fit narrow (phone) screens; with touch controls, sit just
-    // above the D-pad and buttons instead of on top of them.
-    const full = HOTBAR_SIZE * SLOT + (HOTBAR_SIZE - 1) * GAP
-    const scale = Math.min(1, (width - 2 * MARGIN) / full)
-    const slot = SLOT * scale
-    const gap = GAP * scale
-    const total = HOTBAR_SIZE * slot + (HOTBAR_SIZE - 1) * gap
-    const bottom = isTouchDevice() ? TOUCH_CONTROLS_HEIGHT + 20 : MARGIN
-    const y = height - bottom - slot / 2
+    // Along the bottom edge, shrunk to fit narrow (phone) screens; touch
+    // controls sit above it (hudLayout.js).
+    const { scale, slot, gap, left, y } = hotbarGeometry(width, height)
     this.slotViews.forEach((v, i) => {
-      v.view.setScale(scale).setPosition((width - total) / 2 + slot / 2 + i * (slot + gap), y)
+      v.view.setScale(scale).setPosition(left + slot / 2 + i * (slot + gap), y)
     })
     this.label.setPosition(width / 2, y - slot / 2 - 8)
   }

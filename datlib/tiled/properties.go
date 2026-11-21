@@ -1,6 +1,9 @@
 package tiled
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // boolProperty reads a bool tile property (false when absent).
 func boolProperty(props []propertyEntry, name string) bool {
@@ -15,6 +18,16 @@ func boolProperty(props []propertyEntry, name string) bool {
 // decorFromProperties reports a decor=true tile property: decoration that
 // sits on top of terrain (flowers, ...) and never collides or hides the
 // collision of the terrain beneath it.
+// stringProperty is a property's value (trimmed), or "" when absent.
+func stringProperty(props []propertyEntry, name string) string {
+	for _, prop := range props {
+		if strings.EqualFold(strings.TrimSpace(prop.Name), name) {
+			return strings.TrimSpace(fmt.Sprint(prop.Value))
+		}
+	}
+	return ""
+}
+
 func decorFromProperties(props []propertyEntry) bool {
 	for _, prop := range props {
 		if strings.EqualFold(strings.TrimSpace(prop.Name), "decor") {

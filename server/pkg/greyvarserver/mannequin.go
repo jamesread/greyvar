@@ -48,7 +48,8 @@ func (s *serverInterface) dressFigure(ent *Entity) {
 		return
 	}
 	r := s.rigs.For(ent.Appearance)
-	parts, palettes := s.splitWear(r, wear)
+	wp, wpal := s.splitWear(r, wear)
+	parts, palettes, _ := knownOnly(r, wp, wpal)
 	a, err := r.Apply(*ent.Appearance, parts, palettes)
 	if err != nil {
 		log.Warnf("%s at (%d,%d) on %s: wear %v: %v", ent.Definition, ent.X/16, ent.Y/16, ent.GridId, wear, err)

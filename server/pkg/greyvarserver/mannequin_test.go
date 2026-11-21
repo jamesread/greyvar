@@ -97,3 +97,62 @@ func TestNoPlayerGetsTheMannequinSkin(t *testing.T) {
 		}
 	}
 }
+
+// Geraldine sells shoes: a style (lace-ups or flats), then a colour.
+func TestGeraldineSellsShoes(t *testing.T) {
+	s := tailorServer(t)
+	const grid = "0.0.tailorShop.tmj"
+	var geraldine *Entity
+	for _, e := range s.entitiesOnGrid("isleOfStarting_dev_tiled", grid) {
+		if e.Definition == "geraldine" {
+			geraldine = e
+		}
+	}
+	rp := playerOn(s, grid, geraldine.X+16, geraldine.Y)
+	look := s.defaultLook("visitor")
+	rp.Entity.Appearance = &look
+	if look.Parts["shoes"] != "laced" {
+		t.Fatalf("new looks start in lace-ups, got %q", look.Parts["shoes"])
+	}
+	choose := func(node string, option int32) *pb.Dialog {
+		rp.currentFrame = &pb.ServerUpdate{}
+		processDialogChoiceRequest(s, rp, &pb.DialogChoiceRequest{EntityId: geraldine.ServerId, Node: node, Option: option})
+		return rp.currentFrame.Dialog
+	}
+	processEntityInteract(s, rp, geraldine.ServerId)
+	if d := choose("hello", 3); d == nil || d.Node != "shoes" {
+		t.Fatalf("Some shoes should open the shoe styles: %+v", d)
+	}
+	if d := choose("shoes", 1); d == nil || d.Node != "shoecolours" { // Flats
+		t.Fatalf("a style then asks for a colour: %+v", d)
+	}
+	choose("shoecolours", 4) // Red
+	a := rp.Entity.Appearance
+	if a.Parts["shoes"] != "flats" || a.Palettes["shoes"] != "red" {
+		t.Fatalf("want red flats: %+v", a)
+	}
+}
+
+// A child tries on a mannequin's outfit: the clothes fit, the shoes (which
+// the child size does not have) are skipped.
+func TestChildTriesOnAMannequinOutfit(t *testing.T) {
+	s := tailorServer(t)
+	const world, grid = "isleOfStarting_dev_tiled", "0.0.tailorShop.tmj"
+	var casual *Entity
+	for _, e := range s.entitiesOnGrid(world, grid) {
+		if e.Definition == "mannequin" && e.Appearance.Palettes["shirt"] == "black" {
+			casual = e
+		}
+	}
+	if casual == nil || casual.Appearance.Parts["shoes"] != "laced" {
+		t.Fatalf("black shirt mannequin in lace-ups: %+v", casual)
+	}
+	rp := playerOn(s, grid, casual.X, casual.Y+16)
+	child := s.rigs.Size("child").Default("kid")
+	rp.Entity.Appearance = &child
+	processEntityInteract(s, rp, casual.ServerId)
+	a := rp.Entity.Appearance
+	if a.Rig != "child" || a.Palettes["shirt"] != "black" || a.Palettes["pants"] != "lightblue" {
+		t.Fatalf("the child should wear the outfit without its shoes: %+v", a)
+	}
+}

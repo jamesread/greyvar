@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/jamesread/greyvar/datlib/dialogs"
 	"github.com/jamesread/greyvar/datlib/entdefs"
@@ -72,7 +73,8 @@ func LintDialogs(datDir, resDir string) []Check {
 				out = append(out, check)
 			}
 		}
-		if def.Dialog == "" {
+		// "" is no dialog; "@name" is one the server generates (the notice board).
+		if def.Dialog == "" || strings.HasPrefix(def.Dialog, "@") {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(datDir, "dialogs", def.Dialog+".yml")); err != nil {

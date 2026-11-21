@@ -1,9 +1,12 @@
 ---
 title: riftPortal
-# Step on it to open a rift: a generated puzzle world, one level above your
-# best. Everyone who steps on it while that rift is open joins the party.
+# Its gravity draws in anyone within 28 px and it takes them at its centre
+# (server portal_gravity.go): a rift, a generated puzzle world, one level
+# above your best. Everyone who steps on it while that rift is open joins the party.
 # Map properties: rift_level (a fixed level), rift_mechanics
-# (e.g. "lever,keyChest"). See server/dat/worlds/PUZZLES.md.
+# (e.g. "lever,keyChest"), eject (north/east/south/west, default south: the
+# way it throws returning players out, 32 px; server eject.go).
+# See server/dat/worlds/PUZZLES.md.
 solid: false
 initialState: idle
 states:

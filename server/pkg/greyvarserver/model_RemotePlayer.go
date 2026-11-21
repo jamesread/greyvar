@@ -43,6 +43,20 @@ type RemotePlayer struct {
 
 	Inventory              []InventoryItem
 	PendingInventoryUpdate bool
+	// persistent: the player has a saved profile (players.go).
+	persistent bool
+	// requests: their notice-board requests (requests.go).
+	requests *requestState
+	// studied: items an NPC has studied for them, by item (dialog study).
+	studied map[string]int
+	// eject: being pushed out of a rift portal (eject.go).
+	eject *ejection
+	// gravityImmune: just thrown out of a portal; no pull until clear of it.
+	gravityImmune bool
+	// seat: where they are sitting (sit.go), nil when standing.
+	seat *seat
+	// walk: a click/tap-to-walk in progress (walkto.go).
+	walk *autoWalk
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64
