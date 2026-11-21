@@ -87,6 +87,9 @@ type Option struct {
 	Wear  map[string]string `yaml:"wear,omitempty"`
 	// Research: the study tally (of the dialog's studied item) needed to pick it.
 	Research int `yaml:"research,omitempty"`
+	// Action is run by the server when the option is picked (generated
+	// dialogs only, e.g. the rift portal's "resume"; never in YAML).
+	Action string `yaml:"-"`
 }
 
 // Studied is the item a dialog's study nodes take, "" if none.

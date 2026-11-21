@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
@@ -21,7 +22,7 @@ func partyServer(t *testing.T) (*serverInterface, *RemotePlayer, *RemotePlayer) 
 		rp := &RemotePlayer{Username: name, Entity: ent, CurrentWorldId: ent.WorldId, CurrentGridId: ent.GridId,
 			KnownEntities: map[int64]*Entity{}, currentFrame: &pb.ServerUpdate{}}
 		rp.key = name
-	s.remotePlayers[name] = rp
+		s.remotePlayers[name] = rp
 		return rp
 	}
 	s.remotePlayers = map[string]*RemotePlayer{}
@@ -69,8 +70,14 @@ func TestPuzzlePartySharesOneInstance(t *testing.T) {
 		t.Fatal("bob is still inside; the instance must stay")
 	}
 
-	// Bob disconnects: nobody is left, so it is unmounted and deleted.
+	// Bob disconnects: nobody is left. A portal rift left unfinished is
+	// saved for the party (saved_rift_test.go); once abandoned, it is
+	// unmounted and deleted.
 	s.removePlayer(bob)
+	if s.savedRift(inst.key) != inst {
+		t.Fatal("the party's unfinished rift should be saved")
+	}
+	s.abandonRift(inst)
 	if s.riftFor(inst.id) != nil || s.loadedWorlds[inst.id] != nil {
 		t.Fatal("empty instance should be closed")
 	}
@@ -479,7 +486,7 @@ func TestRiftEntryTeleporterFlees(t *testing.T) {
 	if s.riftLevelCleared("ann") != 0 {
 		t.Fatal("fleeing must not count as clearing the rift")
 	}
-	if ann.PendingHudMessage == nil || *ann.PendingHudMessage != "You fled rift level 2." {
+	if ann.PendingHudMessage == nil || (*ann.PendingHudMessage != "You fled rift level 2." && !strings.HasPrefix(*ann.PendingHudMessage, "You left rift level 2.")) {
 		t.Fatalf("HUD %v", ann.PendingHudMessage)
 	}
 	if bob.CurrentWorldId != inst.id || s.riftFor(inst.id) == nil {

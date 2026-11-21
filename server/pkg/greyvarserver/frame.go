@@ -19,6 +19,8 @@ func (s *serverInterface) frame() {
 
 	s.tickTimers(nowMs())
 
+	s.sweepSavedRifts(time.Unix(0, s.frameTime))
+
 	s.createServerUpdates();
 
 	s.sendServerUpdates();

@@ -24,8 +24,10 @@ import (
 //	open     openRift generates, writes, loads and mounts a world
 //	enter    enterRift sends a player in, onto the rift's entry teleporter
 //	         (remembering where they came from)
-//	abandon  stepping back onto the entry teleporter (rift_exit=leave), or
-//	         `rift leave`: that player goes back, the rift stays failed for
+//	leave    stepping back onto the entry teleporter (rift_exit=leave), or
+//	         `rift leave`: that player goes back. A portal rift its party
+//	         leaves unfinished is saved (riftSaveTTL): the portal then
+//	         offers to go back in or abandon it. Otherwise it stays failed for
 //	         them (the rest of the party carries on)
 //	complete the exit teleporter (rift_exit=complete) records the level as
 //	         cleared for everyone in the rift and sends them back
@@ -55,7 +57,15 @@ type rift struct {
 	origins map[string]riftOrigin // by username
 	actions int                     // the solver's shortest solution
 	result  *puzzlegen.Result       // the verified layout and its solution
+	// A portal rift its party has left stays saved (riftSaveTTL) so they
+	// can fetch or build what it needs and come back; cleared or
+	// abandoned ones close when empty.
+	cleared, abandoned bool
+	emptySince         time.Time
 }
+
+// riftSaveTTL is how long a left rift waits for its party to come back.
+const riftSaveTTL = time.Hour
 
 type riftState struct {
 	instances map[string]*rift
@@ -233,6 +243,7 @@ func (s *serverInterface) enterRift(rp *RemotePlayer, req RiftRequest) (*rift, e
 		}
 	}
 	inst.origins[rp.Username] = riftOrigin{World: rp.CurrentWorldId, Grid: rp.CurrentGridId, X: rp.Entity.X, Y: rp.Entity.Y}
+	inst.emptySince = time.Time{}
 	if err := s.loadPlayerWorld(rp, inst.id); err != nil {
 		delete(inst.origins, rp.Username)
 		s.playerLeftWorld(inst.id)
@@ -289,6 +300,9 @@ func (s *serverInterface) leaveRift(rp *RemotePlayer) error {
 		return err
 	}
 	msg := fmt.Sprintf("You fled rift level %d.", inst.spec.Level)
+	if inst.key != "" {
+		msg = fmt.Sprintf("You left rift level %d. It stays open: step on the portal to go back.", inst.spec.Level)
+	}
 	rp.PendingHudMessage = &msg
 	rp.PendingHudEntityId = 0
 	return nil
@@ -305,6 +319,7 @@ func (s *serverInterface) completeRift(rp *RemotePlayer) {
 	}
 	ps := s.riftState()
 	level := inst.spec.Level
+	inst.cleared = true
 	for _, p := range s.playersInWorld(inst.id) {
 		if level > ps.progress[p.Username] {
 			ps.progress[p.Username] = level
@@ -348,13 +363,49 @@ func (s *serverInterface) placePlayer(rp *RemotePlayer, worldId, gridId string, 
 }
 
 // playerLeftWorld is called after a player has left worldId (another world,
-// or the game). A rift nobody is in any more is closed.
+// or the game). A rift nobody is in any more is closed, unless it is a
+// portal rift left unfinished: that one is saved for its party.
 func (s *serverInterface) playerLeftWorld(worldId string) {
 	inst := s.riftFor(worldId)
 	if inst == nil || len(s.playersInWorld(worldId)) > 0 {
 		return
 	}
-	s.closeRift(inst)
+	if inst.key == "" || inst.cleared || inst.abandoned {
+		s.closeRift(inst)
+		return
+	}
+	if inst.emptySince.IsZero() {
+		inst.emptySince = time.Now()
+		log.WithFields(log.Fields{"world": inst.id, "key": inst.key}).Info("Rift saved")
+	}
+}
+
+// savedRift is the rift saved for a portal key (its party has left it).
+func (s *serverInterface) savedRift(key string) *rift {
+	ps := s.riftState()
+	inst := ps.instances[ps.byKey[key]]
+	if inst == nil || inst.emptySince.IsZero() || len(s.playersInWorld(inst.id)) > 0 {
+		return nil
+	}
+	return inst
+}
+
+// abandonRift closes a saved rift on purpose.
+func (s *serverInterface) abandonRift(inst *rift) {
+	inst.abandoned = true
+	if len(s.playersInWorld(inst.id)) == 0 {
+		s.closeRift(inst)
+	}
+}
+
+// sweepSavedRifts closes saved rifts nobody came back to within riftSaveTTL.
+func (s *serverInterface) sweepSavedRifts(now time.Time) {
+	for _, inst := range s.riftState().instances {
+		if !inst.emptySince.IsZero() && now.Sub(inst.emptySince) > riftSaveTTL && len(s.playersInWorld(inst.id)) == 0 {
+			log.WithFields(log.Fields{"world": inst.id}).Info("Saved rift expired")
+			s.closeRift(inst)
+		}
+	}
 }
 
 // closeRift unmounts a rift and deletes its files.

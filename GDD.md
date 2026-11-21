@@ -273,12 +273,12 @@ request); one recipe exists, two crystal shards into a gem.
 
 ## 8. Rifts and items (proposed)
 
-- **Saved rifts.** A rift the party leaves stays saved with its progress
-  and anything placed in it, until it is cleared, abandoned on purpose, or
-  expires (a time limit with a warning, to be decided). The portal offers
-  "Resume rift N" and lists what is still missing. *Built today:* a rift is
-  deleted as soon as its last player leaves (`rifts.go`), so this must
-  change first.
+- **Saved rifts (built).** A portal rift the party leaves unfinished stays
+  saved as they left it for an hour (`riftSaveTTL`), then expires. Stepping
+  on the portal offers "Go back in (level N)", "Abandon it" or "Not now",
+  with the time left and (once item locks exist) what is still missing.
+  Cleared and abandoned rifts close. Saved rifts don't yet survive a server
+  restart.
 - **Requirement locks.** New lock types for the rift generator, alongside
   today's lever, key chest, push block and timed switch
   (`world-generator/pkg/puzzlegen/spec.go`):

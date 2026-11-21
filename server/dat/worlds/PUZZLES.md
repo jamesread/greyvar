@@ -123,8 +123,13 @@ In game the server opens them on demand as **rifts**
   pile up in the inventory; nothing takes them yet.
 - Players entering with the same key (from the same portal) share one rift
   while it is open: a party. Each remembers where they came from.
-- When the last player leaves (exit, entry teleporter, `world-load`, teleport
-  or disconnect) the rift is unmounted and its directory deleted. Leftover
+- When the last player leaves a **portal** rift without clearing it (entry
+  teleporter, `rift leave`, teleport or disconnect) it is **saved** for an
+  hour, as they left it, so the party can fetch or build what it needs.
+  Stepping on that portal then asks: go back in, abandon it (it collapses),
+  or not now. A cleared, abandoned or expired rift (and a console rift, when
+  its last player leaves) is unmounted and its directory deleted. Saved rifts
+  do not survive a server restart. Leftover
   rift directories are removed when the server starts.
 - `world-reload` in a rift regenerates it from its spec (a reset).
 - Progress, each player's highest level cleared, is kept in

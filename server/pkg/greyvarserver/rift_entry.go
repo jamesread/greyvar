@@ -2,9 +2,11 @@ package greyvarserver
 
 import (
 	"fmt"
+	"time"
 	"strconv"
 	"strings"
 
+	"github.com/jamesread/greyvar/datlib/dialogs"
 	"github.com/jamesread/greyvar/datlib/tiled"
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
 	"github.com/jamesread/greyvar/world-generator/pkg/puzzlegen"
@@ -66,6 +68,11 @@ func portalKey(ent *Entity) string {
 // the portal's rift_level).
 func (s *serverInterface) useRiftPortal(rp *RemotePlayer, ent *Entity, vis tiled.TypedTileVisual) {
 	req := RiftRequest{Key: portalKey(ent)}
+	// A rift its party left is waiting: resume it, or abandon it?
+	if s.savedRift(req.Key) != nil {
+		s.startDialog(rp, ent, riftPortalDialog+req.Key)
+		return
+	}
 	if lvl, err := strconv.Atoi(strings.TrimSpace(entityProp(ent, vis, "rift_level"))); err == nil && lvl > 0 {
 		req.Level = lvl
 	}
@@ -105,6 +112,51 @@ func (s *serverInterface) settleContacts(rp *RemotePlayer) {
 		}
 		if hit, _ := s.entityContactTriggered(rp.Entity, ent, vis, ct); hit {
 			rp.ActiveEntityIds[ent.ServerId] = true
+		}
+	}
+}
+
+// riftPortalDialog (+ the portal's key) is the choice a portal offers when
+// the rift its party left is still saved.
+const riftPortalDialog = "@rift:"
+
+func (s *serverInterface) riftPortalChoice(key string) *dialogs.Dialog {
+	d := &dialogs.Dialog{Speaker: "Rift Portal", Start: "saved", Nodes: map[string]*dialogs.Node{}}
+	inst := s.savedRift(key)
+	if inst == nil {
+		d.Nodes["saved"] = &dialogs.Node{Text: "The portal hums quietly.", Options: []dialogs.Option{{Label: "Step back"}}}
+		return d
+	}
+	left := riftSaveTTL - time.Since(inst.emptySince)
+	d.Nodes["saved"] = &dialogs.Node{
+		Text: fmt.Sprintf("The rift you left is still open: level %d. It closes in %d minutes if nobody goes back.%s",
+			inst.spec.Level, int(left.Minutes())+1, s.riftNeedsNote(inst)),
+		Options: []dialogs.Option{
+			{Label: fmt.Sprintf("Go back in (level %d)", inst.spec.Level), Action: "rift:resume"},
+			{Label: "Abandon it", Action: "rift:abandon", Goto: "gone"},
+			{Label: "Not now"},
+		},
+	}
+	d.Nodes["gone"] = &dialogs.Node{Text: "The rift collapses. Step on the portal again to open a new one.", Options: []dialogs.Option{{Label: "OK"}}}
+	return d
+}
+
+// riftNeedsNote lists what a saved rift still needs (its item locks); ""
+// when nothing.
+func (s *serverInterface) riftNeedsNote(inst *rift) string { return "" }
+
+// riftDialogAction runs a portal choice.
+func (s *serverInterface) riftDialogAction(rp *RemotePlayer, ent *Entity, action string) {
+	key := portalKey(ent)
+	switch action {
+	case "rift:resume":
+		if _, err := s.enterRift(rp, RiftRequest{Key: key}); err != nil {
+			msg := "The portal fizzles: " + err.Error()
+			rp.PendingHudMessage = &msg
+		}
+	case "rift:abandon":
+		if inst := s.savedRift(key); inst != nil {
+			s.abandonRift(inst)
 		}
 	}
 }

@@ -120,6 +120,13 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 	next := node.Options[i].Goto
 	if next == "" {
 		rp.dialog = nil
+	}
+	if action := node.Options[i].Action; action != "" {
+		if strings.HasPrefix(action, "rift:") {
+			s.riftDialogAction(rp, ent, action)
+		}
+	}
+	if next == "" {
 		return
 	}
 	s.faceTowards(ent, rp)
@@ -212,6 +219,9 @@ func (s *serverInterface) wearing(rp *RemotePlayer, wear map[string]string) bool
 func (s *serverInterface) dialogFor(rp *RemotePlayer, name string) *dialogs.Dialog {
 	if name == requestBoardDialog {
 		return s.requestBoard(rp)
+	}
+	if key, ok := strings.CutPrefix(name, riftPortalDialog); ok {
+		return s.riftPortalChoice(key)
 	}
 	return s.dialog(name)
 }
