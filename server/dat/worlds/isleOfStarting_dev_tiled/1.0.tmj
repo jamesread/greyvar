@@ -1694,6 +1694,18 @@
      "height": 16,
      "x": 192,
      "y": 160
+    },
+    {
+     "id": 9,
+     "gid": 749,
+     "name": "causeway",
+     "type": "causeway",
+     "rotation": 0,
+     "visible": true,
+     "width": 16,
+     "height": 16,
+     "x": 192,
+     "y": 224
     }
    ],
    "opacity": 1,
@@ -1704,7 +1716,7 @@
   }
  ],
  "nextlayerid": 10,
- "nextobjectid": 9,
+ "nextobjectid": 10,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

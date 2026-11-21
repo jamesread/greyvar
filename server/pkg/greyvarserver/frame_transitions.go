@@ -14,6 +14,12 @@ import (
 // transitionPlayerToGrid moves rp to an adjacent grid it walked into: the
 // client scrolls across (world-file placements give the offset).
 func (s *serverInterface) transitionPlayerToGrid(rp *RemotePlayer, destGridId string, x int32, y int32) bool {
+	// Closed until the players open it together (unlocks.go).
+	if msg := s.gridLocked(rp.CurrentWorldId, destGridId); msg != "" {
+		rp.PendingHudMessage = &msg
+		rp.PendingHudEntityId = 0
+		return false
+	}
 	return s.moveToGrid(rp, destGridId, x, y, true)
 }
 

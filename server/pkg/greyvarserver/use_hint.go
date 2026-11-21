@@ -31,6 +31,8 @@ func (s *serverInterface) entityUseLabel(rp *RemotePlayer, ent *Entity) string {
 			return "Craft"
 		case entdef.Dialog == depotDialog:
 			return "Open"
+		case strings.HasPrefix(entdef.Dialog, projectDialogPrefix):
+			return "Build"
 		}
 		return "Talk"
 	}

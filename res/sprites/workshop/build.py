@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 ORDER = ['deposit_wood', 'deposit_stone', 'deposit_water', 'deposit_sand', 'deposit_iron', 'deposit_coal',
          'deposit_clay', 'deposit_copper', 'woodcutter', 'quarry', 'pump', 'sifter', 'drill',
-         'workbench', 'kiln', 'forge', 'depot']
+         'workbench', 'kiln', 'forge', 'depot', 'causeway', 'causeway_built']
 SIZE = 48
 
 

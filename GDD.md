@@ -280,6 +280,13 @@ request); one recipe exists, two crystal shards into a gem.
   there (a bridge or a boat) from crafted items, once they have cleared
   enough rifts. A bridge can be a **group project** that everyone
   contributes to.
+- **Built:** the Southern Reach (2.0, 2.1, with the tier 2 deposits) is
+  closed until the players rebuild the washed-out causeway on the 1.0 beach
+  together: 12 planks, 4 rope, 4 bricks (carried or from the depot) and
+  someone having cleared rift level 2 (`server/dat/unlocks.yml`,
+  `unlocks.go`). The south is reached over land, so the gate is the map
+  edge itself; a visible barrier along 1.1's south edge would help once
+  that map's edits settle.
 - **Each island adds a tier.** Each island has the next tier's deposits,
   its own mood, and room for machines. Islands follow section 2 like any
   map: layers to climb, loops, more than one way up.

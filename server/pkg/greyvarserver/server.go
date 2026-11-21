@@ -48,6 +48,9 @@ type serverInterface struct {
 	shops map[string]*shopDef
 	// depots: each world's shared stockpile (depot.go).
 	depots map[string]*depotStock
+	// unlocks: areas opened together, and their progress (unlocks.go).
+	unlocks     map[string]*unlockDef
+	unlockState map[string]*unlockProgress
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.
@@ -202,6 +205,13 @@ func (s *serverInterface) instantiateGridEntities(worldId string, gridId string,
 	}
 	// Machines built on this grid's deposits (machines.go).
 	s.restoreMachines(worldId, gridId)
+	// Finished projects' sites show as built (unlocks.go).
+	s.unlockDefs()
+	for name, p := range s.unlockState {
+		if p.Done {
+			s.showUnlockSites(name)
+		}
+	}
 }
 
 func (s *serverInterface) watchGridFile(filename string) {

@@ -333,6 +333,10 @@ func (s *serverInterface) completeRift(rp *RemotePlayer) {
 		p.PendingHudEntityId = 0
 	}
 	s.saveProgress()
+	// A new best level may finish a project waiting on it (unlocks.go).
+	for name := range s.unlockDefs() {
+		s.checkUnlock(name)
+	}
 	log.WithFields(log.Fields{"world": inst.id, "level": level, "by": rp.Username}).Info("Rift cleared")
 }
 
