@@ -1,38 +1,52 @@
 # Greyvar Game Design Document
 
-A living document: what Greyvar is, and the rules every design decision is
-checked against. Started 2026-11-21. Detailed, system-level docs live next
-to the data they describe and are linked from here (section 12). Sections
-marked **Built** describe what exists; **Proposed** sections are designed
-but not built yet.
+A living document: what Greyvar is, the rules every design decision is
+checked against, and how each system works today. Started 2026-11-21;
+brought up to date with the built game on 2026-11-21. Detailed, system-level
+docs live next to the data they describe and are linked from section 14.
+Anything not yet built is marked **Not built** or listed in section 13.
 
-## 1. The game
+## 1. Vision
 
-Greyvar is a casual-paced, multiplayer, co-op puzzle game in an 8-bit,
-top-down art style, played in the browser.
+Greyvar is an **easy, casual multiplayer game** of puzzles, building and
+island life, in an 8-bit, top-down art style.
 
-Players live on a small island, **isleOfStarting**, the **hub world**: a
-village with a plaza, shops, islanders and a rift portal. **Rifts** are
-generated puzzle worlds opened from the portal. Friends who step on the
-portal while a rift is open join the same one as a party. Clearing a rift
-unlocks a harder one, and what players bring back (rift coins, crystal
-shards) feeds the hub: Herman's bank, Professor Ivan's research and the
-islanders' requests on the notice board.
-
-The hub is also a **workshop** (proposed). Players build machines on the
-island's resource deposits (wood, stone, water, sand), which keep working
-while they are away. They buy machines and upgrades with rift coins, craft
-the resources into items, and take those items into rifts that need them.
-Bridges to neighbouring islands, built from crafted items, open richer
-deposits. The two halves feed each other: rifts pay for the workshop, and
-the workshop equips the party for harder rifts.
+- **Audience:** adult casual players. Sessions can be a few minutes (collect
+  from the machines, do a notice-board request) or an evening (a run of
+  rifts with friends). Nothing punishes being away: machines keep working,
+  a left rift waits, and progress is saved.
+- **Platforms:** mobile, desktop and the web, all through the browser. Every
+  action works by keyboard, by mouse, or by touch (section 4).
+- **One shared game:** everyone connected to a server plays in the same
+  world and is assumed to be co-operating. Joining is easy: open the link,
+  or scan the **Join QR code** another player shows from the pause menu.
+- **Server-authoritative:** the server owns the rules: movement and
+  collision, every interaction, dialogs, puzzles, production and the
+  economy. Clients draw and send intentions. This is what will let a server
+  run **different game modes and gameplay rules** in time (section 13).
+- **Weak co-op rules, emergent behaviour:** co-operation is encouraged by
+  design (shared machines and stockpile, group projects, parties in rifts),
+  but enforced only lightly. Players can take from the shared depot, refit
+  other players' machines, abandon a party's saved rift or load a cart with
+  their own supplies. Griefing or changing other players' things is
+  **allowed as emergent behaviour**; the game makes it visible (the depot
+  ledger) rather than impossible.
+- **Three pillars:**
+  1. **Rifts:** generated puzzle worlds, solved alone or together, that get
+     harder and draw on the workshop (sections 7).
+  2. **The workshop:** resources, machines, crafting and building that keep
+     working while you are away (section 8).
+  3. **Island life:** islanders to help and be helped by, looks to try on,
+     places to sit and meet (sections 6 and 9).
+- **Tone:** warm, curious and unhurried on the island; mysterious in the
+  rifts (2.2.5).
 
 ## 2. Core design rules
 
 These rules are **core** to Greyvar: every level, puzzle, system and NPC is
 checked against them. They come from Ion Storm's *Deus Ex* (2000): Warren
 Spector's "Rules of Role-Playing" (1997) and Harvey Smith's "Amendments &
-Addenda" (1998), as published in Spector's postmortem (sources in section 13).
+Addenda" (1998), as published in Spector's postmortem (sources in section 15).
 The headings are their titles; the bodies paraphrase them. Each one has a
 note on what it means for Greyvar, a casual co-op puzzle game rather than an
 action role-playing game.
@@ -159,284 +173,316 @@ action role-playing game.
   plate, a key near its chest's room; decoys (the rift's shard pots) are
   deliberate.
 
-## 3. Structure: the two loops
 
-- **The hub (isleOfStarting), built:** the village, the plaza with the
-  rift portal and notice board, the shops and homes, the beach and hills.
-- **Rift loop, built:** enter a rift from the portal, solve it, bring back
-  rift coins and crystal shards, then bank, study or spend them in the hub.
-  Rifts are generated (`world-generator/pkg/puzzlegen`), checked solvable,
-  and open one level above the player's best. A party shares one rift.
-- **Workshop loop, proposed:** deposits feed machines, machines make
-  resources, resources are crafted into items (sections 4 to 6).
-- **How they join, proposed:** rift coins buy machines and upgrades; harder
-  rifts need crafted items; a rift the party leaves is saved, so they can go
-  back to the hub to fetch or build what it needs and return (section 8).
+## 3. Structure: the loops
 
 ```
 rift ──coins, shards──▶ hub ──coins──▶ machines + upgrades
   ▲                                         │
   │                                  resources (deposits)
   │                                         ▼
-  └────────── crafted items ◀────────── crafting
+  └──── supplies, lantern ◀──────────── crafting
 ```
 
-- **Persistence, built:** each player keeps their inventory, banked coins,
-  rift progress, research and notice-board requests between sessions
-  (`server/pkg/greyvarserver/players.go`).
+- **Rift loop:** step on the portal in the plaza, solve the generated rift,
+  bring back rift coins and crystal shards.
+- **Workshop loop:** machines on resource deposits fill the shared depot;
+  stations turn resources into crafted items.
+- **How they join:** coins buy machine kits and upgrades; deeper rifts have
+  supply carts that take crafted items, and dark rooms a lantern lights; a
+  left rift waits, so a party can go home to make what it needs and return.
+- **Island loop:** notice-board requests, Ivan's research and the islanders'
+  shops give smaller goals between rifts, and group projects open new land.
 
-## 4. Resources (proposed)
+## 4. Players
 
-A **deposit** is a feature on a map that a machine works: a grove, an
-outcrop, a stretch of shore. Players can also gather a little by hand, so a
-resource is never locked behind owning a machine; machines are about
-quantity and automation.
+**Identity and persistence.** The browser keeps a random player id
+(`webclient/js/playerId.js`) and sends it when connecting; the server names
+the player by it, so everything below survives reconnects and restarts. A
+second tab with the same id plays as an unsaved guest. Saved per player:
+inventory, banked rift coins (Herman), best rift level, Ivan's research
+tally, notice-board progress. Saved per world: machines, the depot, crops,
+unlock projects. Not saved across a server restart: rifts (including saved
+ones; section 13) and where a player stands (everyone starts at the plaza).
 
-| Tier | Where | Raw resources (deposit) |
+**Controls.** Every action has a keyboard, mouse and touch way:
+
+| Action | Keyboard | Mouse | Touch |
+|---|---|---|---|
+| Walk | WASD / arrows | click a spot: the server finds the path (`walkto.go`); near a map edge, onto the next map | on-screen D-pad, or tap a spot |
+| Use | E | | a **Use** button that appears only when using would do something, labelled with what (Talk, Sit, Gather, Build, Craft, Collect...) |
+| Hotbar | 1-8 | wheel, click | tap |
+| Menus | Esc | click | Menu button, tap options, swipe long lists |
+
+The use hint comes from the server (`use_hint.go`), so the label is always
+what will happen. Menus and NPC dialogs hide the HUD and work by tap.
+
+**Looks.** Players are adult characters on a layered rig: hairstyles and
+colours, beards (Claire), dresses, shirts, trousers and shoes (Geraldine),
+skin tones (Ivan's Chromatic Tonifier). Mannequins in the shops let players
+try an outfit on. Looks are free: they are self-expression, not progress.
+
+**Social.** Benches, chairs and sofas can be sat on (Use), alone or side by
+side. The plaza is the meeting point: spawn, portal, fountain, notice board.
+
+## 5. Multiplayer and co-operation
+
+- **One world, one game:** everyone on a server shares the hub, its
+  machines, depot, crops and projects.
+- **Parties in rifts:** players who step on the same portal while its rift
+  is open join it together; puzzles have parts two can share (a friend on a
+  plate). The rift's level is set by the player who opened it.
+- **Shared ownership:** machines belong to the world: anyone may build,
+  refit or check them. Their output goes to the world's depot, which anyone
+  can take from or add to; a ledger shows who did what. Unlock projects take
+  everyone's contributions.
+- **Weak enforcement:** there are no permissions, claims or locks between
+  players. What one player does (empty the depot, fill another's machine
+  slots, abandon a saved rift, load a cart) is allowed. The design leans on
+  visibility (the ledger, shared goals) and on the server being among
+  friends.
+- **Server authority:** clients never decide outcomes; the server checks
+  every move and use. Rules live in data on the server (`server/dat`), so a
+  server can be configured differently, and later run other modes.
+
+## 6. The hub world: isleOfStarting
+
+The hub is a small island of 16x16-cell maps (`server/dat/worlds/isleOfStarting_dev_tiled`):
+
+| Map | What is there |
+|---|---|
+| 1.1 | **The plaza** (spawn): the rift portal on its dais, the notice board, fountain, benches, lamps |
+| 1.0 | **The beach and hill:** woodpile, stone outcrop, sand mound and spring (tier 1 deposits); Mabel the Machinist; the depot; the broken causeway south; ladders up the cliff |
+| 1.2 | **The village:** Claire's salon, Bill's farmhouse, the workbench, kiln and forge |
+| 0.0 | **The hill:** Geraldine's tailor shop, Professor Ivan's house |
+| 0.1 | Herman's Rift Bank |
+| 2.0, 2.1 | **The Southern Reach** (closed until the causeway is rebuilt): iron, coal, clay and copper deposits |
+
+Houses are whole-house props with their own interiors. Maps follow section 2:
+hills with steps, interiors, walking behind roofs and trees.
+
+**Islanders** (`server/dat/NPCS.md`):
+
+| Who | Where | Does |
 |---|---|---|
-| 1 | The hub, near the spawn | Wood (tree grove), stone (rock outcrop, cliff face), water (shore, pond), sand (beach), fibre (hay, already a crop) |
-| 2 | The first neighbouring island | Iron ore, coal, clay, copper |
-| 3 | Further islands | Crystal (shard veins), gold, rare woods |
+| Bill | farmhouse, 1.2 | farmer; gives hay seeds |
+| Claire | salon, 1.2 | hairstyles, hair colour, beards |
+| Geraldine | tailor shop, 0.0 | dresses, shirts, trousers, shoes |
+| Herman | bank, 0.1 | banks rift coins |
+| Professor Ivan | house, 0.0 | the rift scholar: studies shards, shares his notes; skin tones |
+| Mabel the Machinist | beach, 1.0 | sells machine kits and upgrades |
 
-- **Rift-only goods.** Rift coins and crystal shards stay rift-only (or come
-  from rifts first, as with the tier 3 crystal veins), so the workshop never
-  replaces the rifts.
-- **Built so far:** the eight resources (items), deposits for all of them
-  (`server/dat/entdefs/deposit_*.yml`; tier 1 on 1.0, tier 2 on 2.0 and
-  2.1), and hand gathering: use a deposit for one of its item, then it
-  rests for that player for six seconds (`deposits.go`).
-- **Deposits don't run out.** A deposit yields at its machine's rate,
-  forever. Running out would add chores (moving machines), not choices.
-- **Raw resources are useful.** Water puts out a fire, stone fills a pit,
-  sand covers a pressure plate. This keeps raw resources worth carrying, not
-  just crafting inputs.
+## 7. Rifts
 
-## 5. Machines and upgrades (proposed)
+Rifts are generated puzzle worlds (`world-generator/pkg/puzzlegen`); every
+one is checked by a solver before anyone enters it. Details:
+`server/dat/worlds/PUZZLES.md`.
 
-**Machines** are placed on or beside a matching deposit, at adult scale on
-the 16 px grid with a footprint, following `res/ART_RULES.md` like props and
-buildings do.
+- **The portal:** its gravity draws in anyone within 28 px and takes them at
+  its centre; coming back, it throws them 2 cells clear. A new rift is one
+  level above the opener's best.
+- **Before entry:** if the next level has a supply cart or a dark room, the
+  portal says so, what to bring, where it is made, and offers Enter / Not
+  now (2.1.1).
+- **Inside:** 2-4 stone rooms joined by locked doors, the exit teleporter in
+  the last. A sign by the entry says where the exit lies and how many doors
+  stand between. Stepping back on the entry teleporter leaves.
+- **Mechanics**, introduced one per level then combined:
 
-| Machine | Deposit | Makes |
-|---|---|---|
-| Woodcutter | Tree grove | Wood |
-| Quarry | Rock outcrop | Stone |
-| Pump | Shore, pond | Water |
-| Sifter | Beach | Sand |
-| Drill (tier 2) | Ore vein | Iron ore, copper, coal |
+  | Mechanic | First level | What it asks |
+  |---|---|---|
+  | Levers | 1 | set a combination (a sign or a note in a chest gives it) |
+  | Key pots and chests | 2 | break the pot with the key, open the chest |
+  | Push blocks on plates | 3 | push (or pull back with Use) blocks onto plates, or stand on one |
+  | Supply carts | 4 | load the cart with crafted items |
+  | Timed switches | 5 | a lever that springs back: reach the door in time |
+  | Dark rooms | 7 | see a little way, much further with a lantern |
+  | Loop gate | 6 (four rooms) | a gate back to the start, opened from the far side |
+  | Decoys | 5 | pots and levers that do nothing useful (pots give crystal shards) |
 
-- **Built:** all five machines and the four upgrades (`server/dat/machines.yml`,
-  `machines.go`, `upgrades.go`): use a kit on a matching deposit to build;
-  use the machine to collect, to load the drill's water, or (holding one)
-  to fit an upgrade (three slots each). Machines are saved in the state dir
-  and produce while the server is down.
-- **Stats.** Every machine has:
-  - **speed:** how long one cycle takes;
-  - **yield:** how much one cycle makes;
-  - **efficiency:** how much input or fuel it uses, or its chance of a bonus;
-  - **storage:** how much it holds before it stops.
-- **Inputs.** Some tier 2 machines need an input (a drill needs water or
-  coal). This gives short production chains, two steps at most, not a
-  factory to manage.
-- **Offline production.** Machines run on timestamps, as crops already do
-  (`crops.go`), so they keep producing while everyone is offline, until
-  their storage is full. Coming back is rewarded, but being away forever is
-  not.
-- **Upgrades.** A machinist NPC (built: Mabel, on the beach of 1.0 by the
-  deposits, `server/dat/shops.yml`) sells machines and upgrades for rift
-  coins, paid from carried coins then Herman's bank. An upgrade is an item; using it on a machine applies it to
-  that one machine. Each machine has a few **upgrade slots**, so upgrading
-  means choosing (more speed, or more storage?), in the spirit of Deus Ex's
-  augmentations and "choice and consequence".
-- **Shared ownership (built: the depot on 1.0, `depot.go`).** Machines belong to the world, not to a player:
-  anyone can upgrade, move or empty any machine. Output goes into a
-  **shared stockpile** per island (a depot) rather than to whoever collects
-  first, and the depot keeps a ledger of who put in and took out (like
-  Herman's). Section 10 covers the risks.
+- **Supply carts:** levels 4, 6 and 8 need 3 planks, 2 rope and a lantern
+  (teaching the workshop; common items). From level 9 a cart is a
+  **shortcut**: a second way through its door (`open_when ... | cart=loaded`),
+  drawn from planks, rope, a ladder, bricks, a lantern or a gear. The solver
+  proves every level without carts (2.2.1).
+- **Saved rifts:** a portal rift left unfinished waits an hour, as it was.
+  The portal then offers to go back in (listing what its carts still need),
+  abandon it, or not now. Cleared, abandoned and expired rifts close; items
+  loaded into an uncleared rift come back (to the player, or the depot if
+  they are away).
+- **Rewards:** rift coins by the exit (2 + level/2, up to 8); a hard-way
+  bonus (3 + level/2 each) for clearing a level without its shortcut cart;
+  crystal shards from decoy pots; the next level's needs told on clearing.
+- **Difficulty:** levels 1-8 are hand-tuned; from 9 the seed pairs mechanics,
+  with longer lever combinations, more blocks, more decoys and tighter
+  timers.
 
-## 6. Crafting (proposed; one recipe built)
+## 8. The workshop
 
-Built: crafting from recipes (`server/dat/recipes/*.yml`, the craft
-request); one recipe exists, two crystal shards into a gem.
+**Resources** (`server/dat/itemdefs`): wood, stone, water, sand (tier 1, the
+hub); iron ore, coal, clay, copper ore (tier 2, the Southern Reach); hay
+(farmed). Crystal shards and rift coins come only from rifts.
 
-- **Built:** the workbench, kiln and forge on 1.2 (`crafting.go`, recipes
-  with `station:` in `server/dat/recipes`). Using a station lists its
-  recipes; ingredients come from what you carry, then the depot.
-- **Stations.** Recipes are made at a station:
-  - **workbench:** planks, rope, ladders;
-  - **kiln:** glass and bricks;
-  - **forge:** iron ingots, tools, keys.
+**Deposits** (`server/dat/entdefs/deposit_*.yml`): use one to gather one of
+its resource; it then rests for that player for 6 seconds. Deposits never
+run out.
 
-  Stations are built like machines or stand in the plaza.
-- **Items have uses.** Crafted items solve things (bridge planks, a ladder,
-  a lantern, an iron key) and most have more than one use (planks bridge a
-  gap, block a doorway or burn as fuel). See section 8.
+**Machines** (`server/dat/machines.yml`, `machines.go`): use a kit on a
+matching deposit to build one there. They produce on timestamps, also while
+the server is down, until their storage is full; checking a machine (or
+opening the depot) sends its output to the depot.
 
-## 7. Islands (proposed)
+| Machine | Works | Every | Storage | Kit price |
+|---|---|---|---|---|
+| Woodcutter | wood | 20 s | 20 | 12 |
+| Quarry | stone | 25 s | 20 | 12 |
+| Pump | water | 15 s | 20 | 10 |
+| Sifter | sand | 20 s | 20 | 10 |
+| Drill | iron ore, coal, copper ore, clay | 40 s, one water per cycle | 15 | 30 |
 
-- **Seen before reached.** The neighbouring islands are in sight from the
-  hub's shore ("always show the goal").
-- **Unlocked by building.** An island opens when the players build the way
-  there (a bridge or a boat) from crafted items, once they have cleared
-  enough rifts. A bridge can be a **group project** that everyone
-  contributes to.
-- **Built:** the Southern Reach (2.0, 2.1, with the tier 2 deposits) is
-  closed until the players rebuild the washed-out causeway on the 1.0 beach
-  together: 12 planks, 4 rope, 4 bricks (carried or from the depot) and
-  someone having cleared rift level 2 (`server/dat/unlocks.yml`,
-  `unlocks.go`). The south is reached over land, so the gate is the map
-  edge itself; a visible barrier along 1.1's south edge would help once
-  that map's edits settle.
-- **Each island adds a tier.** Each island has the next tier's deposits,
-  its own mood, and room for machines. Islands follow section 2 like any
-  map: layers to climb, loops, more than one way up.
+**Upgrades** (`upgrades.go`), three slots per machine, bought from Mabel:
+speed (cycles 25% faster, 18 coins), yield (+1 per cycle, 24), storage (+10,
+12), efficiency (half the water, drill only, 15). Slots make upgrading a
+choice (2.3).
 
-## 8. Rifts and items (proposed)
+**The depot** (`depot.go`): the world's shared stockpile on the beach. Take
+any item, put in what you carry; a ledger lists the latest moves.
 
-- **Saved rifts (built).** A portal rift the party leaves unfinished stays
-  saved as they left it for an hour (`riftSaveTTL`), then expires. Stepping
-  on the portal offers "Go back in (level N)", "Abandon it" or "Not now",
-  with the time left and (once item locks exist) what is still missing.
-  Cleared and abandoned rifts close. Saved rifts don't yet survive a server
-  restart.
-- **Built: supply carts.** The rift generator's `supply` mechanic puts a
-  supply cart beside a door; loading it with items crafted on the island
-  opens that door (with the door's other mechanics). Level 4 needs 3
-  planks, level 6 2 rope, level 8 a lantern, and levels 9+ draw from
-  planks, rope, a ladder, bricks, a lantern or a gear. The portal lists a
-  level's needs before entry, and a saved rift's menu lists what its carts
-  still need. Items stay common and many-use, so a cart is a trip to the
-  workshop, never a hunt for one rare thing.
-- **Built: carts as shortcuts.** From level 9 a cart is a second way
-  through its door (`open_when a=x | cart=loaded`): loading it skips that
-  room's puzzle. The generator's solver proves every level without carts,
-  so supplies are never the only answer (2.2.1); the portal calls them
-  optional.
-- **Built: dark rooms.** From level 7 (not 8) one room of a rift is dark:
-  you see a small circle around you, a wide one carrying a lantern. A
-  lantern helps but is never needed, and the portal warns of the dark
-  (2.2.3, 2.1.1). Ladders are among the shortcut carts' items; water
-  dousing a fire is still to do.
-- **Built: loops.** Four-room rifts are a ring: a gate from the last room
-  back to the first opens from the far side (a lever beside it), so the way
-  back to the entry, to fetch supplies or to leave, is short (2.1.9).
-- **Requirement locks.** New lock types for the rift generator, alongside
-  today's lever, key chest, push block and timed switch
-  (`world-generator/pkg/puzzlegen/spec.go`):
+**Crafting** (`crafting.go`, `server/dat/recipes`): using a station lists
+its recipes; ingredients come from what you carry, then the depot.
 
-  | Lock | Needs |
-  |---|---|
-  | Broken bridge | Planks |
-  | High ledge | A ladder |
-  | Dark room | A lantern |
-  | Fire | Water |
-  | Forged lock | An iron key |
-  | Machine socket | A gear |
+| Station | Makes |
+|---|---|
+| Workbench | planks (2 wood → 3), rope (2 hay), ladder (4 planks, rope), bridge kit (6 planks, 2 rope) |
+| Kiln | bricks (2 clay, coal → 2), glass (3 sand) |
+| Forge | iron ingot (2 iron ore, coal), iron key (ingot), gear (ingot, copper ore), lantern (glass, ingot) |
 
-- **Needs are shown.** A rift's requirements are shown at the portal before
-  entry and are visible in the rift ("always show the goal").
-- **Items open options, not answers.** Every requirement lock has an
-  alternative (a longer route, a push-block solution) or needs a common item
-  with several uses, so a rift is never just "do you have the item?"
-  (section 2.2, rules 1 and 3).
-- **No lost items.** Items placed in a rift are returned if the party
-  abandons it ("no forced failure").
+**Farming** (`crops.go`): hold hay seeds and use an empty grass cell to
+plant; hay grows in about 75 s (also while away) and gives 2 hay and a seed
+back. New players start with 5 seeds; Bill gives more.
 
-## 9. Economy (proposed)
+**Where supplies come from** is written for players in `server/dat/supplies.yml`
+and told at the portal and on clearing a rift (2.1.7).
+
+## 9. Island life
+
+- **Herman's bank:** deposit carried rift coins; banked coins are safe and
+  can be spent directly in shops. **Not built:** withdrawing.
+- **Professor Ivan:** studies crystal shards for 2 rift coins each; his five
+  notes on the rifts unlock at 1, 5, 12, 25 and 50 shards studied, building
+  the island's mystery (the shards are one lattice: a map of a structure
+  whose rooms the rifts open one at a time).
+- **The notice board** (`server/dat/requests.yml`): one daily request (the
+  same for everyone, new at midnight UTC) and three rotating ones (every 4
+  hours), each once per player per period. They ask for hay, shards, gems or
+  coins and pay 2-14 coins, gems or seeds.
+- **Shops:** any NPC can sell items for rift coins (`server/dat/shops.yml`);
+  Mabel is the first.
+
+## 10. Islands and unlocks
+
+Areas the players open together (`server/dat/unlocks.yml`, `unlocks.go`):
+the area's maps are closed (walking off an edge into them is refused with a
+message) until its project is done. Players contribute at the site, from
+their pockets or the depot; it also needs someone to have cleared a rift
+level.
+
+- **The Southern Reach** (2.0, 2.1): rebuild the causeway on the 1.0 beach
+  with 12 planks, 4 rope and 10 stone, and someone having cleared rift level
+  2. It brings the tier 2 deposits, needed for bricks, ingots, gears and
+  lanterns (and so for level 8's cart).
+- Every project's materials must be makeable before it opens (tested).
+- **Not built:** further islands with tier 3 (crystal veins, gold, rare
+  woods); a visible barrier along 1.1's south edge.
+
+## 11. Economy
 
 | Good | Comes from | Goes to |
 |---|---|---|
-| Rift coins | Rifts (built); notice-board requests (built, daily or rotating); Ivan's study of shards (built) | Machines and upgrades (proposed); Herman's bank (built) |
-| Crystal shards | Rifts (built); tier 3 crystal veins (proposed) | Ivan's research (built); gems (built); requests (built) |
-| Raw resources | Machines and hand gathering (proposed); hay crops (built) | Crafting; rift requirements; requests; island bridges |
-| Crafted items | Crafting stations (proposed) | Rift requirements; island bridges; tools |
-| Upgrades | The machinist, for rift coins (proposed) | Machine slots |
+| Rift coins | rifts (2 + level/2 by the exit, up to 8; hard-way bonus 3 + level/2); notice board (2-14); Ivan (2 per shard) | machine kits (10-30), upgrades (12-24); Herman's bank |
+| Crystal shards | rift decoy pots; a notice-board reward | Ivan; gems (2 shards); requests |
+| Raw resources | deposits by hand (1 per 6 s) or machines (1 per 15-40 s each); hay crops | crafting; requests; unlock projects |
+| Crafted items | stations | supply carts, unlock projects, lanterns for dark rooms |
+| Looks | free, from the islanders | |
 
-Guard rails:
+Guard rails: coins come mainly from rifts; requests are daily or rotating
+and capped per player; storage caps bound what machines make while away;
+upgrade slots bound one machine's growth. **Unchecked:** whether a farm of
+machines feeding requests out-earns rifts, and whether prices pace a casual
+player well (section 13).
 
-- **Coins come from rifts.** Coins are earned in rifts, and only
-  secondarily through requests and Ivan, both of which are limited.
-- **No farming coins.** A machine farm feeding the notice board (hay for
-  coins exists today) could pay for everything without entering a rift.
-  Requests stay daily or rotating and pay less than rifts of the same
-  effort.
-- **Bounded growth.** Storage caps limit offline income; upgrade slots
-  limit how far one machine can be pushed.
+## 12. Design review against the core rules
 
-## 10. Design review against the core rules
+**How the built game meets section 2**
 
-How the workshop pillar fits section 2.
+- **2.1.1 Always show the goal:** the portal is in sight from spawn; the
+  portal previews a rift's carts and dark rooms; an entry sign points to the
+  exit; the south is visible from the hub.
+- **2.1.3 No forced failure:** blocks can be pulled back; a rift can be left
+  and resumed; loaded supplies come back if it closes uncleared; the
+  solver proves every rift solvable without items.
+- **2.1.4 It's the people:** six islanders, a notice board of their
+  requests, shared machines, depot and projects, parties in rifts.
+- **2.1.6 Pat on the back:** coins at every exit, growing with depth; the
+  hard-way bonus; Ivan's notes; new land.
+- **2.1.7 Smarter, harder:** one new mechanic per level, then pairs; the
+  portal and "cleared" message teach the workshop as rifts start to need it.
+- **2.1.8 Think 3D:** hills, ladders, interiors, walking behind roofs and
+  tall furniture.
+- **2.1.9 Connected:** four-room rifts loop back to the start.
+- **2.2.1 Multiple solutions:** from level 9 a cart is a second way through
+  a door; plates take a block or a friend.
+- **2.2.3 Not "which item do I have?":** carts take common, many-use items;
+  lanterns help but are never required.
+- **2.2.5 Mood:** calm island, mysterious rifts; benches and the plaza for
+  release.
+- **2.3 Choice and consequence:** three upgrade slots; shortcut or the hard
+  way.
 
-**Where it complements the rules**
+**Known weaknesses**
 
-- **2.1.1 "Always show the goal":** islands are visible from the shore, and
-  a rift's needs are shown at the portal.
-- **2.1.5 "Players do; NPCs watch":** players build, place and upgrade;
-  NPCs (the machinist, Ivan) sell, advise and react.
-- **2.1.6 "Have you patted your player on the back today?":** steady output,
-  visible upgrades and new islands are regular, growing rewards.
-- **2.1.7 "Players get smarter so games get harder":** tiers and short
-  chains add depth as players learn.
-- **2.1.8 "Think 3D":** each new island is a fresh layered space.
-- **2.3 Choice and consequence:** upgrade slots force real choices.
-- **2.1.4 "It's the people, stupid":** a shared stockpile and group projects
-  give co-op players reasons to work together outside rifts.
-- **2.2.5 Mood:** the calm workshop is the release after a tense rift.
-
-**Opportunities**
-
-- **Placement as a light puzzle:** which deposit, beside which input, in
-  limited space.
-- **Group projects:** a bridge to a new island that needs everyone's
-  resources.
-- **Unexpected uses:** rifts whose solutions use hub items in surprising
-  ways (sand on a plate, planks as a wall).
-- **NPC anchors:** the machinist and Ivan (who could study what the drills
-  find) become reasons to visit the plaza.
-- **A shared long goal:** saved rifts give a party something to come back
-  to together.
-
-**Weaknesses and risks**
-
-| Risk | Rule at stake | Mitigation |
+| Weakness | Rule at stake | Status |
 |---|---|---|
-| Shuttling between hub and rift becomes fetch-quest chores | 2.1.2 "Problems not puzzles"; flow | Show needs before entry; reach the stockpile from the portal; saved rifts, so a forgotten item isn't a restart |
-| Item gates turn rifts into "do you have the item?" | 2.2.3; 2.2.1 multiple solutions | Every requirement lock has an alternative or uses a common, multi-use item |
-| A casual puzzle game drifts into a factory game | Tone; 2.2.5 mood | Few machines, no conveyor logistics at first, chains of two steps at most |
-| Freeloading under fully shared ownership: one player empties the stockpile | 2.1.4; co-op | Shared depot instead of first-come collection, the ledger, group goals |
-| Offline production inflates the economy | 2.1.6 (rewards must stay meaningful) | Storage caps; coins stay rift-first |
-| 16×16 maps are tight for machines | 2.2.4 "Geometry should contribute to gameplay" | Compact machines; islands as workshop space |
-| New players meet both systems at once | 2.1.7 | Open the workshop after the first few rifts, introduced by a notice-board request |
+| One player can empty the depot or misuse shared things | co-op, 2.1.4 | accepted as emergent behaviour (section 1); the ledger makes it visible |
+| Saved rifts are lost on a server restart | 2.1.3 | open |
+| A party's rift level is the opener's, not the party's | 2.1.7 | open |
+| Levels 1-8 are the same mechanics every time (only the seed's layout changes); carts and dark rooms are fixed per level | variety | open |
+| Fetching supplies can still feel like errands | 2.1.2 | mitigated: previews, depot crafting, saved rifts, loops, optional carts from level 9 |
+| The economy is untested in play | 2.1.6 | open |
+| Many systems meet a new player at once | 2.1.7 | partly: the workshop is taught as rifts need it; no guided first session |
 
-## 11. Open questions
+## 13. Open questions
 
-- How long a saved rift lasts, and how many a party can keep.
-- Whether there's one stockpile per island or one for the world, and its
-  access rules.
-- The upgrade list, slot counts, and machine and upgrade prices.
-- Whether any deposit should ever run out (proposed: no).
-- What it costs to unlock each island.
-- How the rift generator adds requirement locks with alternatives, and
-  meets "multiple solutions" (2.2.1) and loops (2.1.9).
-- How the island grows beyond the workshop (new areas, upgrades).
-- How rifts introduce and combine mechanics, now including items.
+- **Game modes:** which modes and rule sets a server should offer (e.g. a
+  competitive or timed mode, a creative mode, stronger co-op rules), and how
+  they are configured.
+- **Onboarding:** a first-session flow for a new player.
+- **Progression and the long game:** beyond rift level and coins; what the
+  rifts' mystery leads to (Ivan's notes); an endgame.
+- **Saved rifts across restarts.**
+- **Parties:** whose level a shared rift uses; party size.
+- **Economy tuning:** prices, rates and payouts after playtesting; Herman
+  withdrawals.
+- **Further islands and tier 3.**
+- **Fire hazards** doused with water (filed as a bead).
+- **Audio:** music and sound for places and actions.
+- **Accessibility:** text size, colour contrast for UI, input options.
 
-## 12. Related documents
+## 14. Related documents and code
 
-| Document | Covers |
+| Document or code | Covers |
 |---|---|
-| `res/ART_RULES.md` | Art rules: grids, scale, perspective, colour, props and buildings |
-| `res/sprites/README.md` | The character rig and sprite pipeline |
-| `res/sprites/interiors/README.md` | Furniture, buildings, the plaza and seats |
-| `server/dat/worlds/PUZZLES.md` | Puzzle mechanics, doors, caves and rifts |
-| `server/dat/NPCS.md` | NPCs, dialogs, Ivan's research, the notice board, player profiles |
-| `server/dat/requests.yml` | The notice board's requests |
-| `server/pkg/greyvarserver/crops.go` | Timestamp growth: the model for offline machines |
-| `server/pkg/greyvarserver/rifts.go` | Rift lifetime: where saved rifts start |
-| `world-generator/pkg/puzzlegen/spec.go` | Rift lock types: where requirement locks go |
-| `server/dat/recipes/` | Crafting recipes |
+| `res/ART_RULES.md` | art: grids, scale, perspective, colour, props and buildings |
+| `res/sprites/README.md` | the character rig and sprite pipeline |
+| `res/sprites/interiors/README.md` | furniture, buildings, the plaza, seats |
+| `res/sprites/workshop/README.md` | resource, machine and station art |
+| `server/dat/worlds/PUZZLES.md` | puzzle mechanics, doors, caves and rifts |
+| `server/dat/NPCS.md` | NPCs, dialogs, Ivan's research, the notice board, shops, player profiles |
+| `server/README.md` | running the server; joining from another device |
+| `server/dat/{machines,shops,unlocks,supplies,requests}.yml` | the workshop, shops, projects, supply sources, requests |
+| `world-generator/pkg/puzzlegen` | the rift generator and solver |
 
-## 13. Sources
+## 15. Sources
 
 - Warren Spector, [Postmortem: Ion Storm's *Deus Ex*](https://www.gamedeveloper.com/design/postmortem-ion-storm-s-i-deus-ex-i-),
   Game Developer, 2000: the Rules of Role-Playing and the Amendments &

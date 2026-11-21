@@ -8,6 +8,6 @@ unlocks:
     title: The Southern Reach
     world: isleOfStarting_dev_tiled
     grids: [2.0.tmj, 2.1.tmj]
-    needs: {planks: 12, rope: 4, bricks: 4}
+    needs: {planks: 12, rope: 4, stone: 10}
     riftLevel: 2
     blocked: "The way south is washed out. Rebuild the causeway on the beach (west of the plaza) to open the Southern Reach."
