@@ -16,6 +16,15 @@ message ClientRequests {
 	DialogChoiceRequest dialogChoiceRequest = 9;
 	RiftRequest riftRequest = 10;
 	WalkToRequest walkToRequest = 11;
+	CheatRequest cheatRequest = 12;
+}
+
+// A developer cheat from the console (`impulse <n>`, cheats.go).
+// impulse 101: fill the inventory with every resource (itemdef category
+// "material") up to its stack max. impulse 102: toggle free build (unlock
+// projects such as the Southern Reach causeway need nothing).
+message CheatRequest {
+	int32 impulse = 1;
 }
 
 // Click/tap to walk: the server finds a path on the player's current map to

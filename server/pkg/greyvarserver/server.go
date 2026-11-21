@@ -51,6 +51,9 @@ type serverInterface struct {
 	// unlocks: areas opened together, and their progress (unlocks.go).
 	unlocks     map[string]*unlockDef
 	unlockState map[string]*unlockProgress
+	// freeBuild (cheat, `impulse 102`): projects need no materials and no
+	// rift level. Not saved: a restart turns it off.
+	freeBuild bool
 	// sources: where supply items come from (supplies.go).
 	sources map[string]string
 	// mode: the active game mode's Lua scripts (modes.go), nil for none.

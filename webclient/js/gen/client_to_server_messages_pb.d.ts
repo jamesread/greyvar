@@ -68,6 +68,11 @@ export declare type ClientRequests = Message<"greyvarproto.ClientRequests"> & {
    * @generated from field: greyvarproto.WalkToRequest walkToRequest = 11;
    */
   walkToRequest?: WalkToRequest | undefined;
+
+  /**
+   * @generated from field: greyvarproto.CheatRequest cheatRequest = 12;
+   */
+  cheatRequest?: CheatRequest | undefined;
 };
 
 /**
@@ -75,6 +80,27 @@ export declare type ClientRequests = Message<"greyvarproto.ClientRequests"> & {
  * Use `create(ClientRequestsSchema)` to create a new message.
  */
 export declare const ClientRequestsSchema: GenMessage<ClientRequests>;
+
+/**
+ * A developer cheat from the console (`impulse <n>`, cheats.go).
+ * impulse 101: fill the inventory with every resource (itemdef category
+ * "material") up to its stack max. impulse 102: toggle free build (unlock
+ * projects such as the Southern Reach causeway need nothing).
+ *
+ * @generated from message greyvarproto.CheatRequest
+ */
+export declare type CheatRequest = Message<"greyvarproto.CheatRequest"> & {
+  /**
+   * @generated from field: int32 impulse = 1;
+   */
+  impulse: number;
+};
+
+/**
+ * Describes the message greyvarproto.CheatRequest.
+ * Use `create(CheatRequestSchema)` to create a new message.
+ */
+export declare const CheatRequestSchema: GenMessage<CheatRequest>;
 
 /**
  * Click/tap to walk: the server finds a path on the player's current map to

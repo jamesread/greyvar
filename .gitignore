@@ -40,6 +40,9 @@ dist/
 # Tiled session state
 *.tiled-session
 
+# Replaced art kept locally for reference (not in git)
+/res/sprites/workshop/backup-pixellab/
+
 # Env
 .env
 .env.*
