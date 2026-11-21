@@ -252,6 +252,9 @@ message Grid {
 	// Dark areas (rift rooms; puzzlegen Spec.DarkRooms): drawn dark but for
 	// a light around the player, wider when they carry a lantern.
 	repeated DarkArea darkAreas = 11;
+	// continuous-pan: the maps around this one, drawn at their offset (in
+	// pixels, from this map's top-left). Each has no neighbours of its own.
+	repeated NeighbourGrid neighbours = 12;
 }
 
 // A dark area in map pixels.
@@ -282,6 +285,9 @@ message Prop {
 message ConnectionResponse {
 	string serverVersion = 1;
 	repeated PlayerAlreadyHere playerAlreadyHere = 5;
+	// "map-pan" (one map at a time) or "continuous-pan" (the camera follows
+	// the player over neighbouring maps); server CAMERA_MODE, camera.go.
+	string cameraMode = 6;
 }
 
 message WorldSummary {
@@ -350,3 +356,9 @@ message RecipeDefinition {
 }
 
 message NoResponse {}
+
+message NeighbourGrid {
+	Grid grid = 1;
+	int32 offsetX = 2;
+	int32 offsetY = 3;
+}

@@ -6,7 +6,19 @@ import(
 )
 
 func frameSpawnEntities(s *serverInterface, rp* RemotePlayer) {
-	for _, entinst := range s.entitiesOnGrid(rp.CurrentWorldId, rp.CurrentGridId) {
+	// Entities that went out of sight (moved to a grid this player isn't
+	// shown) go; in map-pan this is anything that left their grid.
+	for id, e := range rp.KnownEntities {
+		if e == nil || id == rp.Entity.ServerId || s.entityInstances[id] == nil {
+			continue
+		}
+		if !s.seesEntity(rp, e) {
+			rp.PendingDespawns = append(rp.PendingDespawns, id)
+			delete(rp.KnownEntities, id)
+		}
+	}
+	for _, ve := range s.visibleEntities(rp) {
+		entinst := ve.e
 		if _, known := rp.KnownEntities[entinst.ServerId]; !known {
 			log.WithFields(log.Fields {
 				"ent": entinst.Definition,
@@ -18,8 +30,9 @@ func frameSpawnEntities(s *serverInterface, rp* RemotePlayer) {
 			spawn.Definition = entinst.Definition
 			spawn.InitialState = entinst.State
 			spawn.EntityId = entinst.ServerId
-			spawn.X = entinst.X
-			spawn.Y = entinst.Y
+			// Shifted into the player's grid's coordinates (camera.go).
+			spawn.X = entinst.X + ve.dx
+			spawn.Y = entinst.Y + ve.dy
 			spawn.Appearance = appearanceToPB(entinst.Appearance)
 			spawn.Label = entinst.Properties["label"]
 

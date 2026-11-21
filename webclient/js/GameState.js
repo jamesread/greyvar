@@ -1,4 +1,5 @@
 import GridScene from './scenes/GridScene.js'
+import { continuousPan } from './cameraMode.js'
 import { loadSavedAppearance, restoreRequest } from './sprites/appearanceStore.js'
 import { normalizeEntitySpawn, normalizeEntityPosition, entityId } from './entityUtils.js'
 import { logGreyvar, sceneSnapshot } from './sceneDebug.js'
@@ -62,6 +63,11 @@ export default class GameState {
   }
 
   onGridTransition (g) {
+    // continuous-pan: no scroll, the scene re-centres on the new map.
+    if (continuousPan() && this.gridScene?.reorigin?.(g)) {
+      this.grid = g
+      return
+    }
     if (this.gridScene?.beginScrollTransition?.(g, g.transition)) {
       this.grid = g
       return

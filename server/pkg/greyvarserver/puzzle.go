@@ -55,7 +55,7 @@ func (s *serverInterface) setEntityStateDepth(ent *Entity, state string, depth i
 	defer s.publish(&Event{Name: "entity_state", Entity: ent, State: state, Old: old, World: ent.WorldId, Grid: ent.GridId})
 	change := &pb.EntityStateChange{EntityId: ent.ServerId, NewState: state}
 	for _, p := range s.remotePlayers {
-		if p.currentFrame == nil || p.CurrentWorldId != ent.WorldId || p.CurrentGridId != ent.GridId {
+		if p.currentFrame == nil || !s.seesEntity(p, ent) {
 			continue
 		}
 		if _, known := p.KnownEntities[ent.ServerId]; known {

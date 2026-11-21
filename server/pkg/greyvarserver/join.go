@@ -26,8 +26,14 @@ import (
 	"rsc.io/qr"
 )
 
-// listenAddr is where the game server listens (https, IPv4 only: server.go).
-const listenAddr = "0.0.0.0:8443"
+// listenAddr is where the game server listens (https, IPv4 only: server.go);
+// GREYVAR_LISTEN overrides it (e.g. a second server on :8444 for testing).
+var listenAddr = func() string {
+	if v := os.Getenv("GREYVAR_LISTEN"); v != "" {
+		return v
+	}
+	return "0.0.0.0:8443"
+}()
 
 // joinQRScale: image pixels per QR module (a ~300 px PNG for a short URL).
 const joinQRScale = 8

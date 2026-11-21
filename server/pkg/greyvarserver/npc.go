@@ -176,7 +176,7 @@ func (s *serverInterface) faceTowards(ent *Entity, rp *RemotePlayer) {
 	}
 	change := &pb.EntityStateChange{EntityId: ent.ServerId, NewState: "face" + dir}
 	for _, p := range s.remotePlayers {
-		if p.currentFrame == nil || p.CurrentWorldId != ent.WorldId || p.CurrentGridId != ent.GridId {
+		if p.currentFrame == nil || !s.seesEntity(p, ent) {
 			continue
 		}
 		if _, known := p.KnownEntities[ent.ServerId]; known {

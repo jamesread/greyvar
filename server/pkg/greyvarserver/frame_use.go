@@ -29,7 +29,7 @@ func (s *serverInterface) broadcastUse(rp *RemotePlayer, facing string) {
 		if p == rp || p.currentFrame == nil {
 			continue
 		}
-		if p.CurrentWorldId != rp.CurrentWorldId || p.CurrentGridId != rp.CurrentGridId {
+		if !s.seesEntity(p, rp.Entity) {
 			continue
 		}
 		if _, known := p.KnownEntities[rp.Entity.ServerId]; !known {

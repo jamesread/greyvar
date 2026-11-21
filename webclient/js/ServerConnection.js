@@ -8,6 +8,7 @@ import { playerId } from './playerId.js'
 import { setUseHint } from './HudShortcutButtons.js'
 import { onQuestLog } from './menu/questsMenu.js'
 import { plainText } from './ui/richText.js'
+import { setCameraMode } from './cameraMode.js'
 
 export default class ServerConnection {
   isOk = false
@@ -76,6 +77,7 @@ export default class ServerConnection {
     }
 
     if (receivedMessage.connectionResponse != null) {
+      setCameraMode(receivedMessage.connectionResponse.cameraMode)
       window.gameState.addMessage(receivedMessage.connectionResponse)
     }
 

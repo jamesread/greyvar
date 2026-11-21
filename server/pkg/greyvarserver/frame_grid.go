@@ -19,8 +19,22 @@ func frameGridUpdates(s *serverInterface, p *RemotePlayer) {
 }
 
 func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
-	worldId := p.CurrentWorldId
-	gridId := p.CurrentGridId
+	g := gridMessage(s, p, p.CurrentWorldId, p.CurrentGridId)
+	if g == nil {
+		return nil
+	}
+	// continuous-pan: the maps around this one (camera.go).
+	for _, v := range s.visibleGrids(p)[1:] {
+		if n := gridMessage(s, p, p.CurrentWorldId, v.gridId); n != nil {
+			n.Transition = nil
+			g.Neighbours = append(g.Neighbours, &pb.NeighbourGrid{Grid: n, OffsetX: v.dx, OffsetY: v.dy})
+		}
+	}
+	return g
+}
+
+// gridMessage is one map's tiles, layers, props and tilesets for p.
+func gridMessage(s *serverInterface, p *RemotePlayer, worldId, gridId string) *pb.Grid {
 	memGrid := s.gridById(worldId, gridId)
 	if memGrid == nil {
 		return nil
@@ -45,7 +59,7 @@ func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
 		})
 	}
 
-	if p.PendingGridTransition != nil {
+	if p.PendingGridTransition != nil && gridId == p.CurrentGridId {
 		gridToSend.Transition = &pb.GridTransition{
 			FromGridId:   p.PendingGridTransition.FromGridId,
 			ScrollDeltaX: p.PendingGridTransition.ScrollDeltaX,
@@ -86,7 +100,7 @@ func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
 	}
 
 	// A rift's dark rooms (puzzlegen Spec.DarkRooms), in map pixels.
-	if inst := s.riftFor(p.CurrentWorldId); inst != nil && inst.result != nil && inst.result.Puzzle != nil {
+	if inst := s.riftFor(worldId); inst != nil && inst.result != nil && inst.result.Puzzle != nil && gridId == p.CurrentGridId {
 		rooms := inst.result.Puzzle.Rooms
 		for _, ri := range inst.spec.DarkRooms {
 			if ri < 0 || ri >= len(rooms) {

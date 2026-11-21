@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { continuousPan } from '../cameraMode.js'
 import { initMovementInput, pollMovementInput, isMovementKeyDown } from '../MovementInput.js'
 import { pollInteractInput } from '../InteractInput.js'
 import LayeredSprite from '../sprites/LayeredSprite.js'
@@ -181,7 +182,12 @@ export default class GridScene extends Phaser.Scene {
     // Even integer viewport avoids half-pixel camera origins under RESIZE.
     const viewW = Math.max(2, Math.floor(this.scale.width / 2) * 2)
     const viewH = Math.max(2, Math.floor(this.scale.height / 2) * 2)
-    cam.setBounds(0, 0, worldW, worldH)
+    if (continuousPan()) {
+      // The player stays in the middle; the neighbouring maps fill the view.
+      cam.removeBounds()
+    } else {
+      cam.setBounds(0, 0, worldW, worldH)
+    }
     cam.setSize(viewW, viewH)
     cam.setZoom(this.zoomLevel ?? (this.zoomLevel = loadZoom()))
     cam.roundPixels = true
@@ -482,7 +488,8 @@ export default class GridScene extends Phaser.Scene {
 
     cam.centerOn(ent.img.x, ent.img.y)
     this.snapCameraScroll()
-    cam.startFollow(ent.img, true, 0.15, 0.15)
+    const lerp = continuousPan() ? 1 : 0.15
+    cam.startFollow(ent.img, true, lerp, lerp)
     this.playerFollowTarget = ent.img
   }
 
@@ -549,10 +556,31 @@ export default class GridScene extends Phaser.Scene {
           this.renderTileInto(entry, tile)
         }
       }
-      return
+    } else {
+      this.renderGridIntoLayer(this.grid, 0, 0, this.layerGrid)
     }
+    this.renderNeighbours()
+  }
 
-    this.renderGridIntoLayer(this.grid, 0, 0, this.layerGrid)
+  /**
+   * continuous-pan (server CAMERA_MODE): the maps around this one, at their
+   * offsets, so the world reads as one map. Their tiles are scenery only:
+   * the player walks onto them by crossing the edge (reorigin).
+   */
+  renderNeighbours () {
+    for (const n of this.grid?.neighbours ?? []) {
+      const opts = { offsetX: n.offsetX, offsetY: n.offsetY, layer: this.layerGrid, neighbour: true }
+      if (n.grid.layers?.length > 0) {
+        for (const layerDef of n.grid.layers) {
+          this.renderTiles(layerDef.tiles ?? [], opts)
+        }
+      } else {
+        this.renderTiles(n.grid.allTiles(), opts)
+      }
+      for (const prop of n.grid.props ?? []) {
+        this.addPropImage(prop, n.offsetX, n.offsetY)
+      }
+    }
   }
 
   /**
@@ -563,17 +591,22 @@ export default class GridScene extends Phaser.Scene {
   renderProps () {
     this.clearProps()
     for (const prop of this.grid?.props ?? []) {
-      if (!prop.atlasKey || !this.textures.exists(prop.atlasKey)) {
-        continue
-      }
-      const img = this.add.image(prop.x, prop.y, prop.atlasKey, prop.frameIndex).setOrigin(0)
-      img.setVertexRoundMode('off')
-      img.prop = prop
-      img.sortY = propSortY(prop)
-      const layer = prop.kind === 'stand' ? this.layerEntities : (this.layerFloorEntities ?? this.layerEntities)
-      layer.add(img)
-      this.propImages.push(img)
+      this.addPropImage(prop, 0, 0)
     }
+  }
+
+  addPropImage (prop, offsetX, offsetY) {
+    if (!prop.atlasKey || !this.textures.exists(prop.atlasKey)) {
+      return
+    }
+    const placed = offsetX === 0 && offsetY === 0 ? prop : { ...prop, x: prop.x + offsetX, y: prop.y + offsetY }
+    const img = this.add.image(placed.x, placed.y, prop.atlasKey, prop.frameIndex).setOrigin(0)
+    img.setVertexRoundMode('off')
+    img.prop = placed
+    img.sortY = propSortY(placed)
+    const layer = prop.kind === 'stand' ? this.layerEntities : (this.layerFloorEntities ?? this.layerEntities)
+    layer.add(img)
+    this.propImages.push(img)
   }
 
   /**
@@ -681,7 +714,9 @@ export default class GridScene extends Phaser.Scene {
     let layer = opts.layer ?? this.layerGrid
     if (tile.above && this.layerAbove != null && layer !== this.incomingLayer) {
       layer = this.layerAbove
-      this.aboveCells?.add(`${tile.row},${tile.col}`)
+      if (!opts.neighbour) {
+        this.aboveCells?.add(`${tile.row},${tile.col}`)
+      }
     }
 
     // Integer top-left cell origin. Keep vertex rounding off under camera zoom:
@@ -791,6 +826,9 @@ export default class GridScene extends Phaser.Scene {
   }
 
   queueGridTextureLoads (grid) {
+    for (const n of grid.neighbours ?? []) {
+      this.queueGridTextureLoads(n.grid)
+    }
     // Animated tiles from every grid seen (incoming scroll grids included);
     // keys are per atlas, so grids sharing a tileset share animations.
     this.tileAnimations = indexTileAnimations(grid.tilesets, this.tileAnimations)
@@ -823,6 +861,54 @@ export default class GridScene extends Phaser.Scene {
 
       this.load.image(tile.textureName, 'img/textures/tiles/' + tile.textureName)
     }
+  }
+
+  /**
+   * continuous-pan: the player crossed into the next map. Everything moves
+   * by the map's offset in one step (entities, camera, then the tiles are
+   * redrawn around the new map), so nothing visibly jumps. False if the
+   * new maps need textures not loaded yet (the caller rebuilds instead).
+   */
+  reorigin (newGrid) {
+    const dx = newGrid.transition?.scrollDeltaX ?? 0
+    const dy = newGrid.transition?.scrollDeltaY ?? 0
+    if (this.isScrollTransitioning || this.isWarping || (dx === 0 && dy === 0)) {
+      return false
+    }
+    this.queueGridTextureLoads(newGrid)
+    if (this.load.list.size > 0 || this.load.isLoading()) {
+      return false
+    }
+    for (const ent of Object.values(this.entities)) {
+      ent.x -= dx
+      ent.y -= dy
+      if (ent.moveTween != null) {
+        ent.moveTween.stop()
+        ent.moveTween = null
+      }
+      if (ent.moveTarget != null) {
+        ent.moveTarget = { x: ent.moveTarget.x - dx, y: ent.moveTarget.y - dy }
+      }
+      if (ent.img != null) {
+        ent.img.x -= dx
+        ent.img.y -= dy
+      }
+    }
+    const cam = this.cameras.main
+    cam.scrollX -= dx
+    cam.scrollY -= dy
+    this.layerGrid.removeAll(true)
+    this.layerAbove?.removeAll(true)
+    this.aboveCells?.clear()
+    this.darkKey = null
+    this.grid = newGrid
+    window.gameState.grid = newGrid
+    this.renderGrid()
+    this.flushPendingTileChanges()
+    if (isCollisionDebugEnabled()) {
+      refreshCollisionDebugOverlay()
+    }
+    return true
   }
 
   // ALttP-style screen scroll: the camera pans at a constant speed from where it
@@ -1216,6 +1302,11 @@ export default class GridScene extends Phaser.Scene {
       existing.y = ent.y ?? existing.y
       existing.label = ent.label ?? existing.label
       if (existing.img != null) {
+        // A short way (re-sent after crossing into the next map): slide.
+        if (Math.abs(existing.img.x - existing.x) + Math.abs(existing.img.y - existing.y) <= 32) {
+          this.moveEntityTo(existing, existing.x, existing.y)
+          return
+        }
         existing.img.x = existing.x
         existing.img.y = existing.y
         return

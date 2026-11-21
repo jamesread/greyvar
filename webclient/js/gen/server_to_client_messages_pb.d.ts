@@ -993,6 +993,14 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
    * @generated from field: repeated greyvarproto.DarkArea darkAreas = 11;
    */
   darkAreas: DarkArea[];
+
+  /**
+   * continuous-pan: the maps around this one, drawn at their offset (in
+   * pixels, from this map's top-left). Each has no neighbours of its own.
+   *
+   * @generated from field: repeated greyvarproto.NeighbourGrid neighbours = 12;
+   */
+  neighbours: NeighbourGrid[];
 };
 
 /**
@@ -1114,6 +1122,14 @@ export declare type ConnectionResponse = Message<"greyvarproto.ConnectionRespons
    * @generated from field: repeated greyvarproto.PlayerAlreadyHere playerAlreadyHere = 5;
    */
   playerAlreadyHere: PlayerAlreadyHere[];
+
+  /**
+   * "map-pan" (one map at a time) or "continuous-pan" (the camera follows
+   * the player over neighbouring maps); server CAMERA_MODE, camera.go.
+   *
+   * @generated from field: string cameraMode = 6;
+   */
+  cameraMode: string;
 };
 
 /**
@@ -1394,4 +1410,30 @@ export declare type NoResponse = Message<"greyvarproto.NoResponse"> & {
  * Use `create(NoResponseSchema)` to create a new message.
  */
 export declare const NoResponseSchema: GenMessage<NoResponse>;
+
+/**
+ * @generated from message greyvarproto.NeighbourGrid
+ */
+export declare type NeighbourGrid = Message<"greyvarproto.NeighbourGrid"> & {
+  /**
+   * @generated from field: greyvarproto.Grid grid = 1;
+   */
+  grid?: Grid | undefined;
+
+  /**
+   * @generated from field: int32 offsetX = 2;
+   */
+  offsetX: number;
+
+  /**
+   * @generated from field: int32 offsetY = 3;
+   */
+  offsetY: number;
+};
+
+/**
+ * Describes the message greyvarproto.NeighbourGrid.
+ * Use `create(NeighbourGridSchema)` to create a new message.
+ */
+export declare const NeighbourGridSchema: GenMessage<NeighbourGrid>;
 

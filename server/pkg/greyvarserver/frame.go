@@ -182,15 +182,16 @@ func frameEntityPositions(s *serverInterface, p *RemotePlayer) {
 		p.sentPositionsGrid = grid
 	}
 	sent := make(map[int64][2]int32, len(p.sentPositions))
-	for _, ent := range s.entitiesOnGrid(p.CurrentWorldId, p.CurrentGridId) {
-		pos := [2]int32{ent.X, ent.Y}
+	for _, ve := range s.visibleEntities(p) {
+		ent := ve.e
+		pos := [2]int32{ent.X + ve.dx, ent.Y + ve.dy}
 		sent[ent.ServerId] = pos
 		if last, ok := p.sentPositions[ent.ServerId]; ok && last == pos {
 			continue
 		}
 		p.currentFrame.EntityPositions = append(p.currentFrame.EntityPositions, &pb.EntityPosition{
-			X:        ent.X,
-			Y:        ent.Y,
+			X:        pos[0],
+			Y:        pos[1],
 			EntityId: ent.ServerId,
 		})
 	}

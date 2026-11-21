@@ -83,6 +83,10 @@ export function buildGridFromMessage (netGrid) {
   // Dark rooms in rifts (darkness.js); JSON omits zeros.
   newGrid.darkAreas = (netGrid.darkAreas ?? []).map((d) => ({ x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? 0, h: d.h ?? 0 }))
   newGrid.rebuildTopTileMap()
+  // continuous-pan: the maps around this one, drawn at their offsets.
+  newGrid.neighbours = (netGrid.neighbours ?? [])
+    .map((n) => ({ grid: buildGridFromMessage(n.grid), offsetX: n.offsetX ?? 0, offsetY: n.offsetY ?? 0 }))
+    .filter((n) => n.grid != null)
 
   return newGrid
 }

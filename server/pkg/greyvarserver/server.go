@@ -55,6 +55,8 @@ type serverInterface struct {
 	sources map[string]string
 	// mode: the active game mode's Lua scripts (modes.go), nil for none.
 	mode *gameMode
+	// cameraMode: CAMERA_MODE, map-pan or continuous-pan (camera.go).
+	cameraMode string
 	// events: the core event bus (events.go); lastTickNs: when tick last ran.
 	events     *eventBus
 	lastTickNs int64
@@ -148,6 +150,8 @@ func newServer() *serverInterface {
 	s.loadedWorlds = make(map[string]*worlds.World)
 
 	// The game mode (GREYVAR_GAME_MODE, modes.go) may name the start world.
+	s.cameraMode = cameraModeFromEnv()
+	log.WithField("cameraMode", s.cameraMode).Info("Camera mode")
 	if err := s.loadGameMode(); err != nil {
 		log.Errorf("Game mode not loaded: %v", err)
 	}
@@ -384,6 +388,7 @@ func (s *serverInterface) onConnected(c *websocket.Conn, pid string) (*RemotePla
 	connectionFrame := &pb.ServerUpdate{
 		ConnectionResponse: &pb.ConnectionResponse {
 			ServerVersion: "waffles2",
+			CameraMode:    s.cameraMode,
 		},
 		Grid: generateGridUpdate(s, rp),
 	}

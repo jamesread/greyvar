@@ -63,6 +63,11 @@ func (s *serverInterface) moveToGrid(rp *RemotePlayer, destGridId string, x int3
 		if other.CurrentWorldId != oldWorldId || other.CurrentGridId != oldGridId {
 			continue
 		}
+		// In continuous-pan they may still see the new grid: keep them
+		// (frameSpawnEntities drops them if not).
+		if _, _, ok := s.seesGrid(other, oldWorldId, destGridId); ok {
+			continue
+		}
 
 		if _, known := other.KnownEntities[rp.Entity.ServerId]; known {
 			other.PendingDespawns = append(other.PendingDespawns, rp.Entity.ServerId)
