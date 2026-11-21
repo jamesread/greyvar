@@ -95,6 +95,11 @@ func (s *serverInterface) sendDialogNode(rp *RemotePlayer, ent *Entity, name str
 // for the node this player was last shown, and the NPC still within reach.
 func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.DialogChoiceRequest) {
 	at := rp.dialog
+	// A game mode's dialog (lua_dialogs.go): no NPC, no distance check.
+	if at != nil && at.name == luaDialogName {
+		s.luaDialogChoice(rp, req)
+		return
+	}
 	if at == nil || at.entityId != req.GetEntityId() || at.node != req.GetNode() {
 		return
 	}

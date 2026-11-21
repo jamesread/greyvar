@@ -117,5 +117,20 @@ JSON in `$GREYVAR_STATE_DIR/modes/<mode>.json`.
 | `greyvar.get(key)` / `greyvar.set(key, value)` | the mode's own state |
 | `p:get(key)` / `p:set(key, value)` | a player's state in this mode |
 
+### Dialogs
+
+```lua
+greyvar.dialog(player, {speaker = "Ivan", text = "Ready?", options = {
+  {label = "Yes", on_pick = function(ev) ev.player:say("Off we go") end},
+  {label = "Not yet"},
+}})
+```
+
+Shown in the normal dialog menu (keys, mouse and touch). Picking an option
+closes it and runs its `on_pick(ev)` (`ev.player`, `ev.choice`); the
+callback can open the next page with another `greyvar.dialog`. No options:
+one "OK". A `dialog_choice` event is raised as well. To give an NPC or
+object its own conversation, handle `interact` for it and return `true`.
+
 The rest of the API arrives with the game modes epic (greyvar-b2f) and is
 documented here as it lands.

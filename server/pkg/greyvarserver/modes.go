@@ -55,6 +55,8 @@ type gameMode struct {
 	timers    []*luaTimer
 	nextTimer int
 	state     *modeState
+	// nextDialog numbers Lua dialogs (lua_dialogs.go).
+	nextDialog int
 }
 
 func modesDir() string {

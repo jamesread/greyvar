@@ -71,6 +71,8 @@ type RemotePlayer struct {
 	eventWorld, eventGrid string
 	// inAreas: the mode's areas they stand in (lua_areas.go).
 	inAreas map[int]bool
+	// luaDialog: the game mode dialog they are looking at (lua_dialogs.go).
+	luaDialog *luaDialog
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64

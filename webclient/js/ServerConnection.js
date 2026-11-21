@@ -198,7 +198,7 @@ export default class ServerConnection {
   }
 
   sendDialogChoice (entityId, node, option) {
-    this.sendClientRequest({ dialogChoiceRequest: { entityId: Number(entityId), node: String(node ?? ''), option: Number(option) } })
+    this.sendClientRequest({ dialogChoiceRequest: { entityId: Number(entityId ?? 0), node: String(node ?? ''), option: Number(option) } })
   }
 
   sendCraftRequest (recipeId) {
