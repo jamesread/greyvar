@@ -1,6 +1,7 @@
 // Settings: readability, motion, sound and controls, saved on this device
 // (ui/settings.js) and applied as soon as they change.
 import { setUiSettings, uiSettings } from '../ui/settings.js'
+import { openDiagnostics } from '../diagnostics.js'
 
 const pct = (v) => `${Math.round(v * 100)}%`
 
@@ -64,6 +65,13 @@ export function settingsItems () {
       value: () => window.backgroundMusic?.volume ?? 0.35,
       format: pct,
       onChange: (v) => window.backgroundMusic?.setVolume?.(v)
+    },
+    { type: 'heading', text: 'Help' },
+    {
+      id: 'diagnostics',
+      label: 'Diagnostics',
+      chevron: true,
+      action: ({ menuSystem: ms }) => openDiagnostics(ms)
     }
   ]
 }
