@@ -157,3 +157,26 @@ func TestShortcutCartOpensItsDoor(t *testing.T) {
 		t.Fatalf("loading the shortcut cart should open its door: cart %q door %q", cart.State, door.State)
 	}
 }
+
+// Clearing a shortcut level without the cart pays a bonus; with it, not.
+func TestHardWayBonus(t *testing.T) {
+	s, ann, _ := partyServer(t)
+	inst, _ := s.enterRift(ann, RiftRequest{Level: 10, Seed: 1})
+	s.completeRift(ann)
+	if want := 3 + 10/2; ann.inventoryCount("rift_coin") != int32(want) || !strings.Contains(*ann.PendingHudMessage, "Solved the hard way") {
+		t.Fatalf("hard way bonus: coins %d msg %v", ann.inventoryCount("rift_coin"), ann.PendingHudMessage)
+	}
+	_ = inst
+
+	inst2, _ := s.enterRift(ann, RiftRequest{Level: 10, Seed: 2})
+	for _, e := range s.entityInstances {
+		if e.WorldId == inst2.id && e.Definition == "supplyCart" {
+			e.State = "loaded"
+		}
+	}
+	before := ann.inventoryCount("rift_coin")
+	s.completeRift(ann)
+	if ann.inventoryCount("rift_coin") != before || strings.Contains(*ann.PendingHudMessage, "hard way") {
+		t.Fatal("using the shortcut earns no bonus")
+	}
+}

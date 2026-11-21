@@ -73,6 +73,20 @@ type supplyLoad struct {
 	N    int
 }
 
+// hardWayBonus: coins for clearing a rift without loading its shortcut
+// cart (GDD 2.1.6: reward mastery), 0 if it had none or one was used.
+func (s *serverInterface) hardWayBonus(inst *rift) int {
+	if len(inst.spec.Shortcuts()) == 0 {
+		return 0
+	}
+	for _, e := range s.entityInstances {
+		if e.WorldId == inst.id && e.Definition == "supplyCart" && e.State == "loaded" {
+			return 0
+		}
+	}
+	return 3 + inst.spec.Level/2
+}
+
 // refundSupplies gives back what was loaded into a rift that closes
 // uncleared (GDD 2.1.3 "No forced failure"): to the player if they are
 // here, else into the default world's depot.
@@ -359,6 +373,7 @@ func (s *serverInterface) completeRift(rp *RemotePlayer) {
 	}
 	ps := s.riftState()
 	level := inst.spec.Level
+	bonus := s.hardWayBonus(inst)
 	inst.cleared = true
 	for _, p := range s.playersInWorld(inst.id) {
 		if level > ps.progress[p.Username] {
@@ -368,7 +383,13 @@ func (s *serverInterface) completeRift(rp *RemotePlayer) {
 			log.Warnf("Cannot return %s from %s: %v", p.Username, inst.id, err)
 			continue
 		}
-		msg := fmt.Sprintf("Rift level %d cleared!", level) + s.nextLevelNote(level)
+		msg := fmt.Sprintf("Rift level %d cleared!", level)
+		if bonus > 0 {
+			p.addInventoryItem("rift_coin", int32(bonus))
+			p.PendingInventoryUpdate = true
+			msg += fmt.Sprintf(" Solved the hard way: +%d rift coins.", bonus)
+		}
+		msg += s.nextLevelNote(level)
 		p.PendingHudMessage = &msg
 		p.PendingHudEntityId = 0
 	}
