@@ -1,0 +1,417 @@
+/* The Greyvar UI layer (js/ui): menus, NPC dialogs and their controls, drawn
+   as HTML over the game canvas. Colours and sizes come from tokens.js as
+   --gv-* variables; see res/UI_RULES.md. */
+
+@import '@fontsource/pixelify-sans/400.css';
+@import '@fontsource/pixelify-sans/600.css';
+
+.gv-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  font-family: var(--gv-font);
+  font-size: calc(var(--gv-size-text) * var(--gv-text-scale));
+  line-height: var(--gv-line-height);
+  color: var(--gv-text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+}
+
+.gv-ui.gv-open {
+  display: block;
+}
+
+.gv-ui *,
+.gv-ui *::before,
+.gv-ui *::after {
+  box-sizing: border-box;
+}
+
+.gv-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--gv-overlay);
+}
+
+/* The pixel frame: an outer dark line, the teal frame, an inner line. */
+.gv-frame {
+  background: var(--gv-panel);
+  border: calc(var(--gv-size-frame) * var(--gv-ui-scale)) solid var(--gv-frame);
+  box-shadow:
+    0 0 0 calc(var(--gv-size-frame) * var(--gv-ui-scale)) var(--gv-frame-outer),
+    inset 0 0 0 calc(var(--gv-size-frame) * var(--gv-ui-scale)) var(--gv-frame-inner),
+    0 6px 0 0 rgba(0, 0, 0, 0.35);
+  border-radius: 0;
+}
+
+/* Menus: a centred panel with a title, subtitle and a scrolling list. */
+.gv-menu {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100vw - 32px), calc(var(--gv-size-panel-max) * var(--gv-ui-scale) * max(1, var(--gv-text-scale) * 0.8)));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--gv-size-pad) * var(--gv-ui-scale));
+}
+
+.gv-menu-title {
+  margin: 0;
+  font-size: calc(var(--gv-size-title) * var(--gv-text-scale));
+  font-weight: 600;
+  color: var(--gv-text);
+  overflow-wrap: anywhere;
+}
+
+.gv-menu-subtitle {
+  margin: 0.15em 0 0.5em;
+  color: var(--gv-text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.gv-menu-body {
+  display: flex;
+  gap: var(--gv-size-gap);
+  min-height: 0;
+}
+
+.gv-list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gv-track) transparent;
+}
+
+.gv-aside {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Rows and buttons share one look: a row, a focus fill and a ring. */
+.gv-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: var(--gv-size-target);
+  margin: 0 0 4px;
+  padding: 0.35em 0.7em;
+  background: var(--gv-row);
+  color: var(--gv-text);
+  cursor: pointer;
+  outline: none;
+  border: var(--gv-size-focus-ring) solid transparent;
+  overflow-wrap: anywhere;
+}
+
+.gv-item .gv-chevron {
+  margin-left: auto;
+  flex: none;
+  opacity: 0;
+}
+
+.gv-item.gv-focused {
+  background: var(--gv-focus-fill);
+  border-color: var(--gv-focus-ring);
+}
+
+.gv-item.gv-focused .gv-chevron {
+  opacity: 1;
+}
+
+.gv-item[aria-disabled='true'] {
+  cursor: default;
+  color: var(--gv-text-disabled);
+  font-style: italic;
+}
+
+.gv-item[aria-disabled='true']::before {
+  content: '\2715'; /* x mark: disabled is never colour alone */
+  font-style: normal;
+  flex: none;
+}
+
+.gv-item-detail {
+  display: block;
+  color: var(--gv-text-secondary);
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+}
+
+.gv-text,
+.gv-heading {
+  margin: 0 0 6px;
+  padding: 0.2em 0.7em;
+  color: var(--gv-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.gv-text.gv-focused,
+.gv-heading.gv-focused {
+  outline: var(--gv-size-focus-ring) solid var(--gv-focus-ring);
+}
+
+.gv-heading {
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--gv-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+}
+
+/* Radio group: a label and segmented choices (yes/no and the like). */
+.gv-radio {
+  flex-wrap: wrap;
+}
+
+.gv-radio-label {
+  flex: 1 1 8em;
+}
+
+.gv-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.gv-segment {
+  min-width: var(--gv-size-target);
+  min-height: calc(var(--gv-size-target) - 10px);
+  padding: 0.1em 0.6em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--gv-track);
+  color: var(--gv-text);
+  background: transparent;
+}
+
+.gv-segment[aria-checked='true'] {
+  background: var(--gv-accent);
+  border-color: var(--gv-accent);
+  color: var(--gv-accent-text);
+  font-weight: 600;
+}
+
+.gv-segment[aria-checked='true']::before {
+  content: '\2713\00a0'; /* check mark: selected is never colour alone */
+}
+
+/* Slider: a label, a track with a thumb, and the value as text. */
+.gv-slider {
+  flex-wrap: wrap;
+}
+
+.gv-slider-label {
+  flex: 1 1 8em;
+}
+
+.gv-slider-track {
+  position: relative;
+  flex: 1 1 8em;
+  min-width: 7em;
+  height: var(--gv-size-target);
+  touch-action: none;
+}
+
+.gv-slider-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--gv-track);
+}
+
+.gv-slider-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--gv-accent);
+}
+
+.gv-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 26px;
+  margin: -13px 0 0 -9px;
+  background: var(--gv-text);
+  border: 3px solid var(--gv-frame-outer);
+}
+
+.gv-slider-value {
+  min-width: 3.5em;
+  text-align: right;
+}
+
+/* Item amounts in text: "6x" and the item's icon (richText.js). */
+.gv-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.gv-icon {
+  width: 1.4em;
+  height: 1.4em;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  /* a dark outline so light icons keep 3:1 against any panel */
+  filter: drop-shadow(1px 0 0 var(--gv-frame-outer)) drop-shadow(-1px 0 0 var(--gv-frame-outer))
+    drop-shadow(0 1px 0 var(--gv-frame-outer)) drop-shadow(0 -1px 0 var(--gv-frame-outer));
+}
+
+/* Pictures beside a menu: the join QR code, the look preview. */
+.gv-card {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.gv-card img.gv-qr {
+  width: min(60vw, 260px, 40vh);
+  height: auto;
+  image-rendering: pixelated;
+  background: #ffffff;
+  padding: 8px;
+}
+
+.gv-card-caption {
+  color: var(--gv-text-secondary);
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.gv-sprite {
+  image-rendering: pixelated;
+}
+
+/* NPC dialog: a box at the bottom (or top) with a nameplate and portrait. */
+.gv-dialog {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 24px), calc(760px * var(--gv-ui-scale) * max(1, var(--gv-text-scale) * 0.8)));
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  gap: 12px;
+  padding: calc(var(--gv-size-pad) * var(--gv-ui-scale));
+  padding-top: calc(var(--gv-size-pad) * var(--gv-ui-scale) + 0.6em);
+}
+
+.gv-dialog.gv-at-bottom {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.gv-dialog.gv-at-top {
+  top: calc(28px + env(safe-area-inset-top));
+}
+
+.gv-nameplate {
+  position: absolute;
+  top: -0.9em;
+  left: 14px;
+  padding: 0.05em 0.6em;
+  background: var(--gv-nameplate);
+  color: var(--gv-nameplate-text);
+  font-weight: 600;
+  border: 2px solid var(--gv-frame-outer);
+}
+
+.gv-portrait {
+  flex: none;
+  align-self: flex-start;
+  width: calc(96px * var(--gv-ui-scale));
+  height: calc(96px * var(--gv-ui-scale));
+  background: var(--gv-row);
+  border: 2px solid var(--gv-frame-inner);
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.gv-dialog-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gv-dialog-text {
+  margin: 0 0 0.4em;
+  min-height: 2.8em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.gv-dialog .gv-list {
+  padding: 0;
+  max-height: 45dvh;
+}
+
+.gv-continue {
+  align-self: flex-end;
+  color: var(--gv-accent);
+  animation: gv-bob 0.9s steps(2) infinite;
+}
+
+@keyframes gv-bob {
+  50% { transform: translateY(3px); }
+}
+
+/* Hidden but read by screen readers (aria-live announcements). */
+.gv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Reduced motion: from the system or the Settings menu. */
+@media (prefers-reduced-motion: reduce) {
+  .gv-ui .gv-continue { animation: none; }
+}
+
+.gv-ui[data-motion='reduced'] .gv-continue {
+  animation: none;
+}
+
+/* Hints for the last-used input: shown for keys and gamepads, not touch. */
+.gv-hints {
+  margin-top: 6px;
+  color: var(--gv-text-secondary);
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+}
+
+.gv-ui[data-input='touch'] .gv-hints {
+  display: none;
+}

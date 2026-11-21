@@ -1,3 +1,4 @@
+import './ui/ui.css'
 import './movementDebug.js'
 import GameState from './GameState.js'
 import ServerConnection from './ServerConnection.js'
