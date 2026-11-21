@@ -262,9 +262,30 @@ type RiftRequest struct {
 	Level     int    // 0: one more than the player's best
 	Seed      int64  // 0: random
 	Mechanics []puzzlegen.Mechanic
+	// Rooms, if set, uses fewer rooms than the level's (game modes).
+	Rooms int
 	// Key shares the instance: everyone entering with the same key while it
 	// runs joins it (e.g. a portal's id). "" is a private instance.
 	Key string
+}
+
+// riftSpec is the level's spec on the curve, cut to rooms rooms if set.
+func riftSpec(level int, seed int64, mechanics []puzzlegen.Mechanic, rooms int) (puzzlegen.Spec, error) {
+	spec := puzzlegen.Curve(level, seed, mechanics)
+	if rooms > 0 && rooms != spec.Rooms {
+		if rooms < 2 || rooms > spec.Rooms {
+			return spec, fmt.Errorf("level %d has 2..%d rooms, not %d", level, spec.Rooms, rooms)
+		}
+		spec.Rooms, spec.Locks = rooms, spec.Locks[:rooms-1]
+		var dark []int
+		for _, r := range spec.DarkRooms {
+			if r < rooms {
+				dark = append(dark, r)
+			}
+		}
+		spec.DarkRooms = dark
+	}
+	return spec, spec.Validate()
 }
 
 // enterRift joins the running instance for req.Key, or starts a new one,
@@ -290,8 +311,11 @@ func (s *serverInterface) enterRift(rp *RemotePlayer, req RiftRequest) (*rift, e
 		if seed == 0 {
 			seed = ps.rng.Int63n(1<<31) + 1
 		}
-		var err error
-		inst, err = s.openRift(puzzlegen.Curve(level, seed, req.Mechanics), req.Key)
+		spec, err := riftSpec(level, seed, req.Mechanics, req.Rooms)
+		if err != nil {
+			return nil, err
+		}
+		inst, err = s.openRift(spec, req.Key)
 		if err != nil {
 			return nil, err
 		}

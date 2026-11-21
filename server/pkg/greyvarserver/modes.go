@@ -57,6 +57,8 @@ type gameMode struct {
 	state     *modeState
 	// nextDialog numbers Lua dialogs (lua_dialogs.go).
 	nextDialog int
+	// nextRift numbers the mode's generated rifts (lua_generate.go).
+	nextRift int
 }
 
 func modesDir() string {

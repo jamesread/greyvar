@@ -132,5 +132,26 @@ callback can open the next page with another `greyvar.dialog`. No options:
 one "OK". A `dialog_choice` event is raised as well. To give an NPC or
 object its own conversation, handle `interact` for it and return `true`.
 
+### The world generator
+
+```lua
+local r = greyvar.generate{level = 4, seed = 7, mechanics = {"lever"}, rooms = 2}
+r:enter(player)   -- true, or false and a reason
+```
+
+Opens a generated rift (the same generator and machinery as the portal:
+teleporters, saving, `rift_entered` / `rift_cleared` / `rift_left`).
+
+- `level` is 1..20 (the difficulty curve) and is required.
+- `seed` defaults to a random one; the same seed gives the same rift.
+- `mechanics` limits the lock types: `lever`, `keyChest`, `pushBlock`,
+  `timedSwitch`, `supply`.
+- `rooms` uses fewer rooms than the level has (2 at least).
+
+Bad parameters are a script error. Everyone sent through the same `r` shares
+it; if it has closed, `r:enter` generates it again from the same seed. The
+table also has `world`, `level`, `seed`, `rooms`, `mechanics` and `steps`
+(the length of the solution).
+
 The rest of the API arrives with the game modes epic (greyvar-b2f) and is
 documented here as it lands.
