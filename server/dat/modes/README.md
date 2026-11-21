@@ -52,5 +52,24 @@ with `name` and whichever of these the event has: `player` and `entity`
 Events a script causes (giving an item raises `item_gained`) are raised
 too; nesting stops at 8 levels. Go code can listen as well (`s.on`).
 
+## API
+
+### Players
+
+| Call | Does |
+|---|---|
+| `greyvar.players()` | every connected player (a list of player tables) |
+| `greyvar.player(id)` | one player, or `nil` |
+| `greyvar.broadcast(text)` | a message for everyone |
+| `p:count(item)` | how many of `item` they carry |
+| `p:inventory()` | `{item = count, ...}` |
+| `p:give(item, n)` | add to their inventory (raises `item_gained`) |
+| `p:take(item, n)` | remove if they have them; `true` if so (raises `item_lost`) |
+| `p:say(text)` | a message on their screen |
+| `p:teleport(world, grid, x, y)` | move them to a cell on any map; `false` if unknown or blocked |
+
+Items are item ids from `server/dat/itemdefs`; an unknown one is a script
+error. A player who has left returns `nil`, `0` or `false` from methods.
+
 The rest of the API arrives with the game modes epic (greyvar-b2f) and is
 documented here as it lands.
