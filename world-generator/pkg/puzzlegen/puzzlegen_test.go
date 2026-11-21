@@ -452,3 +452,20 @@ func TestFourRoomRiftsLoop(t *testing.T) {
 		}
 	}
 }
+
+// A sign by the entry shows the goal: where the exit is, how many doors.
+func TestEntrySignShowsTheGoal(t *testing.T) {
+	res, err := Build(Curve(6, 1, nil), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, e := range res.Puzzle.Ents {
+		if e.Kind == KSign && e.Room == 0 && strings.Contains(e.Msg, "The exit teleporter lies") && strings.Contains(e.Msg, "3 locked doors") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("no entry sign showing the goal")
+	}
+}

@@ -214,6 +214,12 @@ func layout(spec Spec, rng *rand.Rand) (*Puzzle, error) {
 	b.place(&Ent{ID: "exit", Kind: KExit, Cell: exit, Room: last})
 	b.reserved[exit] = true
 
+	// Always show the goal (GDD 2.1.1): a sign by the entry says where the
+	// exit is and what stands in the way.
+	if c, ok := b.free(0, b.nearest(0, spawn)); ok {
+		b.place(&Ent{ID: b.id("sign"), Kind: KSign, Cell: c, Room: 0, Msg: entrySign(spec, spawn, exit)})
+	}
+
 	for i, lock := range spec.Locks {
 		if err := b.lock(i, lock); err != nil {
 			return nil, err
@@ -501,6 +507,33 @@ func (b *builder) lock(i int, lock Lock) error {
 		}
 	}
 	return nil
+}
+
+// entrySign: where the exit lies from the entry, and how many doors.
+func entrySign(spec Spec, from, to Cell) string {
+	var dir []string
+	switch {
+	case to.R > from.R+2:
+		dir = append(dir, "south")
+	case to.R < from.R-2:
+		dir = append(dir, "north")
+	}
+	switch {
+	case to.C > from.C+2:
+		dir = append(dir, "east")
+	case to.C < from.C-2:
+		dir = append(dir, "west")
+	}
+	where := "nearby"
+	if len(dir) > 0 {
+		where = "to the " + strings.Join(dir, "-")
+	}
+	doors := len(spec.Locks)
+	plural := "s"
+	if doors == 1 {
+		plural = ""
+	}
+	return fmt.Sprintf("Rift level %d. The exit teleporter lies %s, behind %d locked door%s. Step back on this teleporter to leave.", spec.Level, where, doors, plural)
 }
 
 // nearest is a room's inner cells by distance from c (closest first).
