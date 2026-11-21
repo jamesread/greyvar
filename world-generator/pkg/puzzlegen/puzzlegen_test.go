@@ -469,3 +469,18 @@ func TestEntrySignShowsTheGoal(t *testing.T) {
 		t.Fatal("no entry sign showing the goal")
 	}
 }
+
+// Dark rooms: from level 7 (not 8), never the entry room.
+func TestDarkRooms(t *testing.T) {
+	for lvl := 1; lvl <= 20; lvl++ {
+		s := Curve(lvl, 1, nil)
+		if (lvl < 7 || lvl == 8) != (len(s.DarkRooms) == 0) {
+			t.Fatalf("level %d dark rooms %v", lvl, s.DarkRooms)
+		}
+		for _, r := range s.DarkRooms {
+			if r <= 0 || r >= s.Rooms {
+				t.Fatalf("level %d: dark room %d of %d", lvl, r, s.Rooms)
+			}
+		}
+	}
+}

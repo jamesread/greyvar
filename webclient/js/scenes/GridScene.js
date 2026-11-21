@@ -14,6 +14,7 @@ import { loadZoom, saveZoom, clampZoom } from '../camera/zoom.js'
 import { spriteBounds } from '../sprites/spriteBounds.js'
 import { propSortY, depthKey, propCovers } from '../props.js'
 import { initClickToWalk } from '../ClickToWalk.js'
+import { darknessCells, lightRadius, DARK_CELL } from '../darkness.js'
 import { TILE_SIZE, ENTITY_SIZE, isCollisionDebugEnabled, refreshCollisionDebugOverlay, tileCollisionRectsWorld, entityCollisionRectsWorld, isLegacyTileBlocked } from '../collisionDebug.js'
 
 const MOVE_DURATION_MS = 67
@@ -327,6 +328,7 @@ export default class GridScene extends Phaser.Scene {
       if (img.depth !== key) img.setDepth(key)
     }
 
+    this.updateDarkness()
     pollMovementInput()
     pollInteractInput()
     this.updateLocalPlayerIdleAnimation()
@@ -570,6 +572,40 @@ export default class GridScene extends Phaser.Scene {
       const layer = prop.kind === 'stand' ? this.layerEntities : (this.layerFloorEntities ?? this.layerEntities)
       layer.add(img)
       this.propImages.push(img)
+    }
+  }
+
+  /**
+   * Dark rooms (darkness.js): redrawn when the player moves or their light
+   * changes (a lantern picked up or used).
+   */
+  updateDarkness () {
+    const areas = this.grid?.darkAreas
+    if (areas == null || areas.length === 0) {
+      if (this.darkGfx != null) {
+        this.darkGfx.destroy()
+        this.darkGfx = null
+      }
+      return
+    }
+    if (this.darkGfx == null || !this.darkGfx.active) {
+      this.darkGfx = this.add.graphics().setDepth(35)
+      this.darkKey = null
+    }
+    const local = this.entities?.[window.gameState?.localPlayerEntityId]?.img
+    const lx = Math.round((local?.x ?? -999) + 8)
+    const ly = Math.round((local?.y ?? -999) + 6)
+    const radius = lightRadius(window.gameState?.inventory)
+    const key = `${lx},${ly},${radius},${areas.length}`
+    if (key === this.darkKey) {
+      return
+    }
+    this.darkKey = key
+    const g = this.darkGfx
+    g.clear()
+    for (const c of darknessCells(areas, lx, ly, radius)) {
+      g.fillStyle(0x05040a, c.a)
+      g.fillRect(c.x, c.y, DARK_CELL, DARK_CELL)
     }
   }
 

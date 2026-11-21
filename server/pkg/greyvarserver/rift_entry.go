@@ -77,7 +77,7 @@ func (s *serverInterface) useRiftPortal(rp *RemotePlayer, ent *Entity, vis tiled
 	// A new rift that needs supplies: say what to bring before going in.
 	ps := s.riftState()
 	needs, shortcuts := s.portalSupplies(rp, req)
-	if ps.instances[ps.byKey[req.Key]] == nil && len(needs)+len(shortcuts) > 0 {
+	if ps.instances[ps.byKey[req.Key]] == nil && (len(needs)+len(shortcuts) > 0 || s.portalDark(rp, req)) {
 		s.startDialog(rp, ent, riftPortalDialog+req.Key)
 		return
 	}
@@ -93,6 +93,15 @@ func (s *serverInterface) portalSupplies(rp *RemotePlayer, req RiftRequest) (nee
 	}
 	spec := puzzlegen.Curve(level, 1, req.Mechanics)
 	return spec.Needs(), spec.Shortcuts()
+}
+
+// portalDark: whether the rift rp would open has a dark room.
+func (s *serverInterface) portalDark(rp *RemotePlayer, req RiftRequest) bool {
+	level := req.Level
+	if level <= 0 {
+		level = s.riftLevelCleared(rp.Username) + 1
+	}
+	return len(puzzlegen.Curve(level, 1, req.Mechanics).DarkRooms) > 0
 }
 
 // portalRequest is the rift a portal opens (its key, level, mechanics).
@@ -176,7 +185,15 @@ func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialog
 				text = "The next rift has a supply cart: loading it opens a door without solving that room. Optional:\n" + list(shortcuts) +
 					"\nSolving it the hard way pays more."
 			}
-			if len(needs)+len(shortcuts) > 0 {
+			if s.portalDark(rp, req) {
+				dark := "One of its rooms is dark: carry a lantern to see further (forge on 1.2)."
+				if len(needs)+len(shortcuts) == 0 {
+					text = dark
+				} else {
+					text += "\n" + dark
+				}
+			}
+			if len(needs)+len(shortcuts) > 0 || s.portalDark(rp, req) {
 				options = []dialogs.Option{{Label: "Enter the rift", Action: "rift:enter"}, {Label: "Not now"}}
 			}
 		}

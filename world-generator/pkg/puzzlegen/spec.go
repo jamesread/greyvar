@@ -56,6 +56,10 @@ type Spec struct {
 	// TimerSlack scales the timed-switch window over the shortest run
 	// (1.6 is relaxed, 1.2 is tight).
 	TimerSlack float64
+	// DarkRooms are rooms drawn dark: you see only a little way around you,
+	// much further carrying a lantern. Purely visual, so a lantern helps
+	// but is never required (GDD 2.2.3).
+	DarkRooms []int
 }
 
 // Validate checks the spec is something the generator can lay out.
@@ -175,6 +179,7 @@ func Curve(level int, seed int64, allowed []Mechanic) Spec {
 		s = endless(level, seed)
 	}
 	addSupplies(&s)
+	addDarkness(&s)
 	if allowed != nil {
 		for i := range s.Locks {
 			s.Locks[i].Mechanics = restrict(s.Locks[i].Mechanics, allowed)
@@ -246,6 +251,19 @@ func supplyFor(level int) (lock int, items string) {
 		return level % 3, cycle[(level-9)%len(cycle)]
 	}
 	return -1, ""
+}
+
+// addDarkness darkens one room (never the entry room) from level 7: level
+// 7's third room, then one chosen by level, so it is known before entry.
+func addDarkness(s *Spec) {
+	switch {
+	case s.Rooms < 2 || s.Level < 7 || s.Level == 8:
+		return
+	case s.Level == 7:
+		s.DarkRooms = []int{min(2, s.Rooms-1)}
+	default:
+		s.DarkRooms = []int{1 + s.Level%(s.Rooms-1)}
+	}
 }
 
 // addSupplies adds the level's supply cart (if any) to one of its locks.

@@ -85,6 +85,20 @@ func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
 		})
 	}
 
+	// A rift's dark rooms (puzzlegen Spec.DarkRooms), in map pixels.
+	if inst := s.riftFor(p.CurrentWorldId); inst != nil && inst.result != nil && inst.result.Puzzle != nil {
+		rooms := inst.result.Puzzle.Rooms
+		for _, ri := range inst.spec.DarkRooms {
+			if ri < 0 || ri >= len(rooms) {
+				continue
+			}
+			r := rooms[ri]
+			gridToSend.DarkAreas = append(gridToSend.DarkAreas, &pb.DarkArea{
+				X: int32(r.C0 * 16), Y: int32(r.R0 * 16), W: int32((r.C1 - r.C0) * 16), H: int32((r.R1 - r.R0) * 16),
+			})
+		}
+	}
+
 	for _, pos := range memGrid.CellIterator() {
 		memTile := memGrid.TopTileAt(pos.Row, pos.Col)
 		if memTile == nil || !tileVisibleToClient(memTile) {

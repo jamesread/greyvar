@@ -228,6 +228,17 @@ message Grid {
 	repeated GridLayer layers = 9;
 	// Furniture and decor placed on the 8 px grid (res/ART_RULES.md "Props").
 	repeated Prop props = 10;
+	// Dark areas (rift rooms; puzzlegen Spec.DarkRooms): drawn dark but for
+	// a light around the player, wider when they carry a lantern.
+	repeated DarkArea darkAreas = 11;
+}
+
+// A dark area in map pixels.
+message DarkArea {
+	int32 x = 1;
+	int32 y = 2;
+	int32 w = 3;
+	int32 h = 4;
 }
 
 // A prop: one image from an atlas tileset at a pixel position. kind: stand

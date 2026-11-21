@@ -903,6 +903,14 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
    * @generated from field: repeated greyvarproto.Prop props = 10;
    */
   props: Prop[];
+
+  /**
+   * Dark areas (rift rooms; puzzlegen Spec.DarkRooms): drawn dark but for
+   * a light around the player, wider when they carry a lantern.
+   *
+   * @generated from field: repeated greyvarproto.DarkArea darkAreas = 11;
+   */
+  darkAreas: DarkArea[];
 };
 
 /**
@@ -910,6 +918,39 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
  * Use `create(GridSchema)` to create a new message.
  */
 export declare const GridSchema: GenMessage<Grid>;
+
+/**
+ * A dark area in map pixels.
+ *
+ * @generated from message greyvarproto.DarkArea
+ */
+export declare type DarkArea = Message<"greyvarproto.DarkArea"> & {
+  /**
+   * @generated from field: int32 x = 1;
+   */
+  x: number;
+
+  /**
+   * @generated from field: int32 y = 2;
+   */
+  y: number;
+
+  /**
+   * @generated from field: int32 w = 3;
+   */
+  w: number;
+
+  /**
+   * @generated from field: int32 h = 4;
+   */
+  h: number;
+};
+
+/**
+ * Describes the message greyvarproto.DarkArea.
+ * Use `create(DarkAreaSchema)` to create a new message.
+ */
+export declare const DarkAreaSchema: GenMessage<DarkArea>;
 
 /**
  * A prop: one image from an atlas tileset at a pixel position. kind: stand

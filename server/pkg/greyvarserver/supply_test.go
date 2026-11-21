@@ -180,3 +180,20 @@ func TestHardWayBonus(t *testing.T) {
 		t.Fatal("using the shortcut earns no bonus")
 	}
 }
+
+// A rift with a dark room sends it to the client with the grid.
+func TestDarkRoomSentWithTheGrid(t *testing.T) {
+	s, ann, _ := partyServer(t)
+	inst, err := s.enterRift(ann, RiftRequest{Level: 7, Seed: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := generateGridUpdate(s, ann)
+	if len(g.DarkAreas) != 1 {
+		t.Fatalf("level 7 has one dark room, got %v", g.DarkAreas)
+	}
+	r := inst.result.Puzzle.Rooms[inst.spec.DarkRooms[0]]
+	if d := g.DarkAreas[0]; d.X != int32(r.C0*16) || d.Y != int32(r.R0*16) || d.W <= 0 || d.H <= 0 {
+		t.Fatalf("dark area %+v for room %+v", d, r)
+	}
+}

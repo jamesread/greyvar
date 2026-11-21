@@ -80,6 +80,8 @@ export function buildGridFromMessage (netGrid) {
   newGrid.transition = netGrid.transition ?? null
   newGrid.layers = buildLayersFromMessage(netGrid, rowCount, colCount)
   newGrid.props = propsFromMessage(netGrid)
+  // Dark rooms in rifts (darkness.js); JSON omits zeros.
+  newGrid.darkAreas = (netGrid.darkAreas ?? []).map((d) => ({ x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? 0, h: d.h ?? 0 }))
   newGrid.rebuildTopTileMap()
 
   return newGrid

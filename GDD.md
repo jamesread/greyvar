@@ -312,6 +312,11 @@ request); one recipe exists, two crystal shards into a gem.
   room's puzzle. The generator's solver proves every level without carts,
   so supplies are never the only answer (2.2.1); the portal calls them
   optional.
+- **Built: dark rooms.** From level 7 (not 8) one room of a rift is dark:
+  you see a small circle around you, a wide one carrying a lantern. A
+  lantern helps but is never needed, and the portal warns of the dark
+  (2.2.3, 2.1.1). Ladders are among the shortcut carts' items; water
+  dousing a fire is still to do.
 - **Built: loops.** Four-room rifts are a ring: a gate from the last room
   back to the first opens from the far side (a lever beside it), so the way
   back to the entry, to fetch supplies or to leave, is short (2.1.9).
