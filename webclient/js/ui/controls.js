@@ -328,6 +328,7 @@ export function fillList (doc, list, specs, layout = null) {
         wrap.appendChild(grid)
         list.appendChild(wrap)
         detail = el(doc, 'li', 'gv-grid-detail', { role: 'none' })
+        showCellDetail(doc, detail, null)
         list.appendChild(detail)
       }
       grid.appendChild(c)
@@ -344,7 +345,10 @@ export function showCellDetail (doc, detail, control) {
     return
   }
   if (!control?.gv?.cell) {
-    detail.replaceChildren()
+    // Keep the line (and the menu's size): say what it is for.
+    const hint = el(doc, 'span', 'gv-detail-line gv-detail-status')
+    hint.textContent = 'Select something to see what it needs.'
+    detail.replaceChildren(hint)
     return
   }
   const what = el(doc, 'span', 'gv-detail-line')

@@ -89,6 +89,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  /* Keep the scrollbar's space: a scrollbar that comes and goes changes the
+     width, which (square grid cells) changes the height: menus pulsed. */
+  scrollbar-gutter: stable;
   margin: 0;
   padding: 4px;
   list-style: none;
@@ -425,6 +428,10 @@
 
 /* Hints for the last-used input: shown for keys and gamepads, not touch. */
 .gv-hints {
+  /* One line, so switching between mouse and keys doesn't resize the menu. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 6px;
   color: var(--gv-text-secondary);
   font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
@@ -530,14 +537,14 @@
 
 .gv-grid-detail {
   list-style: none;
-  min-height: 3.2em;
+  /* A fixed height (two lines of needs and the status line), whatever is
+     focused: a detail line that grew and shrank resized the menu. */
+  box-sizing: border-box;
+  height: calc(var(--gv-line-height) * 2em + var(--gv-line-height) * var(--gv-size-small) * var(--gv-text-scale) + 0.6em);
+  overflow: hidden;
   margin: 4px 0 6px;
   padding: 0.3em 0.6em;
   background: var(--gv-row);
-}
-
-.gv-grid-detail:empty {
-  display: none;
 }
 
 .gv-detail-line {

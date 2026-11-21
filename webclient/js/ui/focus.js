@@ -18,7 +18,7 @@ export class FocusList {
   }
 
   /** Focus the i-th control; domFocus moves the browser's focus too. */
-  focus (i, { domFocus = true } = {}) {
+  focus (i, { domFocus = true, scroll = true } = {}) {
     const list = this.controls()
     if (list.length === 0) {
       this.index = -1
@@ -30,7 +30,9 @@ export class FocusList {
       c.setAttribute('tabindex', j === this.index ? '0' : '-1')
     })
     const c = list[this.index]
-    c.scrollIntoView?.({ block: 'nearest' })
+    if (scroll) {
+      c.scrollIntoView?.({ block: 'nearest' })
+    }
     if (domFocus) {
       c.focus?.({ preventScroll: true })
     }
@@ -92,8 +94,10 @@ export class FocusList {
         return
       }
       const c = ev.target.closest?.('[tabindex]')
+      // Hover never scrolls: a scroll moves the list under a still mouse,
+      // which hovers something else, which would scroll again.
       if (c?.gv?.focusable) {
-        this.focusControl(c, { domFocus: false })
+        this.focusControl(c, { domFocus: false, scroll: false })
       }
     })
     this.container.addEventListener('click', (ev) => {
