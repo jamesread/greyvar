@@ -153,5 +153,47 @@ it; if it has closed, `r:enter` generates it again from the same seed. The
 table also has `world`, `level`, `seed`, `rooms`, `mechanics` and `steps`
 (the length of the solution).
 
+### Quests
+
+`require("quests")` loads the quest library that ships with the server
+(`server/pkg/greyvarserver/lualib/quests.lua`; a `quests.lua` in your mode
+directory would take its place). It follows the events, saves progress per
+player and keeps each player's **Quests** menu (pause menu) up to date.
+
+```lua
+local quests = require("quests")
+quests.define{
+  id = "lost_letter", title = "The lost letter",
+  text = "Herman dropped a letter somewhere on the beach.",
+  auto = true,                              -- start for everyone who joins
+  steps = {
+    {text = "Search the beach", area = "beach"},
+    {text = "Gather wood", collect = {item = "wood", count = 2}},
+    {text = "Visit the forge", grid = "1.2.tmj"},
+    {text = "Bring Herman a plank", talk = "herman", take = {item = "wood", count = 1}},
+  },
+  reward = function(p) p:give("rift_coin", 3) end,
+}
+```
+
+| Step | Met when |
+|---|---|
+| `have = {item=, count=}` | they carry that many (checked straight away) |
+| `collect = {item=, count=}` | they gain that many more from now on (shown as 1/2) |
+| `area = "name"` | they stand in that `greyvar.area` |
+| `grid = "1.2.tmj"` (`world =` optional) | they arrive on that map |
+| `talk = "herman"` | they use an entity of that type or map id |
+| `rift = {level = n}` | they clear a rift of level `n` or higher |
+| `on = "event", test = fn` | that event happens and `test(ev, p)` returns true |
+
+A step's `take = {item=, count=}` takes the items when it is met (it isn't
+met without them). `after = "id"` starts a quest when another one finishes.
+Steps can be on any map or world. Also: `quests.start(p, id)`,
+`quests.status(p, id)` (`"none"`, `"active"`, `"done"`), `quests.step(p, id)`,
+`quests.reset(p, id)`.
+
+`greyvar.quest_log(p, list)` sets the Quests menu directly, for modes that
+track their own goals.
+
 The rest of the API arrives with the game modes epic (greyvar-b2f) and is
 documented here as it lands.

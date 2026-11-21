@@ -6,6 +6,7 @@ import { logGreyvar } from './sceneDebug.js'
 import { reconnectDelayMs, setDisconnectedBanner } from './reconnect.js'
 import { playerId } from './playerId.js'
 import { setUseHint } from './HudShortcutButtons.js'
+import { onQuestLog } from './menu/questsMenu.js'
 
 export default class ServerConnection {
   isOk = false
@@ -140,6 +141,11 @@ export default class ServerConnection {
       const hint = { label: receivedMessage.useHint.label ?? '', entityId: Number(receivedMessage.useHint.entityId ?? 0) }
       window.gameState.useHint = hint
       setUseHint(hint)
+    }
+
+    // The game mode's quest log (server lua_quests.go): the Quests menu.
+    if (receivedMessage.questLog != null) {
+      onQuestLog(receivedMessage.questLog)
     }
 
     if (receivedMessage.inventoryUpdate?.items != null) {

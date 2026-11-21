@@ -8,6 +8,7 @@ import {
 } from './menuBorder.js'
 import { openCraftingMenu, openInventoryMenu, registerInventoryMenus } from './inventoryMenus.js'
 import { registerJoinMenu } from './joinMenu.js'
+import { registerQuestsMenu } from './questsMenu.js'
 import { setHudShown } from './hudVisibility.js'
 import { MENU_PAD, layoutMenu, menuPanelWidth, menuRowHeight, scrollToShow } from './menuLayout.js'
 
@@ -608,6 +609,7 @@ export default class MenuSystem {
 export function registerDefaultMenus (menuSystem) {
   registerInventoryMenus(menuSystem)
   registerJoinMenu(menuSystem)
+  registerQuestsMenu(menuSystem)
 
   menuSystem.registerMenu({
     id: 'main',
@@ -628,6 +630,14 @@ export function registerDefaultMenus (menuSystem) {
         id: 'crafting',
         label: 'Crafting',
         action: () => openCraftingMenu()
+      },
+      {
+        id: 'quests',
+        label: 'Quests',
+        action: ({ menuSystem: ms }) => {
+          registerQuestsMenu(ms)
+          ms.navigateTo('quests')
+        }
       },
       {
         id: 'join',

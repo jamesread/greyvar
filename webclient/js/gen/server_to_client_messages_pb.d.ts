@@ -108,6 +108,11 @@ export declare type ServerUpdate = Message<"greyvarproto.ServerUpdate"> & {
    * @generated from field: greyvarproto.UseHint useHint = 20;
    */
   useHint?: UseHint | undefined;
+
+  /**
+   * @generated from field: greyvarproto.QuestLog questLog = 21;
+   */
+  questLog?: QuestLog | undefined;
 };
 
 /**
@@ -115,6 +120,83 @@ export declare type ServerUpdate = Message<"greyvarproto.ServerUpdate"> & {
  * Use `create(ServerUpdateSchema)` to create a new message.
  */
 export declare const ServerUpdateSchema: GenMessage<ServerUpdate>;
+
+/**
+ * A player's quests, set by the game mode (server lua_quests.go, the
+ * quests Lua library), sent whole when it changes. The client's Quests menu
+ * lists them.
+ *
+ * @generated from message greyvarproto.QuestLog
+ */
+export declare type QuestLog = Message<"greyvarproto.QuestLog"> & {
+  /**
+   * @generated from field: repeated greyvarproto.Quest quests = 1;
+   */
+  quests: Quest[];
+};
+
+/**
+ * Describes the message greyvarproto.QuestLog.
+ * Use `create(QuestLogSchema)` to create a new message.
+ */
+export declare const QuestLogSchema: GenMessage<QuestLog>;
+
+/**
+ * @generated from message greyvarproto.Quest
+ */
+export declare type Quest = Message<"greyvarproto.Quest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string text = 3;
+   */
+  text: string;
+
+  /**
+   * @generated from field: repeated greyvarproto.QuestStep steps = 4;
+   */
+  steps: QuestStep[];
+
+  /**
+   * @generated from field: bool done = 5;
+   */
+  done: boolean;
+};
+
+/**
+ * Describes the message greyvarproto.Quest.
+ * Use `create(QuestSchema)` to create a new message.
+ */
+export declare const QuestSchema: GenMessage<Quest>;
+
+/**
+ * @generated from message greyvarproto.QuestStep
+ */
+export declare type QuestStep = Message<"greyvarproto.QuestStep"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: bool done = 2;
+   */
+  done: boolean;
+};
+
+/**
+ * Describes the message greyvarproto.QuestStep.
+ * Use `create(QuestStepSchema)` to create a new message.
+ */
+export declare const QuestStepSchema: GenMessage<QuestStep>;
 
 /**
  * What the use key would do right now (server use_hint.go), sent when it

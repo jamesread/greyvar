@@ -73,6 +73,8 @@ type RemotePlayer struct {
 	inAreas map[int]bool
 	// luaDialog: the game mode dialog they are looking at (lua_dialogs.go).
 	luaDialog *luaDialog
+	// pendingQuestLog: their quest log, to send next frame (lua_quests.go).
+	pendingQuestLog *pb.QuestLog
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64

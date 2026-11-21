@@ -59,6 +59,8 @@ type gameMode struct {
 	nextDialog int
 	// nextRift numbers the mode's generated rifts (lua_generate.go).
 	nextRift int
+	// callDepth: script calls in progress (nested through events).
+	callDepth int
 }
 
 func modesDir() string {
@@ -144,7 +146,15 @@ func (s *serverInterface) newLuaState(m *gameMode) *lua.LState {
 			L.Push(v)
 			return 1
 		}
-		fn, err := L.LoadFile(filepath.Join(m.dir, name+".lua"))
+		path := filepath.Join(m.dir, name+".lua")
+		var fn *lua.LFunction
+		var err error
+		if _, statErr := os.Stat(path); statErr != nil && builtinLuaLib(name) != "" {
+			// A library that ships with the server (lualib/), e.g. quests.
+			fn, err = L.LoadString(builtinLuaLib(name))
+		} else {
+			fn, err = L.LoadFile(path)
+		}
 		if err != nil {
 			L.RaiseError("require %s: %v", name, err)
 		}
@@ -186,10 +196,16 @@ func (s *serverInterface) callLua(where string, fn *lua.LFunction, args ...lua.L
 	if m == nil || fn == nil {
 		return lua.LNil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), luaCallBudget)
-	defer cancel()
-	m.L.SetContext(ctx)
-	defer m.L.RemoveContext()
+	// A script's action can raise an event whose handlers run inside this
+	// call (nested): the outermost call's budget covers them all.
+	if m.callDepth == 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), luaCallBudget)
+		defer cancel()
+		m.L.SetContext(ctx)
+		defer m.L.RemoveContext()
+	}
+	m.callDepth++
+	defer func() { m.callDepth-- }()
 	if err := m.L.CallByParam(lua.P{Fn: fn, NRet: 1, Protect: true}, args...); err != nil {
 		s.scriptError(where, err)
 		return lua.LNil

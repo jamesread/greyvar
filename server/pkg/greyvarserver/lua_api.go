@@ -17,6 +17,7 @@ func (s *serverInterface) installLuaAPI(L *lua.LState, api *lua.LTable) {
 	s.installWorldAPI(L, api)
 	s.installDialogAPI(L, api)
 	s.installGenerateAPI(L, api)
+	s.installQuestAPI(L, api)
 }
 
 // playerByID finds a connected player by id (username).

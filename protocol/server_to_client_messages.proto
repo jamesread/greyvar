@@ -24,6 +24,27 @@ message ServerUpdate {
 	repeated TileChange tileChanges = 18;
 	Dialog dialog = 19;
 	UseHint useHint = 20;
+	QuestLog questLog = 21;
+}
+
+// A player's quests, set by the game mode (server lua_quests.go, the
+// quests Lua library), sent whole when it changes. The client's Quests menu
+// lists them.
+message QuestLog {
+	repeated Quest quests = 1;
+}
+
+message Quest {
+	string id = 1;
+	string title = 2;
+	string text = 3;
+	repeated QuestStep steps = 4;
+	bool done = 5;
+}
+
+message QuestStep {
+	string text = 1;
+	bool done = 2;
 }
 
 // What the use key would do right now (server use_hint.go), sent when it
