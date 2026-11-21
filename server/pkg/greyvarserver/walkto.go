@@ -84,8 +84,27 @@ func (s *serverInterface) startWalk(rp *RemotePlayer, tx, ty int32) bool {
 		}
 	}
 	goal := walkPoint{clamp32(tx-feetOffsetX, 0, maxX), clamp32(ty-feetOffsetY, 0, maxY)}
-	path := s.findWalkPath(rp, goal, maxX, maxY)
+	// Leaving: aim for the reachable spot on that edge nearest the tap.
+	var onEdge func(walkPoint) bool
+	switch {
+	case w.exitDY < 0:
+		onEdge = func(p walkPoint) bool { return p.y <= 0 }
+	case w.exitDY > 0:
+		onEdge = func(p walkPoint) bool { return p.y >= maxY }
+	case w.exitDX < 0:
+		onEdge = func(p walkPoint) bool { return p.x <= 0 }
+	case w.exitDX > 0:
+		onEdge = func(p walkPoint) bool { return p.x >= maxX }
+	}
+	path, reachedEdge := s.findWalkPath(rp, goal, maxX, maxY, onEdge)
+	if onEdge != nil && !reachedEdge {
+		w.exitDX, w.exitDY = 0, 0 // no way off that edge from here
+	}
 	if path == nil {
+		if onEdge != nil && reachedEdge {
+			rp.walk = w // already on the edge: just step off
+			return true
+		}
 		return false
 	}
 	w.path = path
@@ -123,7 +142,9 @@ func (s *serverInterface) exitEdge(rp *RemotePlayer, tx, ty, widthPx, heightPx i
 
 // findWalkPath searches from the player to goal (or, if it can't be
 // reached, the reachable spot nearest it). nil when there's nowhere to go.
-func (s *serverInterface) findWalkPath(rp *RemotePlayer, goal walkPoint, maxX, maxY int32) []walkPoint {
+// With onEdge, a reachable position on that edge (nearest the goal) wins;
+// the bool says whether the path ends on it.
+func (s *serverInterface) findWalkPath(rp *RemotePlayer, goal walkPoint, maxX, maxY int32, onEdge func(walkPoint) bool) ([]walkPoint, bool) {
 	start := walkPoint{rp.Entity.X, rp.Entity.Y}
 	// The lattice is anchored on the player, so the goal snaps onto it.
 	snap := func(v, from int32) int32 { return from + (v-from)/walkLatticePx*walkLatticePx }
@@ -136,7 +157,9 @@ func (s *serverInterface) findWalkPath(rp *RemotePlayer, goal walkPoint, maxX, m
 		}
 		v, seen := free[p]
 		if !seen {
-			v = s.isTraversableAt(rp, p.x, p.y)
+			// As real moves see it: tiles, solid entities (NPCs, deposits,
+			// machines) and other players.
+			v = s.canMoveTo(rp, rp.Entity, p.x, p.y)
 			free[p] = v
 		}
 		return v
@@ -144,14 +167,22 @@ func (s *serverInterface) findWalkPath(rp *RemotePlayer, goal walkPoint, maxX, m
 	prev := map[walkPoint]walkPoint{start: start}
 	queue := []walkPoint{start}
 	best, bestD := start, dist2(start, target)
+	edgeBest, edgeD, edgeFound := start, int64(0), false
+	if onEdge != nil && onEdge(start) {
+		edgeD, edgeFound = dist2(start, target), true
+	}
 	l := int32(walkLatticePx)
 	dirs := []walkPoint{{l, 0}, {-l, 0}, {0, l}, {0, -l}, {l, l}, {l, -l}, {-l, l}, {-l, -l}}
 	for len(queue) > 0 && len(prev) < walkMaxNodes {
 		cur := queue[0]
 		queue = queue[1:]
-		if d := dist2(cur, target); d < bestD {
+		d := dist2(cur, target)
+		if onEdge != nil && onEdge(cur) && (!edgeFound || d < edgeD) {
+			edgeBest, edgeD, edgeFound = cur, d, true
+		}
+		if d < bestD {
 			best, bestD = cur, d
-			if d == 0 {
+			if d == 0 && onEdge == nil {
 				break
 			}
 		}
@@ -168,8 +199,11 @@ func (s *serverInterface) findWalkPath(rp *RemotePlayer, goal walkPoint, maxX, m
 			queue = append(queue, n)
 		}
 	}
+	if edgeFound {
+		best = edgeBest
+	}
 	if best == start {
-		return nil
+		return nil, edgeFound
 	}
 	var rev []walkPoint
 	for p := best; p != start; p = prev[p] {
@@ -179,7 +213,7 @@ func (s *serverInterface) findWalkPath(rp *RemotePlayer, goal walkPoint, maxX, m
 	for i := len(rev) - 1; i >= 0; i-- {
 		path = append(path, rev[i])
 	}
-	return s.smoothWalkPath(start, path, ok)
+	return s.smoothWalkPath(start, path, ok), edgeFound
 }
 
 // smoothWalkPath keeps only the waypoints needed: from each one, jump to the

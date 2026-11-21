@@ -1,0 +1,6 @@
+id: water
+title: Water
+# A raw resource (GDD section 4). Drawn from springs and the shore (pump).
+stackMax: 999
+category: material
+icon: img/textures/items/icons/water.png

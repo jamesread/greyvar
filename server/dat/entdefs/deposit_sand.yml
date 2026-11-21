@@ -1,0 +1,11 @@
+# A sand mound: sand. A resource deposit (server deposits.go, GDD section 4): use it to
+# gather one by hand every few seconds, or build a machine on it. Art:
+# res/sprites/workshop (entdefs/workshop.tsx).
+title: deposit_sand
+solid: true
+initialState: idle
+states:
+  idle: {}
+deposit:
+  item: sand
+  tier: 1

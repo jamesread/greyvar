@@ -30,6 +30,10 @@ type EntityDefinition struct {
 	Appearance *Look `json:"appearance,omitempty" yaml:"appearance,omitempty"`
 	// Wander makes it stroll side to side around where the map placed it.
 	Wander *Wander `json:"wander,omitempty" yaml:"wander,omitempty"`
+	// Deposit makes it a resource deposit (the workshop: GDD section 4):
+	// the use key gathers one Item by hand now and then, and a machine
+	// built on it produces Item automatically.
+	Deposit *Deposit `json:"deposit,omitempty" yaml:"deposit,omitempty"`
 	// Dialog names server/dat/dialogs/<dialog>.yml, opened by the interact key.
 	Dialog string `json:"dialog,omitempty" yaml:"dialog,omitempty"`
 	// InteractRange (px, Chebyshev) overrides how close a player must be to
@@ -44,6 +48,13 @@ type Look struct {
 	Parts    map[string]string `json:"parts,omitempty" yaml:"parts,omitempty"`
 	Palettes map[string]string `json:"palettes,omitempty" yaml:"palettes,omitempty"`
 	HeldItem string            `json:"heldItem,omitempty" yaml:"heldItem,omitempty"`
+}
+
+// Deposit: what a resource deposit gives, and its tier (1 hub, 2 the first
+// island, 3 further islands).
+type Deposit struct {
+	Item string `json:"item" yaml:"item"`
+	Tier int    `json:"tier,omitempty" yaml:"tier,omitempty"`
 }
 
 // Wander: strolls to a random spot within RangePx left or right of home at

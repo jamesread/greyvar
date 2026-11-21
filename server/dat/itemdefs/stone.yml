@@ -1,0 +1,6 @@
+id: stone
+title: Stone
+# A raw resource (GDD section 4). Broken from rock outcrops (quarry).
+stackMax: 999
+category: material
+icon: img/textures/items/icons/stone.png

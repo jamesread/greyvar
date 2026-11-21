@@ -30,6 +30,12 @@ func (s *serverInterface) entityUseLabel(rp *RemotePlayer, ent *Entity) string {
 	if entdef.Pushable {
 		return "Pull"
 	}
+	if entdef.Deposit != nil {
+		if rp.gatherReady(ent, nowMs()) {
+			return "Gather"
+		}
+		return ""
+	}
 	if in := entdef.Interact; in != nil {
 		switch {
 		case len(in.Toggle) > 0:

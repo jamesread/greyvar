@@ -201,6 +201,10 @@ quantity and automation.
 - **Rift-only goods.** Rift coins and crystal shards stay rift-only (or come
   from rifts first, as with the tier 3 crystal veins), so the workshop never
   replaces the rifts.
+- **Built so far:** the eight resources (items), deposits for all of them
+  (`server/dat/entdefs/deposit_*.yml`; tier 1 on 1.0, tier 2 on 2.0 and
+  2.1), and hand gathering: use a deposit for one of its item, then it
+  rests for that player for six seconds (`deposits.go`).
 - **Deposits don't run out.** A deposit yields at its machine's rate,
   forever. Running out would add chores (moving machines), not choices.
 - **Raw resources are useful.** Water puts out a fire, stone fills a pit,

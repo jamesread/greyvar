@@ -1,0 +1,6 @@
+id: iron_ore
+title: Iron Ore
+# A raw resource (GDD section 4). Drilled from iron veins on the neighbouring island.
+stackMax: 999
+category: material
+icon: img/textures/items/icons/iron_ore.png

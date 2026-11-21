@@ -1,0 +1,6 @@
+id: wood
+title: Wood
+# A raw resource (GDD section 4). Cut from tree groves (woodcutter).
+stackMax: 999
+category: material
+icon: img/textures/items/icons/wood.png

@@ -1,0 +1,6 @@
+id: copper_ore
+title: Copper Ore
+# A raw resource (GDD section 4). Drilled from copper veins on the neighbouring island.
+stackMax: 999
+category: material
+icon: img/textures/items/icons/copper_ore.png

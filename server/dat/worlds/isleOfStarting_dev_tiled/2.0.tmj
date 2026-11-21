@@ -1129,6 +1129,30 @@
      "width": 16,
      "x": 144,
      "y": 208
+    },
+    {
+     "id": 3,
+     "gid": 665,
+     "name": "deposit_iron",
+     "type": "deposit_iron",
+     "rotation": 0,
+     "visible": true,
+     "width": 16,
+     "height": 16,
+     "x": 128,
+     "y": 96
+    },
+    {
+     "id": 4,
+     "gid": 666,
+     "name": "deposit_coal",
+     "type": "deposit_coal",
+     "rotation": 0,
+     "visible": true,
+     "width": 16,
+     "height": 16,
+     "x": 192,
+     "y": 112
     }
    ],
    "opacity": 1,
@@ -1139,7 +1163,7 @@
   }
  ],
  "nextlayerid": 6,
- "nextobjectid": 3,
+ "nextobjectid": 5,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",
@@ -1156,6 +1180,10 @@
   {
    "firstgid": 564,
    "source": "../../../../res/img/textures/tilesets/flora.tsx"
+  },
+  {
+   "firstgid": 661,
+   "source": "../../entdefs/workshop.tsx"
   }
  ],
  "tilewidth": 16,

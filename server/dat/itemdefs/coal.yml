@@ -1,0 +1,6 @@
+id: coal
+title: Coal
+# A raw resource (GDD section 4). Drilled from coal seams on the neighbouring island.
+stackMax: 999
+category: material
+icon: img/textures/items/icons/coal.png

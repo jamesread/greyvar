@@ -425,6 +425,14 @@ export default class GridScene extends Phaser.Scene {
     this.createEntityAnimations(img, ent.definition)
 
     img.setOrigin(0)
+    // Art larger than a cell (deposits, machines: 48px) stands on its cell:
+    // the frame's bottom centre on the cell's bottom centre, so the position
+    // (and the depth key, y + 16) stays the cell's.
+    const fw = img.frame?.width ?? 16
+    const fh = img.frame?.height ?? 16
+    if (fw > 16 || fh > 16) {
+      img.setDisplayOrigin(fw / 2 - 8, fh - 16)
+    }
     const stateName = state?.name ?? this.initialStateForEntity(ent)
     const animKey = this.animKeyForEntity(ent.definition, stateName)
     if (state?.once && state.frames?.length > 0) {

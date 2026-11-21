@@ -1,0 +1,6 @@
+id: clay
+title: Clay
+# A raw resource (GDD section 4). Dug from clay pits on the neighbouring island.
+stackMax: 999
+category: material
+icon: img/textures/items/icons/clay.png

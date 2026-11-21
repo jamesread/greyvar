@@ -94,3 +94,26 @@ func TestWalkToUnreachableGetsClose(t *testing.T) {
 		t.Fatalf("should end near the cliff, ended at (%d,%d)", rp.Entity.X, rp.Entity.Y)
 	}
 }
+
+// A tap by an edge whose nearest stretch is blocked heads for the nearest
+// reachable spot on that edge, and still crosses.
+func TestWalkToTheEdgeFindsAWayOff(t *testing.T) {
+	s := tailorServer(t)
+	rp := playerOn(s, "1.1.tmj", 7*16, 7*16)
+	// 1.1's west edge is blocked at row 7 (tested above to be so).
+	if s.canMoveTo(rp, rp.Entity, 0, 7*16) {
+		t.Skip("the west edge at row 7 is open now; nothing to test")
+	}
+	walkTo(s, rp, 3, 7*16+8)
+	walkFrames(s, rp, 400)
+	if rp.CurrentGridId == "1.1.tmj" {
+		// Only fine if no stretch of the west edge is reachable at all.
+		for y := int32(0); y <= 15*16; y += 2 {
+			if s.canMoveTo(rp, rp.Entity, 0, y) {
+				if path, ok := s.findWalkPath(rp, walkPoint{0, y}, 15*16, 15*16, func(p walkPoint) bool { return p.x <= 0 }); path != nil && ok {
+					t.Fatalf("the west edge is reachable at y=%d but the walk didn't take it; ended at (%d,%d)", y, rp.Entity.X, rp.Entity.Y)
+				}
+			}
+		}
+	}
+}

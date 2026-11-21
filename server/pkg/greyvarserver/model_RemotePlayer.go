@@ -61,6 +61,8 @@ type RemotePlayer struct {
 	faceX, faceY int32
 	// useHint: the last use hint sent (use_hint.go).
 	useHint *pb.UseHint
+	// gatheredAt: when they last gathered from each deposit, by entity id (ms).
+	gatheredAt map[int64]int64
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64
