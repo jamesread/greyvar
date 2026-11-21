@@ -1,0 +1,9 @@
+# The depot on isleOfStarting 1.0: the world's shared stockpile (server
+# depot.go). Machines send their output here; anyone takes or puts in, and
+# a ledger shows who did what. Art: res/sprites/workshop.
+title: depot
+solid: true
+initialState: idle
+states:
+  idle: {}
+dialog: "@depot"

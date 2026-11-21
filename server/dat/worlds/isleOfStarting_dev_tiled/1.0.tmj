@@ -1682,6 +1682,18 @@
      "width": 16,
      "x": 208,
      "y": 160
+    },
+    {
+     "id": 8,
+     "gid": 748,
+     "name": "depot",
+     "type": "depot",
+     "rotation": 0,
+     "visible": true,
+     "width": 16,
+     "height": 16,
+     "x": 192,
+     "y": 160
     }
    ],
    "opacity": 1,
@@ -1692,7 +1704,7 @@
   }
  ],
  "nextlayerid": 10,
- "nextobjectid": 8,
+ "nextobjectid": 9,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

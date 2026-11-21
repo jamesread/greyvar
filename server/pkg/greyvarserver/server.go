@@ -46,6 +46,8 @@ type serverInterface struct {
 	machinesData *machineStore
 	// shops: what each shop sells (shops.go).
 	shops map[string]*shopDef
+	// depots: each world's shared stockpile (depot.go).
+	depots map[string]*depotStock
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.

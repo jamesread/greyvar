@@ -260,7 +260,8 @@ func (rp *RemotePlayer) heldItem() string {
 }
 
 // useMachine: load its input (holding it), add an upgrade (holding one,
-// upgrades.go), collect its output, or say how it is doing.
+// upgrades.go), send its output to the depot (depot.go), or say how it is
+// doing.
 func (s *serverInterface) useMachine(rp *RemotePlayer, ent *Entity, m *machine) bool {
 	kind := s.machineStore().kinds[m.Kind]
 	now := nowMs()
@@ -288,21 +289,12 @@ func (s *serverInterface) useMachine(rp *RemotePlayer, ent *Entity, m *machine) 
 	}
 	if m.Stored > 0 {
 		n := m.Stored
-		m.Stored = 0
-		s.deliverOutput(rp, m, n)
-		s.saveMachines()
-		sayAt(rp, ent, fmt.Sprintf("Collected %s x%d.", itemTitle(s, m.Item), n))
+		s.sweepMachines(m.World)
+		sayAt(rp, ent, fmt.Sprintf("Sent %s x%d to the depot.", itemTitle(s, m.Item), n))
 		return true
 	}
 	sayAt(rp, ent, s.machineStatus(m, now))
 	return true
-}
-
-// deliverOutput hands collected output to the collector (the shared depot
-// takes over in depot.go).
-func (s *serverInterface) deliverOutput(rp *RemotePlayer, m *machine, n int) {
-	rp.addInventoryItem(m.Item, int32(n))
-	rp.PendingInventoryUpdate = true
 }
 
 func (s *serverInterface) machineStatus(m *machine, now int64) string {
@@ -331,7 +323,7 @@ func (s *serverInterface) machineUseLabel(rp *RemotePlayer, m *machine) string {
 	}
 	s.produce(m, nowMs())
 	if m.Stored > 0 {
-		return fmt.Sprintf("Collect (%d)", m.Stored)
+		return fmt.Sprintf("To depot (%d)", m.Stored)
 	}
 	return "Check"
 }

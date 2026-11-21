@@ -52,12 +52,12 @@ func TestBuildAndRunAMachine(t *testing.T) {
 
 	// Three cycles' worth of time: three wood (cycle 20s).
 	m.LastAt -= 65_000
-	if h := s.useHint(rp); h.Label != "Collect (3)" {
+	if h := s.useHint(rp); h.Label != "To depot (3)" {
 		t.Fatalf("after 65s: %+v", h)
 	}
 	useOn(s, rp, cutter)
-	if rp.inventoryCount("wood") != 3 || m.Stored != 0 {
-		t.Fatalf("collecting should give 3 wood: %d", rp.inventoryCount("wood"))
+	if s.depot("isleOfStarting_dev_tiled").Items["wood"] != 3 || m.Stored != 0 {
+		t.Fatalf("checking the machine should send 3 wood to the depot: %v", s.depot("isleOfStarting_dev_tiled").Items)
 	}
 	if msg := useOn(s, rp, cutter); !strings.Contains(msg, "0/20") {
 		t.Fatalf("an empty machine reports its state: %q", msg)

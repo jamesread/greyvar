@@ -248,7 +248,7 @@ buildings do.
   that one machine. Each machine has a few **upgrade slots**, so upgrading
   means choosing (more speed, or more storage?), in the spirit of Deus Ex's
   augmentations and "choice and consequence".
-- **Shared ownership.** Machines belong to the world, not to a player:
+- **Shared ownership (built: the depot on 1.0, `depot.go`).** Machines belong to the world, not to a player:
   anyone can upgrade, move or empty any machine. Output goes into a
   **shared stockpile** per island (a depot) rather than to whoever collects
   first, and the depot keeps a ledger of who put in and took out (like
