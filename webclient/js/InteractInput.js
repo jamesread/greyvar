@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { facedCell } from './facedCell.js'
+import { fromWorld } from './cameraMode.js'
 
 let interactKey = null
 
@@ -101,6 +102,9 @@ export function performInteract (entityId = null) {
   const ly = local.y ?? local.img?.y ?? 0
   const rangeFor = (ent) => window.gameState?.entdefs?.get(ent.definition)?.interactRange ?? 0
   const target = entityId ? { entityId } : pickInteractTarget(grid.entities, localId, lx, ly, facing, rangeFor)
-  const cell = facedCell(local.x ?? local.img?.x ?? 0, local.y ?? local.img?.y ?? 0, facing)
+  // The faced cell in the current map's coordinates (continuous-pan draws
+  // in world coordinates: cameraMode.js).
+  const at = fromWorld(local.x ?? local.img?.x ?? 0, local.y ?? local.img?.y ?? 0, window.gameState?.grid)
+  const cell = facedCell(at.x, at.y, facing)
   window.serverConnection.sendInteractRequest(target?.entityId ?? 0, cell, facing)
 }

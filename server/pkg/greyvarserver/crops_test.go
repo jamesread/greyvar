@@ -57,6 +57,14 @@ func TestPlantGrowHarvest(t *testing.T) {
 		t.Fatalf("starter seeds = %d, want 2", rp.inventoryCount("hay_seeds"))
 	}
 
+	// Not holding the seeds: told how, nothing planted.
+	held := rp.Entity.Appearance.HeldItem
+	rp.Entity.Appearance.HeldItem = ""
+	if !s.processCellInteract(rp, 1, 2) || !strings.Contains(*rp.PendingHudMessage, "hold them first") || rp.inventoryCount("hay_seeds") != 2 {
+		t.Fatal("carrying seeds but not holding them should say how to plant")
+	}
+	rp.Entity.Appearance.HeldItem = held
+
 	// Plant at (1,2), next to the player standing on (1,1).
 	if !s.processCellInteract(rp, 1, 2) {
 		t.Fatal("planting should be handled")

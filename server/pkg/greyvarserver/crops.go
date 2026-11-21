@@ -353,6 +353,14 @@ func (s *serverInterface) processCellInteract(rp *RemotePlayer, row, col uint32)
 	}
 	cropId, isSeed := c.seedToCrop[held]
 	if !isSeed {
+		// Carrying seeds but not holding them: say how (the use key
+		// otherwise seems to do nothing on open ground).
+		for seed := range c.seedToCrop {
+			if rp.inventoryCount(seed) > 0 && s.cellPlantable(rp, row, col) {
+				s.sayToPlayer(rp, "To plant "+itemTitle(s, seed)+", hold them first: pick them on the hotbar (or in Items), then press use.")
+				return true
+			}
+		}
 		return false
 	}
 	if !s.cellPlantable(rp, row, col) {
