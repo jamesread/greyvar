@@ -99,7 +99,9 @@ within `touch_range` (40px, set on the tileset tile) - e.g. at the door.
 ## Rifts (generated puzzles)
 
 `world-generator puzzle -level N -seed S` writes whole puzzle worlds from these
-pieces (levers, key pots and chests, push blocks on plates, timed switches),
+pieces (levers, key pots and chests, push blocks on plates, timed switches,
+and supply carts: `supplyCart` with `requires` = item[:count], ..., loaded by
+using it with those items; its door has `open_when cartN=loaded`),
 each checked solvable before it is written. See `world-generator/README.md`.
 Doorways between their stone rooms are closed by stone barriers:
 `barrierV` (upright, across a left-right passage) and `barrierH` (across an

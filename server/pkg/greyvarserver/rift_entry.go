@@ -2,6 +2,7 @@ package greyvarserver
 
 import (
 	"fmt"
+	"sort"
 	"time"
 	"strconv"
 	"strings"
@@ -67,12 +68,33 @@ func portalKey(ent *Entity) string {
 // in the rift open from it, or open one at one level above their best (or
 // the portal's rift_level).
 func (s *serverInterface) useRiftPortal(rp *RemotePlayer, ent *Entity, vis tiled.TypedTileVisual) {
-	req := RiftRequest{Key: portalKey(ent)}
+	req := s.portalRequest(ent, vis)
 	// A rift its party left is waiting: resume it, or abandon it?
 	if s.savedRift(req.Key) != nil {
 		s.startDialog(rp, ent, riftPortalDialog+req.Key)
 		return
 	}
+	// A new rift that needs supplies: say what to bring before going in.
+	ps := s.riftState()
+	if ps.instances[ps.byKey[req.Key]] == nil && len(s.portalNeeds(rp, req)) > 0 {
+		s.startDialog(rp, ent, riftPortalDialog+req.Key)
+		return
+	}
+	s.enterPortalRift(rp, ent, req)
+}
+
+// portalNeeds is what the rift rp would open from a portal needs.
+func (s *serverInterface) portalNeeds(rp *RemotePlayer, req RiftRequest) map[string]int {
+	level := req.Level
+	if level <= 0 {
+		level = s.riftLevelCleared(rp.Username) + 1
+	}
+	return puzzlegen.Curve(level, 1, req.Mechanics).Needs()
+}
+
+// portalRequest is the rift a portal opens (its key, level, mechanics).
+func (s *serverInterface) portalRequest(ent *Entity, vis tiled.TypedTileVisual) RiftRequest {
+	req := RiftRequest{Key: portalKey(ent)}
 	if lvl, err := strconv.Atoi(strings.TrimSpace(entityProp(ent, vis, "rift_level"))); err == nil && lvl > 0 {
 		req.Level = lvl
 	}
@@ -83,6 +105,10 @@ func (s *serverInterface) useRiftPortal(rp *RemotePlayer, ent *Entity, vis tiled
 		}
 		req.Mechanics = ms
 	}
+	return req
+}
+
+func (s *serverInterface) enterPortalRift(rp *RemotePlayer, ent *Entity, req RiftRequest) {
 	if _, err := s.enterRift(rp, req); err != nil {
 		msg := "The portal fizzles: " + err.Error()
 		rp.PendingHudMessage = &msg
@@ -120,12 +146,28 @@ func (s *serverInterface) settleContacts(rp *RemotePlayer) {
 // the rift its party left is still saved.
 const riftPortalDialog = "@rift:"
 
-func (s *serverInterface) riftPortalChoice(key string) *dialogs.Dialog {
+func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialogs.Dialog {
 	d := &dialogs.Dialog{Speaker: "Rift Portal", Start: "saved", Nodes: map[string]*dialogs.Node{}}
 	d.Nodes["gone"] = &dialogs.Node{Text: "The rift collapses. Step on the portal again to open a new one.", Options: []dialogs.Option{{Label: "OK"}}}
 	inst := s.savedRift(key)
 	if inst == nil {
-		d.Nodes["saved"] = &dialogs.Node{Text: "The portal hums quietly.", Options: []dialogs.Option{{Label: "Step back"}}}
+		// A new rift: what it needs, before going in.
+		text := "The portal hums quietly."
+		options := []dialogs.Option{{Label: "Step back"}}
+		if portal := s.portalByKey(key); portal != nil {
+			vis, _, _ := s.entityVisualInfo(portal)
+			req := s.portalRequest(portal, vis)
+			if needs := s.portalNeeds(rp, req); len(needs) > 0 {
+				var lines []string
+				for _, it := range sortedKeys(needs) {
+					lines = append(lines, fmt.Sprintf("%d %s (you carry %d)", needs[it], itemTitle(s, it), rp.inventoryCount(it)))
+				}
+				text = "The next rift has a supply cart to load. Bring:\n" + strings.Join(lines, "\n") +
+					"\nYou can leave and come back for them: the rift waits for you."
+				options = []dialogs.Option{{Label: "Enter the rift", Action: "rift:enter"}, {Label: "Not now"}}
+			}
+		}
+		d.Nodes["saved"] = &dialogs.Node{Text: text, Options: options}
 		return d
 	}
 	left := riftSaveTTL - time.Since(inst.emptySince)
@@ -141,14 +183,41 @@ func (s *serverInterface) riftPortalChoice(key string) *dialogs.Dialog {
 	return d
 }
 
-// riftNeedsNote lists what a saved rift still needs (its item locks); ""
-// when nothing.
-func (s *serverInterface) riftNeedsNote(inst *rift) string { return "" }
+// riftNeedsNote lists what a saved rift still needs: its supply carts not
+// yet loaded. "" when nothing.
+func (s *serverInterface) riftNeedsNote(inst *rift) string {
+	var need []string
+	for _, e := range s.entityInstances {
+		if e.WorldId == inst.id && e.Definition == "supplyCart" && e.State != "loaded" {
+			for _, l := range parseLoot(e.Properties[propRequires]) {
+				need = append(need, fmt.Sprintf("%d %s", max(l.Count, 1), itemTitle(s, l.Item)))
+			}
+		}
+	}
+	if len(need) == 0 {
+		return ""
+	}
+	sort.Strings(need)
+	return "\nIts supply cart still needs: " + strings.Join(need, ", ") + "."
+}
+
+// portalByKey finds the portal entity a key names.
+func (s *serverInterface) portalByKey(key string) *Entity {
+	for _, e := range s.entityInstances {
+		if isRiftPortal(e) && portalKey(e) == key {
+			return e
+		}
+	}
+	return nil
+}
 
 // riftDialogAction runs a portal choice.
 func (s *serverInterface) riftDialogAction(rp *RemotePlayer, ent *Entity, action string) {
 	key := portalKey(ent)
 	switch action {
+	case "rift:enter":
+		vis, _, _ := s.entityVisualInfo(ent)
+		s.enterPortalRift(rp, ent, s.portalRequest(ent, vis))
 	case "rift:resume":
 		if _, err := s.enterRift(rp, RiftRequest{Key: key}); err != nil {
 			msg := "The portal fizzles: " + err.Error()

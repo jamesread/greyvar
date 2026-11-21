@@ -72,12 +72,13 @@ const (
 	KSpawn
 	KEntry // the teleporter the player arrives on; back on it = abandon
 	KCoin  // a rift coin (pickup) near the exit
+	KCart  // a supply cart (Supply) by its door
 )
 
 // Type is the server entity definition (map object type) for a kind. Doors
 // depend on their doorway; see Ent.Type.
 func (k Kind) Type() string {
-	return [...]string{"lever", "lever", "pot", "chest", "pushBlock", "pressureButton", "barrierV", "signpost", "teleportPad", "spawn", "teleportPad", "riftCoin"}[k]
+	return [...]string{"lever", "lever", "pot", "chest", "pushBlock", "pressureButton", "barrierV", "signpost", "teleportPad", "spawn", "teleportPad", "riftCoin", "supplyCart"}[k]
 }
 
 // Barrier entity definitions: a doorway between rooms side by side is a
@@ -107,6 +108,7 @@ type Ent struct {
 	Room     int
 	Loot     string // pot/chest loot
 	Requires string // chest: item needed (used up) to open
+	Supply   string // supply cart: items needed, item[:count]
 	Msg      string // chest/sign text
 	ResetMs  int    // timed lever
 	Conds    []Cond // door
@@ -442,6 +444,14 @@ func (b *builder) lock(i int, lock Lock) error {
 			if c, ok := b.free(i, b.topRowFirst(i)); ok {
 				b.place(&Ent{ID: b.id("sign"), Kind: KSign, Cell: c, Room: i, Msg: "Heavy blocks keep pressure plates down."})
 			}
+		case Supply:
+			c, ok := b.free(i, b.nearest(i, door.Side[0]))
+			if !ok {
+				return fmt.Errorf("no space for a supply cart in room %d", i)
+			}
+			cart := &Ent{ID: b.id("cart"), Kind: KCart, Cell: c, Room: i, Supply: lock.Supply}
+			b.place(cart)
+			door.Conds = append(door.Conds, Cond{cart.ID, "loaded"})
 		case TimedSwitch:
 			c := b.farthest(i, door.Side[0])
 			if b.used[c] || b.reserved[c] {
@@ -456,6 +466,24 @@ func (b *builder) lock(i int, lock Lock) error {
 		}
 	}
 	return nil
+}
+
+// nearest is a room's inner cells by distance from c (closest first).
+func (b *builder) nearest(room int, c Cell) []Cell {
+	cells := b.inner(room)
+	sort.SliceStable(cells, func(i, j int) bool {
+		di := abs(cells[i].R-c.R) + abs(cells[i].C-c.C)
+		dj := abs(cells[j].R-c.R) + abs(cells[j].C-c.C)
+		return di < dj
+	})
+	return cells
+}
+
+func abs(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
 
 // keyAndChest places a pot hiding a key (in keyRoom) and a locked chest in room.

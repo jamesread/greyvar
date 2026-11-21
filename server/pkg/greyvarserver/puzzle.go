@@ -213,16 +213,23 @@ func (s *serverInterface) interactBehaviour(rp *RemotePlayer, ent *Entity, entde
 			s.setEntityState(ent, in.Open)
 			return true
 		}
+		// requires: item[:count], ... (a key; a supply cart's planks),
+		// all used up on opening.
 		if req := strings.TrimSpace(ent.Properties[propRequires]); req != "" {
-			if rp.inventoryCount(req) <= 0 {
-				msg := ent.Properties[propLockedMsg]
-				if msg == "" {
-					msg = "It's locked."
+			need := parseLoot(req)
+			for _, n := range need {
+				if int64(rp.inventoryCount(n.Item)) < int64(max(n.Count, 1)) {
+					msg := ent.Properties[propLockedMsg]
+					if msg == "" {
+						msg = "It's locked."
+					}
+					sayAt(rp, ent, msg)
+					return true
 				}
-				sayAt(rp, ent, msg)
-				return true
 			}
-			rp.removeInventoryItem(req, 1)
+			for _, n := range need {
+				rp.removeInventoryItem(n.Item, max(n.Count, 1))
+			}
 			rp.PendingInventoryUpdate = true
 		}
 		s.setEntityState(ent, in.Open)

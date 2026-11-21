@@ -375,6 +375,10 @@ func TestGeneratedPuzzlesPlayThrough(t *testing.T) {
 			if err != nil {
 				t.Fatalf("level %d seed %d: %v", level, seed, err)
 			}
+			// The party brings what the supply carts need from the island.
+			for item, n := range inst.spec.Needs() {
+				ann.addInventoryItem(item, int32(n))
+			}
 			r := &replay{t: t, s: s, rp: ann, inst: inst, simNow: 1}
 			for _, a := range inst.result.Solution.Actions {
 				r.do(a)

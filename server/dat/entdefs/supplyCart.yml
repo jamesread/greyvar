@@ -1,0 +1,12 @@
+# A supply cart in a rift (puzzlegen Supply, GDD section 8): load it with
+# the items in its `requires` property (item[:count], crafted on the island)
+# to open the door that watches it (open_when cartN=loaded). Its locked_msg
+# says what it needs; the portal lists a level's needs before entry.
+title: supplyCart
+solid: true
+initialState: empty
+interact:
+  open: loaded
+states:
+  empty: {}
+  loaded: {}

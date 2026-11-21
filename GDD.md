@@ -299,6 +299,14 @@ request); one recipe exists, two crystal shards into a gem.
   with the time left and (once item locks exist) what is still missing.
   Cleared and abandoned rifts close. Saved rifts don't yet survive a server
   restart.
+- **Built: supply carts.** The rift generator's `supply` mechanic puts a
+  supply cart beside a door; loading it with items crafted on the island
+  opens that door (with the door's other mechanics). Level 4 needs 3
+  planks, level 6 2 rope, level 8 a lantern, and levels 9+ draw from
+  planks, rope, a ladder, bricks, a lantern or a gear. The portal lists a
+  level's needs before entry, and a saved rift's menu lists what its carts
+  still need. Items stay common and many-use, so a cart is a trip to the
+  workshop, never a hunt for one rare thing.
 - **Requirement locks.** New lock types for the rift generator, alongside
   today's lever, key chest, push block and timed switch
   (`world-generator/pkg/puzzlegen/spec.go`):

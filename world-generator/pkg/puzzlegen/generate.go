@@ -165,6 +165,19 @@ func setTimers(p *Puzzle, spec Spec) {
 	}
 }
 
+// supplyText is "3 planks" for "planks:3".
+func supplyText(raw string) string {
+	var parts []string
+	for _, term := range strings.Split(raw, ",") {
+		item, n, ok := strings.Cut(strings.TrimSpace(term), ":")
+		if !ok {
+			n = "1"
+		}
+		parts = append(parts, n+" "+strings.ReplaceAll(item, "_", " "))
+	}
+	return strings.Join(parts, ", ")
+}
+
 func toObject(e *Ent) gridgen.Object {
 	props := map[string]string{"id": e.ID}
 	switch e.Kind {
@@ -184,6 +197,10 @@ func toObject(e *Ent) gridgen.Object {
 		if e.Msg != "" {
 			props["msg"] = e.Msg
 		}
+	case KCart:
+		props["requires"] = e.Supply
+		props["locked_msg"] = "The cart needs " + supplyText(e.Supply) + ". Bring them from the island: the rift waits for you."
+		props["msg"] = "Loaded! Somewhere a door grinds open."
 	case KSign:
 		props["msg"] = e.Msg
 		props["collision_type"] = "touch"

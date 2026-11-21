@@ -7,6 +7,8 @@ package puzzlegen
 import (
 	"fmt"
 	"math/rand"
+	"strconv"
+	"strings"
 )
 
 // Mechanic is one kind of lock a door can have.
@@ -21,10 +23,14 @@ const (
 	PushBlock Mechanic = "pushBlock"
 	// TimedSwitch: a lever that springs back; reach the door before it does.
 	TimedSwitch Mechanic = "timedSwitch"
+	// Supply: a supply cart by the door must be loaded with items the party
+	// brings from the island (crafted in the workshop; GDD section 8). The
+	// items are common, many-use ones, shown at the portal before entry.
+	Supply Mechanic = "supply"
 )
 
 // AllMechanics in order of introduction.
-var AllMechanics = []Mechanic{Lever, KeyChest, PushBlock, TimedSwitch}
+var AllMechanics = []Mechanic{Lever, KeyChest, PushBlock, TimedSwitch, Supply}
 
 // Lock is what one door needs; all of its mechanics must hold (AND).
 type Lock struct {
@@ -33,6 +39,7 @@ type Lock struct {
 	Blocks    int  // blocks/plates for PushBlock (default 1)
 	KeyEarly  bool // KeyChest: hide the key in an earlier room (backtracking)
 	HintChest bool // Lever: the combination is written on a note in a locked chest
+	Supply    string // Supply: what the cart needs, item[:count] (e.g. "planks:3")
 }
 
 // Spec describes the puzzle to generate.
@@ -62,6 +69,11 @@ func (s Spec) Validate() error {
 		for _, m := range l.Mechanics {
 			if !known(m) {
 				return fmt.Errorf("lock %d: unknown mechanic %q", i, m)
+			}
+		}
+		for _, m := range l.Mechanics {
+			if m == Supply && l.Supply == "" {
+				return fmt.Errorf("lock %d: supply without items", i)
 			}
 		}
 		if l.Levers > 4 || l.Blocks > 2 {
@@ -158,6 +170,7 @@ func Curve(level int, seed int64, allowed []Mechanic) Spec {
 	default:
 		s = endless(level, seed)
 	}
+	addSupplies(&s)
 	if allowed != nil {
 		for i := range s.Locks {
 			s.Locks[i].Mechanics = restrict(s.Locks[i].Mechanics, allowed)
@@ -210,6 +223,58 @@ func endless(level int, seed int64) Spec {
 		s.Locks = append(s.Locks, l)
 	}
 	return s
+}
+
+// supplyLadder: what supply carts ask for, by level. It depends only on the
+// level (never the seed), so the portal can show a level's needs before
+// anyone enters. Planks and rope come from the hub's workshop; the lantern
+// and gear need the Southern Reach (iron, coal, copper, sand).
+func supplyFor(level int) (lock int, items string) {
+	switch {
+	case level == 4:
+		return 1, "planks:3"
+	case level == 6:
+		return 1, "rope:2"
+	case level == 8:
+		return 2, "lantern:1"
+	case level > 8:
+		cycle := []string{"planks:4", "rope:2", "ladder:1", "bricks:3", "lantern:1", "gear:1"}
+		return level % 3, cycle[(level-9)%len(cycle)]
+	}
+	return -1, ""
+}
+
+// addSupplies adds the level's supply cart (if any) to one of its locks.
+func addSupplies(s *Spec) {
+	li, items := supplyFor(s.Level)
+	if li < 0 || li >= len(s.Locks) {
+		return
+	}
+	s.Locks[li].Mechanics = append(s.Locks[li].Mechanics, Supply)
+	s.Locks[li].Supply = items
+}
+
+// Needs is what the party must bring: item -> count.
+func (s Spec) Needs() map[string]int {
+	out := map[string]int{}
+	for _, l := range s.Locks {
+		for _, m := range l.Mechanics {
+			if m != Supply {
+				continue
+			}
+			for _, term := range strings.Split(l.Supply, ",") {
+				item, n, _ := strings.Cut(strings.TrimSpace(term), ":")
+				count := 1
+				if v, err := strconv.Atoi(n); err == nil && v > 0 {
+					count = v
+				}
+				if item != "" {
+					out[item] += count
+				}
+			}
+		}
+	}
+	return out
 }
 
 func restrict(ms []Mechanic, allowed []Mechanic) []Mechanic {

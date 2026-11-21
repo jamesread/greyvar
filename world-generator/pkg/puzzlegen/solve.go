@@ -144,7 +144,9 @@ func newSolver(p *Puzzle) *solver {
 			} else {
 				s.static[at] = true // breaking a decoy never helps
 			}
-		case KChest:
+		case KChest, KCart:
+			// A supply cart is a chest without a key: the party brings
+			// its items from the island (Spec.Needs).
 			byID[e.ID] = cond{kind: condChest, i: len(s.chests)}
 			s.chests = append(s.chests, e)
 			s.static[at] = true
@@ -181,7 +183,7 @@ func newSolver(p *Puzzle) *solver {
 					g.ids = append(g.ids, k.i)
 				}
 			case condChest:
-				k.want = c.State == "open"
+				k.want = c.State == "open" || c.State == "loaded"
 			case condPlate:
 				k.want = c.State == "pressed"
 			}

@@ -375,3 +375,45 @@ func TestRiftEntryAndCoins(t *testing.T) {
 		prevCoins = coins
 	}
 }
+
+// Supply carts: the level's needs are known from the spec alone (for the
+// portal), the cart sits in the room before its door, and the puzzle stays
+// solvable (the party brings the items).
+func TestSupplyCarts(t *testing.T) {
+	for _, lvl := range []int{4, 6, 8, 9, 12} {
+		spec := Curve(lvl, 77, nil)
+		needs := spec.Needs()
+		if len(needs) == 0 {
+			t.Fatalf("level %d should need supplies", lvl)
+		}
+		res, err := Build(spec, Options{})
+		if err != nil {
+			t.Fatalf("level %d: %v", lvl, err)
+		}
+		carts := 0
+		for _, e := range res.Puzzle.Ents {
+			if e.Kind == KCart {
+				carts++
+				if e.Supply == "" || e.Type() != "supplyCart" {
+					t.Fatalf("level %d: cart %+v", lvl, e)
+				}
+				loads := false
+				for _, a := range res.Solution.Actions {
+					loads = loads || a.Entity == e.ID
+				}
+				if !loads {
+					t.Fatalf("level %d: the solution should load the cart", lvl)
+				}
+			}
+		}
+		if carts != 1 {
+			t.Fatalf("level %d: want one cart, got %d", lvl, carts)
+		}
+	}
+	if n := Curve(4, 1, nil).Needs()["planks"]; n != 3 {
+		t.Fatalf("level 4 needs 3 planks, got %d", n)
+	}
+	if len(Curve(3, 1, nil).Needs()) != 0 {
+		t.Fatal("level 3 needs nothing")
+	}
+}

@@ -234,7 +234,7 @@ func (s *serverInterface) dialogFor(rp *RemotePlayer, name string) *dialogs.Dial
 		return s.requestBoard(rp)
 	}
 	if key, ok := strings.CutPrefix(name, riftPortalDialog); ok {
-		return s.riftPortalChoice(key)
+		return s.riftPortalChoice(rp, key)
 	}
 	if station, ok := strings.CutPrefix(name, craftDialogPrefix); ok {
 		return s.craftDialog(rp, station)
