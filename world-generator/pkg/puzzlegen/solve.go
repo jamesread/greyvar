@@ -370,17 +370,24 @@ func solve(p *Puzzle, pulls bool) Solution {
 			var acts []Action
 			var at Cell
 			ok := true
+			// Each lever is walked to from the last one's spot (not from the
+			// start): a spot can be a pocket whose only other way out is the
+			// entry teleporter, which abandons the rift.
+			from := dist
+			var stepDist [nCells]int16
 			for _, li := range g.ids {
 				if (cur.levers>>li)&1 == (g.want>>li)&1 {
 					continue
 				}
-				c, found := stand(dist, s.levers[li].Cell)
+				c, found := stand(from, s.levers[li].Cell)
 				if !found {
 					ok = false
 					break
 				}
 				acts = append(acts, Action{Kind: "toggle", Entity: s.levers[li].ID, Stand: c, To: c})
 				at = c
+				s.flood(idx(at), &solid, &stepDist)
+				from = &stepDist
 			}
 			if !ok {
 				continue
@@ -506,12 +513,22 @@ func Shortcut(p *Puzzle) error {
 	}
 	var dist [nCells]int16
 	for di, d := range p.Doors {
+		if d.Loop {
+			continue
+		}
 		solid := s.static
 		for _, pot := range s.pots {
 			solid[idx(pot.Cell)] = false
 		}
 		solid[s.corr[di][0]] = true
 		solid[s.corr[di][1]] = true
+		// A loop gate opens from the far side only: it is no way round.
+		for li, l := range p.Doors {
+			if l.Loop {
+				solid[s.corr[li][0]] = true
+				solid[s.corr[li][1]] = true
+			}
+		}
 		s.flood(idx(p.Spawn), &solid, &dist)
 		if dist[s.exit] >= 0 {
 			return fmt.Errorf("the exit can be reached without passing %s", d.ID)

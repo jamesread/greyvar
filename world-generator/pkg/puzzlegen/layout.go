@@ -111,6 +111,7 @@ type Ent struct {
 	Supply   string // supply cart: items needed, item[:count]
 	Alt      bool   // supply cart: the door's second way through (AltConds)
 	AltConds []Cond // door: a second set of conditions, any set opens it
+	Loop     bool   // door: the loop gate back to the first room
 	Msg      string // chest/sign text
 	ResetMs  int    // timed lever
 	Conds    []Cond // door
@@ -173,6 +174,22 @@ func layout(spec Spec, rng *rand.Rand) (*Puzzle, error) {
 		p.Doors = append(p.Doors, d)
 		p.Ents = append(p.Ents, d)
 	}
+	// Four rooms make a ring: a gate from the last room back to the first
+	// closes the loop (GDD 2.1.9 "Are You Connected?"). It opens from the
+	// far side, so once there the way back to the entry (to fetch supplies,
+	// or to leave) is short. It comes after the chain, so Doors[i] stays
+	// lock i's door.
+	var loop *Ent
+	if len(rooms) == 4 {
+		d, err := b.door(3, 0)
+		if err != nil {
+			return nil, err
+		}
+		loop = d
+		d.Loop = true
+		p.Doors = append(p.Doors, d)
+		p.Ents = append(p.Ents, d)
+	}
 
 	// Spawn on the entry teleporter in a corner of the first room (out of
 	// the way: walking back onto it abandons the rift), the exit as far as
@@ -200,6 +217,18 @@ func layout(spec Spec, rng *rand.Rand) (*Puzzle, error) {
 	for i, lock := range spec.Locks {
 		if err := b.lock(i, lock); err != nil {
 			return nil, err
+		}
+	}
+	if loop != nil {
+		c, ok := b.free(3, b.nearest(3, loop.Side[0]))
+		if !ok {
+			return nil, fmt.Errorf("no space for the loop lever")
+		}
+		lv := &Ent{ID: b.id("loopLever"), Kind: KLever, Cell: c, Room: 3}
+		b.place(lv)
+		loop.Conds = append(loop.Conds, Cond{lv.ID, "flickedRight"})
+		if c, ok := b.free(3, b.nearest(3, loop.Side[0])); ok {
+			b.place(&Ent{ID: b.id("sign"), Kind: KSign, Cell: c, Room: 3, Msg: "This gate leads back to the start: a short way out, and back in."})
 		}
 	}
 	b.coins(spec, last, exit)

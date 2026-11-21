@@ -312,6 +312,9 @@ request); one recipe exists, two crystal shards into a gem.
   room's puzzle. The generator's solver proves every level without carts,
   so supplies are never the only answer (2.2.1); the portal calls them
   optional.
+- **Built: loops.** Four-room rifts are a ring: a gate from the last room
+  back to the first opens from the far side (a lever beside it), so the way
+  back to the entry, to fetch supplies or to leave, is short (2.1.9).
 - **Requirement locks.** New lock types for the rift generator, alongside
   today's lever, key chest, push block and timed switch
   (`world-generator/pkg/puzzlegen/spec.go`):

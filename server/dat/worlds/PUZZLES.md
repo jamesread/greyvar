@@ -101,7 +101,9 @@ within `touch_range` (40px, set on the tileset tile) - e.g. at the door.
 `world-generator puzzle -level N -seed S` writes whole puzzle worlds from these
 pieces (levers, key pots and chests, push blocks on plates, timed switches,
 and supply carts: `supplyCart` with `requires` = item[:count], ..., loaded by
-using it with those items; its door has `open_when cartN=loaded`),
+using it with those items; its door has `open_when cartN=loaded`, or from
+level 9 `... | cartN=loaded` as a shortcut; four-room rifts add a loop gate
+from the last room back to the first, opened by a lever on the far side),
 each checked solvable before it is written. See `world-generator/README.md`.
 Doorways between their stone rooms are closed by stone barriers:
 `barrierV` (upright, across a left-right passage) and `barrierH` (across an

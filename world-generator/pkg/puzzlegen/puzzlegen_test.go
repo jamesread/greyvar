@@ -424,3 +424,31 @@ func TestSupplyCarts(t *testing.T) {
 		t.Fatal("level 3 needs nothing")
 	}
 }
+
+// Four-room rifts loop: a gate from the last room back to the first, opened
+// by a lever in the last room.
+func TestFourRoomRiftsLoop(t *testing.T) {
+	for _, lvl := range []int{6, 8, 10} {
+		res, err := Build(Curve(lvl, 5, nil), Options{})
+		if err != nil {
+			t.Fatalf("level %d: %v", lvl, err)
+		}
+		p := res.Puzzle
+		if len(p.Doors) != len(p.Spec.Locks)+1 {
+			t.Fatalf("level %d: want a loop gate after the chain, doors %d", lvl, len(p.Doors))
+		}
+		loop := p.Doors[len(p.Doors)-1]
+		if loop.Rooms != [2]int{3, 0} || len(loop.Conds) != 1 {
+			t.Fatalf("level %d: loop gate %+v", lvl, loop)
+		}
+		var lever *Ent
+		for _, e := range p.Ents {
+			if e.ID == loop.Conds[0].ID {
+				lever = e
+			}
+		}
+		if lever == nil || lever.Room != 3 {
+			t.Fatalf("level %d: the loop lever is in the last room", lvl)
+		}
+	}
+}
