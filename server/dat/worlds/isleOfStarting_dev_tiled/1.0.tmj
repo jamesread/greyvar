@@ -1671,6 +1671,17 @@
      "height": 16,
      "x": 176,
      "y": 176
+    },
+    {
+     "height": 16,
+     "id": 7,
+     "name": "Mabel",
+     "rotation": 0,
+     "type": "machinist",
+     "visible": true,
+     "width": 16,
+     "x": 208,
+     "y": 160
     }
    ],
    "opacity": 1,
@@ -1681,7 +1692,7 @@
   }
  ],
  "nextlayerid": 10,
- "nextobjectid": 7,
+ "nextobjectid": 8,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

@@ -76,7 +76,9 @@ func (s *serverInterface) useHint(rp *RemotePlayer) *pb.UseHint {
 			continue
 		}
 		d := max(absInt32(ent.X-rp.Entity.X), absInt32(ent.Y-rp.Entity.Y))
-		if d < bestD {
+		// Equally near: people first (talk, read) over things.
+		people := label == "Talk" || label == "Read"
+		if d < bestD || d == bestD && people && best != nil && best.Label != "Talk" && best.Label != "Read" {
 			best, bestD = &pb.UseHint{Label: label, EntityId: ent.ServerId}, d
 		}
 	}

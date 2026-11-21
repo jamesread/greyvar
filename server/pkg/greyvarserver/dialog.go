@@ -122,8 +122,15 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 		rp.dialog = nil
 	}
 	if action := node.Options[i].Action; action != "" {
-		if strings.HasPrefix(action, "rift:") {
+		switch {
+		case strings.HasPrefix(action, "rift:"):
 			s.riftDialogAction(rp, ent, action)
+		case strings.HasPrefix(action, "shop:"):
+			s.shopAction(rp, action)
+		}
+		// Generated dialogs show the result (balances, notes): rebuild.
+		if nd := s.dialogFor(rp, at.name); nd != nil {
+			d = nd
 		}
 	}
 	if next == "" {
@@ -222,6 +229,9 @@ func (s *serverInterface) dialogFor(rp *RemotePlayer, name string) *dialogs.Dial
 	}
 	if key, ok := strings.CutPrefix(name, riftPortalDialog); ok {
 		return s.riftPortalChoice(key)
+	}
+	if shop, ok := strings.CutPrefix(name, shopDialogPrefix); ok {
+		return s.shopDialog(rp, shop)
 	}
 	return s.dialog(name)
 }

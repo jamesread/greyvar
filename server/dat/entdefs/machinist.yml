@@ -1,0 +1,16 @@
+# Mabel the Machinist, isleOfStarting 1.0 by the beach deposits: sells
+# machine kits and upgrades for rift coins (dialog "@shop:machinist",
+# server shops.go, dat/shops.yml).
+title: machinist
+solid: true
+initialState: idle
+states:
+  idle: {}
+appearance:
+  parts: {hair: ponytail}
+  palettes: {skin: peach, hair: red, shirt: yellow, pants: denim}
+wander:
+  rangePx: 16
+  speedPx: 2
+  pauseMs: [2000, 5000]
+dialog: "@shop:machinist"

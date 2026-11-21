@@ -44,6 +44,8 @@ type serverInterface struct {
 	requestBook *requestBook
 	// machinesData: built machines and their rules (machines.go).
 	machinesData *machineStore
+	// shops: what each shop sells (shops.go).
+	shops map[string]*shopDef
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.

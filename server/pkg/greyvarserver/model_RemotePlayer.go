@@ -63,6 +63,8 @@ type RemotePlayer struct {
 	useHint *pb.UseHint
 	// gatheredAt: when they last gathered from each deposit, by entity id (ms).
 	gatheredAt map[int64]int64
+	// shopNote: the last purchase result, shown atop the shop (shops.go).
+	shopNote string
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64

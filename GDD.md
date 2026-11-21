@@ -242,8 +242,9 @@ buildings do.
   (`crops.go`), so they keep producing while everyone is offline, until
   their storage is full. Coming back is rewarded, but being away forever is
   not.
-- **Upgrades.** A machinist NPC in the plaza sells machines and upgrades
-  for rift coins. An upgrade is an item; using it on a machine applies it to
+- **Upgrades.** A machinist NPC (built: Mabel, on the beach of 1.0 by the
+  deposits, `server/dat/shops.yml`) sells machines and upgrades for rift
+  coins, paid from carried coins then Herman's bank. An upgrade is an item; using it on a machine applies it to
   that one machine. Each machine has a few **upgrade slots**, so upgrading
   means choosing (more speed, or more storage?), in the spirit of Deus Ex's
   augmentations and "choice and consequence".

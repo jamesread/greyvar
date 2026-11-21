@@ -137,3 +137,12 @@ their inventory, research and requests in
 accounts and rift progress are keyed by the same name, so all of it
 survives reconnects and restarts. A second tab with the same id plays as a
 guest (not saved).
+
+## Mabel the Machinist (shops)
+
+Mabel (`entdefs/machinist.yml`, on the beach of isleOfStarting 1.0 by the
+deposits) runs a shop: her dialog is `"@shop:machinist"`, a dialog the server
+builds from `server/dat/shops.yml` (prices in rift coins). She sells machine
+kits and upgrades. Payment comes from carried rift coins first, then from the
+player's account with Herman. Any NPC can be a shop: add it to `shops.yml` and
+give its entdef `dialog: "@shop:<name>"`.

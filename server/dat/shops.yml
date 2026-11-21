@@ -1,0 +1,17 @@
+# Shops: NPCs whose dialog is "@shop:<name>" (server shops.go). Prices are in
+# rift coins, paid from what the player carries, then from their account
+# with Herman (accounts.go). GDD section 5: machines and upgrades.
+shops:
+  machinist:
+    speaker: Mabel the Machinist
+    greeting: "Machines! The island runs on rift coins, but it'll run better on machines. Build one on a deposit and it works while you sleep."
+    items:
+      kit_woodcutter: 12
+      kit_quarry: 12
+      kit_pump: 10
+      kit_sifter: 10
+      kit_drill: 30
+      upgrade_speed: 18
+      upgrade_yield: 24
+      upgrade_storage: 12
+      upgrade_efficiency: 15

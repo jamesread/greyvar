@@ -122,6 +122,7 @@ const riftPortalDialog = "@rift:"
 
 func (s *serverInterface) riftPortalChoice(key string) *dialogs.Dialog {
 	d := &dialogs.Dialog{Speaker: "Rift Portal", Start: "saved", Nodes: map[string]*dialogs.Node{}}
+	d.Nodes["gone"] = &dialogs.Node{Text: "The rift collapses. Step on the portal again to open a new one.", Options: []dialogs.Option{{Label: "OK"}}}
 	inst := s.savedRift(key)
 	if inst == nil {
 		d.Nodes["saved"] = &dialogs.Node{Text: "The portal hums quietly.", Options: []dialogs.Option{{Label: "Step back"}}}
@@ -137,7 +138,6 @@ func (s *serverInterface) riftPortalChoice(key string) *dialogs.Dialog {
 			{Label: "Not now"},
 		},
 	}
-	d.Nodes["gone"] = &dialogs.Node{Text: "The rift collapses. Step on the portal again to open a new one.", Options: []dialogs.Option{{Label: "OK"}}}
 	return d
 }
 
