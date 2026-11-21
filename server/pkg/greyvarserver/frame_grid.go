@@ -11,7 +11,12 @@ import (
 func frameGridUpdates(s *serverInterface, p *RemotePlayer) {
 	if p.NeedsGridUpdate {
 		p.currentFrame.Grid = generateGridUpdate(s, p)
-		p.KnownEntities = make(map[int64]*Entity)
+		// A seam crossing (continuous-pan) keeps what the player sees.
+		if p.keepKnownEntities {
+			p.keepKnownEntities = false
+		} else {
+			p.KnownEntities = make(map[int64]*Entity)
+		}
 		// Keep KnownEntdefs across grids — definitions are world-global. Clearing
 		// them forced a full resend and could race client sprite setup on return.
 		p.NeedsGridUpdate = false
@@ -23,10 +28,26 @@ func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
 	if g == nil {
 		return nil
 	}
-	// continuous-pan: the maps around this one (camera.go).
+	if !s.continuousPan() {
+		return g
+	}
+	// continuous-pan: where this map sits in the world, and the maps around
+	// it; tiles only for maps this client hasn't been sent (camera.go).
+	g.OriginX, g.OriginY = s.worldOrigin(p.CurrentWorldId, p.CurrentGridId)
+	if p.sentGrids == nil || p.sentGridsWorld != p.CurrentWorldId {
+		p.sentGrids = map[string]bool{}
+		p.sentGridsWorld = p.CurrentWorldId
+	}
+	p.sentGrids[p.CurrentGridId] = true
 	for _, v := range s.visibleGrids(p)[1:] {
+		if p.sentGrids[v.gridId] {
+			g.Neighbours = append(g.Neighbours, &pb.NeighbourGrid{
+				Grid: &pb.Grid{GridId: v.gridId, WorldId: p.CurrentWorldId}, OffsetX: v.dx, OffsetY: v.dy, Cached: true})
+			continue
+		}
 		if n := gridMessage(s, p, p.CurrentWorldId, v.gridId); n != nil {
 			n.Transition = nil
+			p.sentGrids[v.gridId] = true
 			g.Neighbours = append(g.Neighbours, &pb.NeighbourGrid{Grid: n, OffsetX: v.dx, OffsetY: v.dy})
 		}
 	}

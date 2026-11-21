@@ -84,9 +84,44 @@ export function buildGridFromMessage (netGrid) {
   newGrid.darkAreas = (netGrid.darkAreas ?? []).map((d) => ({ x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? 0, h: d.h ?? 0 }))
   newGrid.rebuildTopTileMap()
   // continuous-pan: the maps around this one, drawn at their offsets.
+  // A cached neighbour (sent before) comes as its id only: resolveNeighbours.
+  newGrid.originX = netGrid.originX ?? 0
+  newGrid.originY = netGrid.originY ?? 0
   newGrid.neighbours = (netGrid.neighbours ?? [])
-    .map((n) => ({ grid: buildGridFromMessage(n.grid), offsetX: n.offsetX ?? 0, offsetY: n.offsetY ?? 0 }))
-    .filter((n) => n.grid != null)
+    .map((n) => ({
+      gridId: n.grid?.gridId ?? null,
+      cached: n.cached === true,
+      grid: n.cached ? null : buildGridFromMessage(n.grid),
+      offsetX: n.offsetX ?? 0,
+      offsetY: n.offsetY ?? 0
+    }))
 
   return newGrid
+}
+
+/**
+ * Fill in cached neighbours from the maps this client was sent before
+ * (cache: Map of "world/grid" -> Grid), and remember the new ones. The
+ * cache is dropped when the world changes (the server's record of what it
+ * sent is too).
+ */
+export function resolveNeighbours (grid, cache) {
+  if (grid == null || cache == null) {
+    return grid
+  }
+  if (cache.world !== grid.worldId) {
+    cache.clear()
+    cache.world = grid.worldId
+  }
+  const key = (id) => `${grid.worldId}/${id}`
+  cache.set(key(grid.gridId), grid)
+  for (const n of grid.neighbours ?? []) {
+    if (n.cached) {
+      n.grid = cache.get(key(n.gridId)) ?? null
+    } else if (n.grid != null) {
+      cache.set(key(n.gridId ?? n.grid.gridId), n.grid)
+    }
+  }
+  grid.neighbours = (grid.neighbours ?? []).filter((n) => n.grid != null)
+  return grid
 }

@@ -175,6 +175,8 @@ func (s *serverInterface) loadPlayerWorld(rp *RemotePlayer, worldId string) erro
 	rp.Entity.X = spawnX
 	rp.Entity.Y = spawnY
 	rp.NeedsGridUpdate = true
+	// (Re)loaded: the client is sent every map afresh (continuous-pan).
+	rp.sentGrids = nil
 
 	log.WithFields(log.Fields{
 		"player": rp.Username,

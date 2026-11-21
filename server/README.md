@@ -10,10 +10,14 @@ The Greyvar server that clients connect to.
   the next map.
 - `continuous-pan` (experimental): the camera stays centred on the player,
   and the maps around the current one are drawn too, so the world reads as
-  one map. Walking off an edge re-centres without a scroll. Interiors still
-  show alone. Entities on the maps next door are shown (and move), but you
-  use things and collide only on the map you are on. Crops growing next door
-  update when you walk over.
+  one map. You can stand across a seam (collision checks both maps), and
+  the map changes when your centre crosses it, at the same spot: nothing
+  jumps. The client draws in world coordinates (the `.world` layout), keeps
+  the 3x3 of maps around you, bakes the neighbours' still tiles into one
+  image each, hides maps off screen, and is sent a map's tiles only once.
+  Interiors still show alone. Entities next door are shown (and move), but
+  you use things only on the map you are on. Crops next door update when you
+  walk over.
 
 `GREYVAR_LISTEN` (default `0.0.0.0:8443`) changes the listen address, e.g. to
 run a second server with another mode alongside.

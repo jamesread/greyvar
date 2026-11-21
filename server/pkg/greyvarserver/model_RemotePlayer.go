@@ -75,6 +75,11 @@ type RemotePlayer struct {
 	luaDialog *luaDialog
 	// pendingQuestLog: their quest log, to send next frame (lua_quests.go).
 	pendingQuestLog *pb.QuestLog
+	// continuous-pan (camera.go): keep KnownEntities over a seam crossing;
+	// sentGrids: maps whose tiles this client already has (in sentGridsWorld).
+	keepKnownEntities bool
+	sentGrids         map[string]bool
+	sentGridsWorld    string
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64

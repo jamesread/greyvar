@@ -114,6 +114,11 @@ func (s *serverInterface) isTraversableOnGrid(worldId string, gridId string, x i
 		return false
 	}
 
+	// continuous-pan: the player can stand across an outdoor map's edge.
+	if s.continuousPan() && outdoorGrid(gridId) {
+		return s.traversableAcross(worldId, gridId, grid, x, y)
+	}
+
 	if !entityWithinGridBounds(grid, x, y) {
 		return false
 	}

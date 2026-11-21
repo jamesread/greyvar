@@ -318,6 +318,7 @@ export default class GridScene extends Phaser.Scene {
 
   update() {
     this.updateSyncedTiles()
+    this.cullMapViews()
     updateDebugPos(this)
     this.updateOcclusionGhost()
 
@@ -544,58 +545,217 @@ export default class GridScene extends Phaser.Scene {
     }
   }
 
-  renderGrid() {
-    this.renderProps()
-    // name -> { layer, cells: Map("row,col" -> GameObject) } so server-owned
-    // layers (crops) can be patched one cell at a time by TileChange messages.
-    this.gridLayers = new Map()
-    if (this.grid.layers?.length > 0) {
-      for (const layerDef of this.grid.layers) {
-        const entry = this.ensureGridLayer(layerDef.name)
+  /**
+   * Draw the maps as "map views": the current map, and in continuous-pan
+   * (server CAMERA_MODE) the maps around it, each at its place in the world.
+   * Views are kept while they stay in the 3x3 around the player and
+   * removed when they leave it; views off screen are hidden (cullMapViews).
+   * Crossing a seam only syncs the views: nothing already drawn moves.
+   */
+  renderGrid () {
+    this.mapViews = this.mapViews ?? new Map()
+    const want = this.wantedMapViews()
+    const ids = new Set(want.map((w) => w.id))
+    for (const [id, view] of this.mapViews) {
+      if (!ids.has(id)) {
+        this.destroyMapView(view)
+        this.mapViews.delete(id)
+      }
+    }
+    for (const w of want) {
+      const view = this.mapViews.get(w.id)
+      // The current map is redrawn from its fresh data (crops may have
+      // grown); baked neighbours drawn before stay as they are.
+      if (view != null && !w.current && view.bakedKey != null && view.x === w.x && view.y === w.y) {
+        continue
+      }
+      if (view != null) {
+        this.destroyMapView(view)
+      }
+      this.mapViews.set(w.id, this.buildMapView(w))
+    }
+    const current = this.mapViews.get(want[0].id)
+    this.currentMapView = current
+    this.gridLayers = current.layers
+    this.propImages = [...this.mapViews.values()].flatMap((v) => v.props)
+    this.aboveCells = new Set([...this.mapViews.values()].flatMap((v) => [...v.aboveKeys]))
+    this.cullMapViews(true)
+  }
+
+  /** The maps to show: [{id, grid, x, y, current}], current first. */
+  wantedMapViews () {
+    const pan = continuousPan()
+    const ox = pan ? (this.grid.originX ?? 0) : 0
+    const oy = pan ? (this.grid.originY ?? 0) : 0
+    const out = [{ id: this.grid.gridId ?? '(current)', grid: this.grid, x: ox, y: oy, current: true }]
+    if (pan) {
+      for (const n of this.grid.neighbours ?? []) {
+        if (n.grid != null) {
+          out.push({ id: n.grid.gridId, grid: n.grid, x: ox + n.offsetX, y: oy + n.offsetY, current: false })
+        }
+      }
+    }
+    return out
+  }
+
+  buildMapView ({ id, grid, x, y, current }) {
+    if (!current) {
+      return this.buildBakedMapView({ id, grid, x, y })
+    }
+    const view = {
+      id,
+      x,
+      y,
+      w: (grid.colCount ?? 16) * 16,
+      h: (grid.rowCount ?? 16) * 16,
+      layers: new Map(),
+      base: null,
+      above: [],
+      aboveKeys: new Set(),
+      props: [],
+      visible: true
+    }
+    if (grid.layers?.length > 0) {
+      for (const layerDef of grid.layers) {
+        const entry = this.viewLayer(view, layerDef.name)
         for (const tile of layerDef.tiles ?? []) {
-          this.renderTileInto(entry, tile)
+          this.renderTileInto(entry, tile, view)
         }
       }
     } else {
-      this.renderGridIntoLayer(this.grid, 0, 0, this.layerGrid)
+      view.base = this.add.layer()
+      this.layerGrid.add(view.base)
+      this.renderTiles(grid.allTiles(), this.viewTileOpts(view, view.base))
     }
-    this.renderNeighbours()
+    for (const prop of grid.props ?? []) {
+      this.addPropImage(prop, x, y, view.props)
+    }
+    return view
+  }
+
+  viewTileOpts (view, layer) {
+    return { offsetX: view.x, offsetY: view.y, layer, collect: view.above, aboveKeys: view.aboveKeys }
+  }
+
+  viewLayer (view, name) {
+    let entry = view.layers.get(name)
+    if (entry == null) {
+      const layer = this.add.layer()
+      this.layerGrid.add(layer)
+      entry = { layer, cells: new Map() }
+      view.layers.set(name, entry)
+    }
+    return entry
   }
 
   /**
-   * continuous-pan (server CAMERA_MODE): the maps around this one, at their
-   * offsets, so the world reads as one map. Their tiles are scenery only:
-   * the player walks onto them by crossing the edge (reorigin).
+   * A neighbouring map, baked: its still tiles are drawn once into a
+   * texture and shown as one image (hundreds of tile objects become one).
+   * Animated tiles (water), tiles drawn over characters and props stay
+   * live. Neighbours only change by being redrawn when you cross to them.
    */
-  renderNeighbours () {
-    for (const n of this.grid?.neighbours ?? []) {
-      const opts = { offsetX: n.offsetX, offsetY: n.offsetY, layer: this.layerGrid, neighbour: true }
-      if (n.grid.layers?.length > 0) {
-        for (const layerDef of n.grid.layers) {
-          this.renderTiles(layerDef.tiles ?? [], opts)
-        }
-      } else {
-        this.renderTiles(n.grid.allTiles(), opts)
-      }
-      for (const prop of n.grid.props ?? []) {
-        this.addPropImage(prop, n.offsetX, n.offsetY)
-      }
+  buildBakedMapView ({ id, grid, x, y }) {
+    const view = {
+      id,
+      x,
+      y,
+      w: (grid.colCount ?? 16) * 16,
+      h: (grid.rowCount ?? 16) * 16,
+      layers: new Map(),
+      base: null,
+      above: [],
+      aboveKeys: new Set(),
+      props: [],
+      visible: true
     }
+    const still = this.make.container({ x: 0, y: 0 }, false)
+    view.base = this.add.layer() // animated tiles
+    this.layerGrid.add(view.base)
+    const opts = { ...this.viewTileOpts(view, still), animLayer: view.base }
+    const tiles = grid.layers?.length > 0 ? grid.layers.flatMap((l) => l.tiles ?? []) : grid.allTiles()
+    this.renderTiles(tiles, opts)
+    this.bakeCount = (this.bakeCount ?? 0) + 1
+    const key = `mapbake:${id}:${this.bakeCount}`
+    const dt = this.textures.addDynamicTexture(key, view.w, view.h)
+    if (dt != null) {
+      dt.draw(still, -x, -y)
+      // (No setFilter here: on a dynamic texture it clears what was drawn;
+      // the game's pixelArt setting already filters NEAREST.)
+      dt.render()
+      const img = this.add.image(x, y, key).setOrigin(0)
+      img.setVertexRoundMode('off')
+      this.layerGrid.addAt(img, 0)
+      view.bakedImage = img
+      view.bakedKey = key
+    }
+    still.destroy(true)
+    for (const prop of grid.props ?? []) {
+      this.addPropImage(prop, x, y, view.props)
+    }
+    return view
+  }
+
+  destroyMapView (view) {
+    view.bakedImage?.destroy()
+    if (view.bakedKey != null && this.textures.exists(view.bakedKey)) {
+      this.textures.remove(view.bakedKey)
+    }
+    for (const { layer } of view.layers.values()) {
+      layer.destroy(true)
+    }
+    view.base?.destroy(true)
+    for (const o of [...view.above, ...view.props]) {
+      o.destroy()
+    }
+  }
+
+  /** Drop every map view (a scroll transition or a new scene redraws). */
+  clearMapViews () {
+    for (const view of this.mapViews?.values() ?? []) {
+      this.destroyMapView(view)
+    }
+    this.mapViews = new Map()
+    this.propImages = []
+    this.aboveCells?.clear()
   }
 
   /**
-   * Draw the grid's props (furniture, decor): stand props join the
-   * entities and sort by their base with the characters; floor and wall
-   * props go under them.
+   * Hide map views the camera can't see (a margin keeps edges drawn while
+   * walking): only what is on screen is rendered.
    */
-  renderProps () {
-    this.clearProps()
-    for (const prop of this.grid?.props ?? []) {
-      this.addPropImage(prop, 0, 0)
+  cullMapViews (force = false) {
+    if (this.mapViews == null || this.mapViews.size < 2) {
+      return
+    }
+    const cam = this.cameras.main
+    const v = cam?.worldView
+    if (v == null || v.width === 0) {
+      return
+    }
+    const m = 48
+    for (const view of this.mapViews.values()) {
+      const visible = view === this.currentMapView || (
+        view.x < v.right + m && view.x + view.w > v.x - m &&
+        view.y < v.bottom + m && view.y + view.h > v.y - m)
+      if (visible === view.visible && !force) {
+        continue
+      }
+      view.visible = visible
+      for (const { layer } of view.layers.values()) {
+        layer.setVisible(visible)
+      }
+      view.base?.setVisible(visible)
+      view.bakedImage?.setVisible(visible)
+      for (const o of view.above) {
+        o.setVisible(visible)
+      }
+      for (const o of view.props) {
+        o.setVisible(visible)
+      }
     }
   }
 
-  addPropImage (prop, offsetX, offsetY) {
+  addPropImage (prop, offsetX, offsetY, into) {
     if (!prop.atlasKey || !this.textures.exists(prop.atlasKey)) {
       return
     }
@@ -606,7 +766,7 @@ export default class GridScene extends Phaser.Scene {
     img.sortY = propSortY(placed)
     const layer = prop.kind === 'stand' ? this.layerEntities : (this.layerFloorEntities ?? this.layerEntities)
     layer.add(img)
-    this.propImages.push(img)
+    into.push(img)
   }
 
   /**
@@ -637,33 +797,24 @@ export default class GridScene extends Phaser.Scene {
     this.darkKey = key
     const g = this.darkGfx
     g.clear()
-    for (const c of darknessCells(areas, lx, ly, radius)) {
+    // Dark rooms come in the map's coordinates; continuous-pan draws in
+    // world coordinates (the map's origin).
+    const ox = continuousPan() ? (this.grid.originX ?? 0) : 0
+    const oy = continuousPan() ? (this.grid.originY ?? 0) : 0
+    for (const c of darknessCells(areas, lx - ox, ly - oy, radius)) {
       g.fillStyle(0x05040a, c.a)
-      g.fillRect(c.x, c.y, DARK_CELL, DARK_CELL)
+      g.fillRect(c.x + ox, c.y + oy, DARK_CELL, DARK_CELL)
     }
   }
 
-  clearProps () {
-    for (const img of this.propImages ?? []) {
-      img.destroy()
-    }
-    this.propImages = []
-  }
-
+  /** A named layer of the current map (TileChanges patch it). */
   ensureGridLayer (name) {
-    let entry = this.gridLayers.get(name)
-    if (entry == null) {
-      const layer = this.add.layer()
-      this.layerGrid.add(layer)
-      entry = { layer, cells: new Map() }
-      this.gridLayers.set(name, entry)
-    }
-    return entry
+    return this.viewLayer(this.currentMapView, name)
   }
 
-  renderTileInto (entry, tile) {
+  renderTileInto (entry, tile, view = this.currentMapView) {
     const before = entry.layer.list.length
-    this.renderTile(tile, { offsetX: 0, offsetY: 0, layer: entry.layer })
+    this.renderTile(tile, this.viewTileOpts(view, entry.layer))
     if (entry.layer.list.length > before) {
       entry.cells.set(`${tile.row},${tile.col}`, entry.layer.list[entry.layer.list.length - 1])
     }
@@ -671,7 +822,7 @@ export default class GridScene extends Phaser.Scene {
 
   /** Server TileChange: replace (or clear) one cell of a named layer. */
   onTileChange (change) {
-    if (this.isScrollTransitioning || this.gridLayers == null) {
+    if (this.isScrollTransitioning || this.awaitingMapTextures || this.gridLayers == null) {
       this.pendingTileChanges = [...(this.pendingTileChanges ?? []), change]
       return
     }
@@ -714,9 +865,8 @@ export default class GridScene extends Phaser.Scene {
     let layer = opts.layer ?? this.layerGrid
     if (tile.above && this.layerAbove != null && layer !== this.incomingLayer) {
       layer = this.layerAbove
-      if (!opts.neighbour) {
-        this.aboveCells?.add(`${tile.row},${tile.col}`)
-      }
+      // World cells (maps sit on the 16px grid), for the occlusion ghost.
+      opts.aboveKeys?.add(`${Math.floor((offsetY + tile.row * tileSize) / tileSize)},${Math.floor((offsetX + tile.col * tileSize) / tileSize)}`)
     }
 
     // Integer top-left cell origin. Keep vertex rounding off under camera zoom:
@@ -727,7 +877,12 @@ export default class GridScene extends Phaser.Scene {
     const flipped = !!(tile.textureHorizontalFlip || tile.textureVerticalFlip)
     const useCenter = rotated || flipped
 
-    if (this.renderAnimatedTile(tile, cellX, cellY, useCenter, layer)) {
+    // Baked maps keep their animated tiles live (opts.animLayer).
+    const animLayer = layer === this.layerAbove ? layer : (opts.animLayer ?? layer)
+    if (this.renderAnimatedTile(tile, cellX, cellY, useCenter, animLayer)) {
+      if (layer === this.layerAbove) {
+        opts.collect?.push(layer.list[layer.list.length - 1])
+      }
       return
     }
 
@@ -752,6 +907,9 @@ export default class GridScene extends Phaser.Scene {
     img.flipX = tile.textureHorizontalFlip
     img.flipY = tile.textureVerticalFlip
     layer.add(img)
+    if (layer === this.layerAbove) {
+      opts.collect?.push(img)
+    }
   }
 
   // Tiles with a Tiled <animation> become looping sprites. Returns false for
@@ -864,45 +1022,29 @@ export default class GridScene extends Phaser.Scene {
   }
 
   /**
-   * continuous-pan: the player crossed into the next map. Everything moves
-   * by the map's offset in one step (entities, camera, then the tiles are
-   * redrawn around the new map), so nothing visibly jumps. False if the
-   * new maps need textures not loaded yet (the caller rebuilds instead).
+   * continuous-pan: the player crossed a seam onto the next map. Positions
+   * are world positions (the map's origin is added), so the player and
+   * everything else stay where they are: only the map views are synced (a
+   * map that left the 3x3 goes, a new one is drawn).
    */
-  reorigin (newGrid) {
-    const dx = newGrid.transition?.scrollDeltaX ?? 0
-    const dy = newGrid.transition?.scrollDeltaY ?? 0
-    if (this.isScrollTransitioning || this.isWarping || (dx === 0 && dy === 0)) {
+  crossInto (newGrid) {
+    if (this.isScrollTransitioning || this.isWarping) {
       return false
     }
-    this.queueGridTextureLoads(newGrid)
-    if (this.load.list.size > 0 || this.load.isLoading()) {
-      return false
-    }
-    for (const ent of Object.values(this.entities)) {
-      ent.x -= dx
-      ent.y -= dy
-      if (ent.moveTween != null) {
-        ent.moveTween.stop()
-        ent.moveTween = null
-      }
-      if (ent.moveTarget != null) {
-        ent.moveTarget = { x: ent.moveTarget.x - dx, y: ent.moveTarget.y - dy }
-      }
-      if (ent.img != null) {
-        ent.img.x -= dx
-        ent.img.y -= dy
-      }
-    }
-    const cam = this.cameras.main
-    cam.scrollX -= dx
-    cam.scrollY -= dy
-    this.layerGrid.removeAll(true)
-    this.layerAbove?.removeAll(true)
-    this.aboveCells?.clear()
-    this.darkKey = null
     this.grid = newGrid
     window.gameState.grid = newGrid
+    this.darkKey = null
+    this.queueGridTextureLoads(newGrid)
+    if (this.load.list.size > 0 || this.load.isLoading()) {
+      this.awaitingMapTextures = true
+      this.load.once('complete', () => {
+        this.awaitingMapTextures = false
+        this.renderGrid()
+        this.flushPendingTileChanges()
+      })
+      this.load.start()
+      return true
+    }
     this.renderGrid()
     this.flushPendingTileChanges()
     if (isCollisionDebugEnabled()) {
@@ -1118,6 +1260,7 @@ export default class GridScene extends Phaser.Scene {
       this.incomingLayer = null
     }
 
+    this.clearMapViews()
     this.layerGrid.removeAll(true)
     this.layerAbove?.removeAll(true)
     this.aboveCells?.clear()

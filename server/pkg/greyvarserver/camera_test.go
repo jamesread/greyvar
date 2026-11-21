@@ -95,3 +95,65 @@ func TestMapPanIsUnchanged(t *testing.T) {
 		t.Fatal("map-pan doesn't show the next map's entities")
 	}
 }
+
+// Walking east across the plaza's edge in continuous-pan: the world
+// position goes up by one step per move, with no jump at the seam; the map
+// changes when the centre crosses, entities stay known, and maps already
+// sent come as cached stubs.
+func TestContinuousPanSeamIsSmooth(t *testing.T) {
+	s := tailorServer(t)
+	s.cameraMode = cameraContinuousPan
+	rp := playerOnFor(s, "p-seam")
+	rp.Entity.X, rp.Entity.Y = 226, 118
+	rp.KnownEntities = map[int64]*Entity{}
+	g0 := generateGridUpdate(s, rp)
+	if g0.OriginX != 256 || g0.OriginY != 256 {
+		t.Fatalf("1.1's world origin: %d,%d", g0.OriginX, g0.OriginY)
+	}
+	frameSpawnEntities(s, rp)
+	known := len(rp.KnownEntities)
+
+	worldX := func() int32 { ox, _ := s.worldOrigin(rp.CurrentWorldId, rp.CurrentGridId); return ox + rp.Entity.X }
+	last := worldX()
+	crossedAt := int32(-1)
+	for i := 0; i < 20; i++ {
+		s.frameTime += 70_000_000
+		processMoveRequest(s, rp, &pb.MoveRequest{X: 1})
+		now := worldX()
+		if now-last != int32(DISTANCE_PER_REQUEST) {
+			t.Fatalf("move %d: world x %d -> %d on %s (x=%d)", i, last, now, rp.CurrentGridId, rp.Entity.X)
+		}
+		last = now
+		if rp.CurrentGridId == "1.2.tmj" && crossedAt < 0 {
+			crossedAt = rp.Entity.X
+		}
+	}
+	if crossedAt < -entitySizePx/2 || crossedAt > 0 {
+		t.Fatalf("the map should change as the centre crosses (x just below 0), got %d", crossedAt)
+	}
+	if !rp.keepKnownEntities || !rp.NeedsGridUpdate {
+		t.Fatal("a crossing keeps the entities")
+	}
+	frameGridUpdates(s, rp)
+	if len(rp.KnownEntities) < known/2 {
+		t.Fatalf("known entities kept over the seam: %d of %d", len(rp.KnownEntities), known)
+	}
+	g := rp.currentFrame.Grid
+	cached := 0
+	for _, n := range g.Neighbours {
+		if n.Cached {
+			cached++
+		}
+	}
+	if g.OriginX != 512 || cached < 4 {
+		t.Fatalf("1.2 at 512 with the maps already sent cached: origin %d, %d cached", g.OriginX, cached)
+	}
+	// Walking back crosses back at the same line.
+	for i := 0; i < 20 && rp.CurrentGridId == "1.2.tmj"; i++ {
+		s.frameTime += 70_000_000
+		processMoveRequest(s, rp, &pb.MoveRequest{X: -1})
+	}
+	if rp.CurrentGridId != "1.1.tmj" || rp.Entity.X < 240 {
+		t.Fatalf("back on 1.1 at its east edge: %s x=%d", rp.CurrentGridId, rp.Entity.X)
+	}
+}

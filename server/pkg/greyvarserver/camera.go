@@ -20,6 +20,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/jamesread/greyvar/datlib/gridfiles"
 	"github.com/jamesread/greyvar/server/pkg/worlds"
 	log "github.com/sirupsen/logrus"
 )
@@ -132,4 +133,140 @@ func (s *serverInterface) visibleEntities(p *RemotePlayer) []visibleEntity {
 type visibleEntity struct {
 	e      *Entity
 	dx, dy int32
+}
+
+// traversableAcross is isTraversableOnGrid for continuous-pan on an
+// outdoor map: the player may stand across an edge (x from -15 to width-1),
+// each part of their box colliding with the map it is over. A missing,
+// locked or indoor neighbour is a wall. This is what lets the map change
+// at the seam without a jump (crossSeam).
+func (s *serverInterface) traversableAcross(worldId, gridId string, grid *gridfiles.Grid, x, y int32) bool {
+	w, h, _, _ := gridPixelBounds(grid)
+	if x <= -entitySizePx || y <= -entitySizePx || x >= w || y >= h {
+		return false
+	}
+	world := s.loadedWorlds[worldId]
+	hb := playerHitbox
+	floorDiv := func(a, b int32) int32 {
+		q := a / b
+		if a%b != 0 && a < 0 {
+			q--
+		}
+		return q
+	}
+	minRow, maxRow := floorDiv(y+hb.Y, tileSizePx), floorDiv(y+hb.Y+hb.H-1, tileSizePx)
+	minCol, maxCol := floorDiv(x+hb.X, tileSizePx), floorDiv(x+hb.X+hb.W-1, tileSizePx)
+	rows, cols := int32(grid.RowCount), int32(grid.ColCount)
+	for row := minRow; row <= maxRow; row++ {
+		for col := minCol; col <= maxCol; col++ {
+			dRow, dCol := int32(0), int32(0)
+			if row < 0 {
+				dRow = -1
+			} else if row >= rows {
+				dRow = 1
+			}
+			if col < 0 {
+				dCol = -1
+			} else if col >= cols {
+				dCol = 1
+			}
+			g, gid := grid, gridId
+			if dRow != 0 || dCol != 0 {
+				if world == nil {
+					return false
+				}
+				id, ok := worlds.AdjacentGridId(world, gridId, int(dRow), int(dCol))
+				if !ok || !outdoorGrid(id) || s.gridLocked(worldId, id) != "" {
+					return false
+				}
+				g, gid = world.Grids[id], id
+				if g == nil || int32(g.RowCount) != rows || int32(g.ColCount) != cols {
+					return false
+				}
+			}
+			_ = gid
+			lr, lc := row-dRow*rows, col-dCol*cols
+			tile := s.tileAtGridCell(g, uint32(lr), uint32(lc))
+			// The neighbour's tile, with the player in its coordinates.
+			if tileBlocksEntity(tile, uint32(lr), uint32(lc), x-dCol*cols*tileSizePx, y-dRow*rows*tileSizePx) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// crossSeam (continuous-pan): once the player's centre is over the next
+// map, they move onto it at exactly the same spot in its coordinates, so
+// nothing on screen moves.
+func (s *serverInterface) crossSeam(rp *RemotePlayer) bool {
+	grid := s.gridForPlayer(rp)
+	world := s.worldForPlayer(rp)
+	if grid == nil || world == nil || !outdoorGrid(rp.CurrentGridId) {
+		return false
+	}
+	w, h, _, _ := gridPixelBounds(grid)
+	cx, cy := rp.Entity.X+entitySizePx/2, rp.Entity.Y+entitySizePx/2
+	dRow, dCol := 0, 0
+	switch {
+	case cx < 0:
+		dCol = -1
+	case cx >= w:
+		dCol = 1
+	}
+	switch {
+	case cy < 0:
+		dRow = -1
+	case cy >= h:
+		dRow = 1
+	}
+	if dRow == 0 && dCol == 0 {
+		return false
+	}
+	dest, ok := worlds.AdjacentGridId(world, rp.CurrentGridId, dRow, dCol)
+	if !ok {
+		return false
+	}
+	return s.crossToGrid(rp, dest, rp.Entity.X-int32(dCol)*w, rp.Entity.Y-int32(dRow)*h)
+}
+
+// worldOrigin is a grid's top-left in the world layout (continuous-pan
+// clients place maps and entities by it).
+func (s *serverInterface) worldOrigin(worldId, gridId string) (int32, int32) {
+	world := s.loadedWorlds[worldId]
+	if world == nil {
+		return 0, 0
+	}
+	pl, ok := worlds.PlacementForGrid(world, gridId)
+	if !ok {
+		return 0, 0
+	}
+	return int32(pl.X), int32(pl.Y)
+}
+
+// crossToGrid is continuous-pan's change of map at a seam: the player keeps
+// their exact spot (in the new map's coordinates), the entities they know
+// stay known (no despawn and respawn), and the client keeps what it drew.
+func (s *serverInterface) crossToGrid(rp *RemotePlayer, destId string, x, y int32) bool {
+	if msg := s.gridLocked(rp.CurrentWorldId, destId); msg != "" {
+		rp.PendingHudMessage = &msg
+		rp.PendingHudEntityId = 0
+		return false
+	}
+	world := s.worldForPlayer(rp)
+	if world == nil || world.Grids[destId] == nil {
+		return false
+	}
+	from := rp.CurrentGridId
+	dx, dy, _ := worlds.ScrollDeltaBetween(world, from, destId)
+	rp.PendingGridTransition = &GridTransitionInfo{FromGridId: from, ScrollDeltaX: dx, ScrollDeltaY: dy}
+	rp.CurrentGridId = destId
+	rp.Entity.GridId = destId
+	rp.Entity.X, rp.Entity.Y = x, y
+	rp.NeedsGridUpdate = true
+	rp.keepKnownEntities = true
+	clearSignHud(rp)
+	rp.ActiveEntityIds = make(map[int64]bool)
+	log.WithFields(log.Fields{"player": rp.Username, "fromGrid": from, "toGrid": destId, "x": x, "y": y}).Info("Player crossed a map seam")
+	return true
 }

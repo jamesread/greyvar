@@ -4,6 +4,8 @@
 // the console is open are left alone. A move key cancels the walk on the
 // server.
 
+import { fromWorld } from './cameraMode.js'
+
 const TAP_MAX_MOVE_PX = 10
 const TAP_MAX_MS = 600
 
@@ -55,6 +57,8 @@ export function initClickToWalk (scene) {
     const x = Math.round(p.x)
     const y = Math.round(p.y)
     showMarker(scene, x, y)
-    window.serverConnection.sendClientRequest({ walkToRequest: { x, y } })
+    // The server takes the current map's coordinates (continuous-pan draws
+    // in world coordinates: cameraMode.js).
+    window.serverConnection.sendClientRequest({ walkToRequest: fromWorld(x, y, window.gameState?.grid) })
   })
 }

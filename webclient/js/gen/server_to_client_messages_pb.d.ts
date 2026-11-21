@@ -1001,6 +1001,20 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
    * @generated from field: repeated greyvarproto.NeighbourGrid neighbours = 12;
    */
   neighbours: NeighbourGrid[];
+
+  /**
+   * continuous-pan: this map's top-left in the world layout. The client
+   * adds it to every position it is sent (and takes it off positions it
+   * sends), so maps and entities keep their place when the map changes.
+   *
+   * @generated from field: int32 originX = 13;
+   */
+  originX: number;
+
+  /**
+   * @generated from field: int32 originY = 14;
+   */
+  originY: number;
 };
 
 /**
@@ -1429,6 +1443,13 @@ export declare type NeighbourGrid = Message<"greyvarproto.NeighbourGrid"> & {
    * @generated from field: int32 offsetY = 3;
    */
   offsetY: number;
+
+  /**
+   * The client already has this map (sent before): grid holds only its id.
+   *
+   * @generated from field: bool cached = 4;
+   */
+  cached: boolean;
 };
 
 /**

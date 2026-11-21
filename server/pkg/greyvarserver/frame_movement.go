@@ -63,7 +63,9 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 	fields["toX"] = newX
 	fields["toY"] = newY
 
-	if s.tryEdgeTransition(rp, mr, newX, newY) {
+	// continuous-pan walks across edges as ordinary moves (crossSeam
+	// below); map-pan changes map at the edge.
+	if !s.continuousPan() && s.tryEdgeTransition(rp, mr, newX, newY) {
 		rp.TimeOfLastMoveRequest = s.frameTime
 		log.WithFields(fields).Debug("MoveRequest triggered grid transition")
 		s.processEntityInteractions(rp)
@@ -90,6 +92,10 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 	fields["toY"] = destY
 
 	log.WithFields(fields).Debug("MoveRequest accepted")
+
+	if s.continuousPan() && s.crossSeam(rp) {
+		log.WithFields(fields).Debug("MoveRequest crossed a map seam")
+	}
 
 	s.processEntityInteractions(rp)
 

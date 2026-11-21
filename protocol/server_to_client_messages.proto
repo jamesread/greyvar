@@ -255,6 +255,11 @@ message Grid {
 	// continuous-pan: the maps around this one, drawn at their offset (in
 	// pixels, from this map's top-left). Each has no neighbours of its own.
 	repeated NeighbourGrid neighbours = 12;
+	// continuous-pan: this map's top-left in the world layout. The client
+	// adds it to every position it is sent (and takes it off positions it
+	// sends), so maps and entities keep their place when the map changes.
+	int32 originX = 13;
+	int32 originY = 14;
 }
 
 // A dark area in map pixels.
@@ -361,4 +366,6 @@ message NeighbourGrid {
 	Grid grid = 1;
 	int32 offsetX = 2;
 	int32 offsetY = 3;
+	// The client already has this map (sent before): grid holds only its id.
+	bool cached = 4;
 }

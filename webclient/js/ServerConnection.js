@@ -1,6 +1,6 @@
 import { showDialog } from './dialog.js'
 import { greyvarproto } from './greyvarproto.js'
-import { buildGridFromMessage } from './gridFromMessage.js'
+import { buildGridFromMessage, resolveNeighbours } from './gridFromMessage.js'
 import { normalizeEntityStateChange } from './entityUtils.js'
 import { logGreyvar } from './sceneDebug.js'
 import { reconnectDelayMs, setDisconnectedBanner } from './reconnect.js'
@@ -85,9 +85,13 @@ export default class ServerConnection {
       window.gameState.onEntdef(entdef)
     }
 
-    const newGrid = buildGridFromMessage(receivedMessage.grid)
+    window.gameState.gridCache = window.gameState.gridCache ?? new Map()
+    const newGrid = resolveNeighbours(buildGridFromMessage(receivedMessage.grid), window.gameState.gridCache)
 
     if (newGrid != null) {
+      // Positions after this are in this map's coordinates (cameraMode.js),
+      // even while a warp still fades out the old one.
+      window.gameState.receivedGrid = newGrid
       const previousGridId = window.gameState.grid?.gridId ?? null
       const previousWorldId = window.gameState.grid?.worldId ?? null
       const nextGridId = newGrid.gridId ?? receivedMessage.grid?.gridId ?? receivedMessage.grid?.title ?? null

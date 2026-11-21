@@ -1,5 +1,5 @@
 import GridScene from './scenes/GridScene.js'
-import { continuousPan } from './cameraMode.js'
+import { continuousPan, toWorld } from './cameraMode.js'
 import { loadSavedAppearance, restoreRequest } from './sprites/appearanceStore.js'
 import { normalizeEntitySpawn, normalizeEntityPosition, entityId } from './entityUtils.js'
 import { logGreyvar, sceneSnapshot } from './sceneDebug.js'
@@ -64,7 +64,7 @@ export default class GameState {
 
   onGridTransition (g) {
     // continuous-pan: no scroll, the scene re-centres on the new map.
-    if (continuousPan() && this.gridScene?.reorigin?.(g)) {
+    if (continuousPan() && this.gridScene?.crossInto?.(g)) {
       this.grid = g
       return
     }
@@ -268,7 +268,7 @@ export default class GameState {
   }
 
   onEntitySpawn (ent) {
-    const normalized = normalizeEntitySpawn(ent)
+    const normalized = toWorld(normalizeEntitySpawn(ent), this.receivedGrid ?? this.grid)
 
     if (normalized.entityId == null) {
       return
@@ -294,7 +294,7 @@ export default class GameState {
 
     // Normalize first: proto3 omits zero-valued fields, so an entry at x=0 or
     // y=0 (right/down edge transitions) would otherwise arrive as undefined.
-    const normalized = normalizeEntityPosition(entpos)
+    const normalized = toWorld(normalizeEntityPosition(entpos), this.receivedGrid ?? this.grid)
 
     if (this.gridScene.handleTransitionEntityPosition?.(normalized)) {
       return
