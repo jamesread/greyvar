@@ -89,5 +89,33 @@ modes. Example: `beach` on isleOfStarting 1.0.
 (`ev.player`, `ev.area` = the name); `area_enter` / `area_leave` events are
 raised too.
 
+### Entities
+
+| Call | Does |
+|---|---|
+| `greyvar.entities{world=, grid=, type=, id=}` | matching entities (all filters optional; never players) |
+| `greyvar.spawn{type=, world=, grid=, x=, y=, props={}}` | a new entity of an entdef type on a cell |
+| `e:set_state(s)` | change its state (doors whose `open_when` names it react) |
+| `e:set_prop(k, v)` | change a property (e.g. a sign's `msg`) |
+| `e:remove()` | take it out of the world |
+
+### Timers
+
+| Call | Does |
+|---|---|
+| `greyvar.after(seconds, fn)` | run `fn` once, later; returns an id |
+| `greyvar.every(seconds, fn)` | run `fn` repeatedly; returns an id |
+| `greyvar.cancel(id)` | stop a timer |
+
+### Saved state
+
+Survives restarts: numbers, strings, booleans and tables of them, saved as
+JSON in `$GREYVAR_STATE_DIR/modes/<mode>.json`.
+
+| Call | Does |
+|---|---|
+| `greyvar.get(key)` / `greyvar.set(key, value)` | the mode's own state |
+| `p:get(key)` / `p:set(key, value)` | a player's state in this mode |
+
 The rest of the API arrives with the game modes epic (greyvar-b2f) and is
 documented here as it lands.

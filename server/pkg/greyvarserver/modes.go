@@ -51,6 +51,10 @@ type gameMode struct {
 	handlers map[string][]*lua.LFunction
 	modules  map[string]lua.LValue
 	errors   int // script errors so far (for tests and diagnostics)
+	// timers and saved state (lua_world.go)
+	timers    []*luaTimer
+	nextTimer int
+	state     *modeState
 }
 
 func modesDir() string {

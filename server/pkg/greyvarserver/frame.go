@@ -15,6 +15,7 @@ func (s *serverInterface) frame() {
 
 	s.tickEvents(s.frameTime)
 	s.checkAreas()
+	s.tickLuaTimers(s.frameTime)
 
 	s.tickCrops(nowMs())
 

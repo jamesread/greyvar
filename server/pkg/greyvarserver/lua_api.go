@@ -14,6 +14,7 @@ import (
 func (s *serverInterface) installLuaAPI(L *lua.LState, api *lua.LTable) {
 	s.installPlayerAPI(L, api)
 	s.installAreaAPI(L, api)
+	s.installWorldAPI(L, api)
 }
 
 // playerByID finds a connected player by id (username).
@@ -191,9 +192,14 @@ func (s *serverInterface) luaPlayer(L *lua.LState, rp *RemotePlayer) lua.LValue 
 }
 
 // luaEntity is an entity for scripts: id (map id property, else server id),
-// type, state, world, grid, x, y (cells), and its map properties.
+// type, state, world, grid, x, y (cells), and its map properties, with the
+// methods in lua_world.go.
 func (s *serverInterface) luaEntity(L *lua.LState, e *Entity) lua.LValue {
 	t := L.NewTable()
+	if meta, ok := L.GetField(L.Get(lua.RegistryIndex), "greyvar.entity").(*lua.LTable); ok {
+		L.SetMetatable(t, meta)
+	}
+	t.RawSetString("_sid", lua.LNumber(e.ServerId))
 	id := entityID(e)
 	if id == "" {
 		id = fmt.Sprint(e.ServerId)
