@@ -383,7 +383,11 @@ func TestSupplyCarts(t *testing.T) {
 	for _, lvl := range []int{4, 6, 8, 9, 12} {
 		spec := Curve(lvl, 77, nil)
 		needs := spec.Needs()
-		if len(needs) == 0 {
+		optional := lvl > 8
+		if optional && (len(needs) != 0 || len(spec.Shortcuts()) == 0) {
+			t.Fatalf("level %d: the cart should be an optional shortcut", lvl)
+		}
+		if !optional && len(needs) == 0 {
 			t.Fatalf("level %d should need supplies", lvl)
 		}
 		res, err := Build(spec, Options{})
@@ -401,8 +405,11 @@ func TestSupplyCarts(t *testing.T) {
 				for _, a := range res.Solution.Actions {
 					loads = loads || a.Entity == e.ID
 				}
-				if !loads {
+				if !loads && !optional {
 					t.Fatalf("level %d: the solution should load the cart", lvl)
+				}
+				if loads && optional {
+					t.Fatalf("level %d: the proof should not rely on the shortcut", lvl)
 				}
 			}
 		}

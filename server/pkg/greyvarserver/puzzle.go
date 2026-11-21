@@ -105,17 +105,28 @@ func (s *serverInterface) evaluateOpenWhen(worldId, gridId string, depth int) {
 		if raw == "" {
 			continue
 		}
-		conds, err := parseOpenWhen(raw)
-		if err != nil {
-			log.Warnf("entity %d (%s): %v", e.ServerId, e.Definition, err)
-			continue
-		}
-		open := true
-		for _, c := range conds {
-			if other := byID[c.ID]; other == nil || other.State != c.State {
-				open = false
+		// "a=x, b=y | c=z": open while every condition of either side holds
+		// (a rift door that a loaded supply cart also opens).
+		open := false
+		bad := false
+		for _, alt := range strings.Split(raw, "|") {
+			conds, err := parseOpenWhen(alt)
+			if err != nil {
+				log.Warnf("entity %d (%s): %v", e.ServerId, e.Definition, err)
+				bad = true
 				break
 			}
+			holds := true
+			for _, c := range conds {
+				if other := byID[c.ID]; other == nil || other.State != c.State {
+					holds = false
+					break
+				}
+			}
+			open = open || holds
+		}
+		if bad {
+			continue
 		}
 		want := "closed"
 		if open {

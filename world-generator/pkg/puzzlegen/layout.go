@@ -109,6 +109,8 @@ type Ent struct {
 	Loot     string // pot/chest loot
 	Requires string // chest: item needed (used up) to open
 	Supply   string // supply cart: items needed, item[:count]
+	Alt      bool   // supply cart: the door's second way through (AltConds)
+	AltConds []Cond // door: a second set of conditions, any set opens it
 	Msg      string // chest/sign text
 	ResetMs  int    // timed lever
 	Conds    []Cond // door
@@ -449,9 +451,13 @@ func (b *builder) lock(i int, lock Lock) error {
 			if !ok {
 				return fmt.Errorf("no space for a supply cart in room %d", i)
 			}
-			cart := &Ent{ID: b.id("cart"), Kind: KCart, Cell: c, Room: i, Supply: lock.Supply}
+			cart := &Ent{ID: b.id("cart"), Kind: KCart, Cell: c, Room: i, Supply: lock.Supply, Alt: lock.SupplyOr}
 			b.place(cart)
-			door.Conds = append(door.Conds, Cond{cart.ID, "loaded"})
+			if lock.SupplyOr {
+				door.AltConds = append(door.AltConds, Cond{cart.ID, "loaded"})
+			} else {
+				door.Conds = append(door.Conds, Cond{cart.ID, "loaded"})
+			}
 		case TimedSwitch:
 			c := b.farthest(i, door.Side[0])
 			if b.used[c] || b.reserved[c] {

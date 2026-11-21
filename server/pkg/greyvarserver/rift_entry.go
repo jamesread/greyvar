@@ -76,20 +76,23 @@ func (s *serverInterface) useRiftPortal(rp *RemotePlayer, ent *Entity, vis tiled
 	}
 	// A new rift that needs supplies: say what to bring before going in.
 	ps := s.riftState()
-	if ps.instances[ps.byKey[req.Key]] == nil && len(s.portalNeeds(rp, req)) > 0 {
+	needs, shortcuts := s.portalSupplies(rp, req)
+	if ps.instances[ps.byKey[req.Key]] == nil && len(needs)+len(shortcuts) > 0 {
 		s.startDialog(rp, ent, riftPortalDialog+req.Key)
 		return
 	}
 	s.enterPortalRift(rp, ent, req)
 }
 
-// portalNeeds is what the rift rp would open from a portal needs.
-func (s *serverInterface) portalNeeds(rp *RemotePlayer, req RiftRequest) map[string]int {
+// portalSupplies is what the rift rp would open from a portal needs, and
+// what it can optionally use as a shortcut.
+func (s *serverInterface) portalSupplies(rp *RemotePlayer, req RiftRequest) (needs, shortcuts map[string]int) {
 	level := req.Level
 	if level <= 0 {
 		level = s.riftLevelCleared(rp.Username) + 1
 	}
-	return puzzlegen.Curve(level, 1, req.Mechanics).Needs()
+	spec := puzzlegen.Curve(level, 1, req.Mechanics)
+	return spec.Needs(), spec.Shortcuts()
 }
 
 // portalRequest is the rift a portal opens (its key, level, mechanics).
@@ -157,13 +160,23 @@ func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialog
 		if portal := s.portalByKey(key); portal != nil {
 			vis, _, _ := s.entityVisualInfo(portal)
 			req := s.portalRequest(portal, vis)
-			if needs := s.portalNeeds(rp, req); len(needs) > 0 {
+			needs, shortcuts := s.portalSupplies(rp, req)
+			list := func(m map[string]int) string {
 				var lines []string
-				for _, it := range sortedKeys(needs) {
-					lines = append(lines, fmt.Sprintf("%s (you carry %d)", s.supplyLine(it, needs[it]), rp.inventoryCount(it)))
+				for _, it := range sortedKeys(m) {
+					lines = append(lines, fmt.Sprintf("%s (you carry %d)", s.supplyLine(it, m[it]), rp.inventoryCount(it)))
 				}
-				text = "The next rift has a supply cart to load. Bring:\n" + strings.Join(lines, "\n") +
+				return strings.Join(lines, "\n")
+			}
+			switch {
+			case len(needs) > 0:
+				text = "The next rift has a supply cart to load. Bring:\n" + list(needs) +
 					"\nYou can leave and come back for them: the rift waits for you."
+			case len(shortcuts) > 0:
+				text = "The next rift has a supply cart: loading it opens a door without solving that room. Optional:\n" + list(shortcuts) +
+					"\nSolving it the hard way pays more."
+			}
+			if len(needs)+len(shortcuts) > 0 {
 				options = []dialogs.Option{{Label: "Enter the rift", Action: "rift:enter"}, {Label: "Not now"}}
 			}
 		}

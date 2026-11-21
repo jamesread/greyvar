@@ -122,3 +122,38 @@ func TestClearingTeachesTheNextSupplies(t *testing.T) {
 		t.Fatalf("clear message %v", ann.PendingHudMessage)
 	}
 }
+
+// Past level 8 a cart is a shortcut: loading it opens its door even though
+// the door's own puzzle is unsolved.
+func TestShortcutCartOpensItsDoor(t *testing.T) {
+	s, ann, _ := partyServer(t)
+	inst, err := s.enterRift(ann, RiftRequest{Level: 9, Seed: 2, Key: "k9"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cart, door *Entity
+	for _, e := range s.entityInstances {
+		if e.WorldId != inst.id {
+			continue
+		}
+		if e.Definition == "supplyCart" {
+			cart = e
+		}
+	}
+	for _, e := range s.entityInstances {
+		if e.WorldId == inst.id && strings.Contains(e.Properties["open_when"], "| "+cart.Properties["id"]+"=loaded") {
+			door = e
+		}
+	}
+	if cart == nil || door == nil || door.State == "open" {
+		t.Fatalf("a shortcut cart and its closed door: %+v %+v", cart, door)
+	}
+	for item, n := range inst.spec.Shortcuts() {
+		ann.addInventoryItem(item, int32(n))
+	}
+	ann.Entity.X, ann.Entity.Y = cart.X+16, cart.Y
+	processEntityInteract(s, ann, cart.ServerId)
+	if cart.State != "loaded" || door.State != "open" {
+		t.Fatalf("loading the shortcut cart should open its door: cart %q door %q", cart.State, door.State)
+	}
+}

@@ -307,6 +307,11 @@ request); one recipe exists, two crystal shards into a gem.
   level's needs before entry, and a saved rift's menu lists what its carts
   still need. Items stay common and many-use, so a cart is a trip to the
   workshop, never a hunt for one rare thing.
+- **Built: carts as shortcuts.** From level 9 a cart is a second way
+  through its door (`open_when a=x | cart=loaded`): loading it skips that
+  room's puzzle. The generator's solver proves every level without carts,
+  so supplies are never the only answer (2.2.1); the portal calls them
+  optional.
 - **Requirement locks.** New lock types for the rift generator, alongside
   today's lever, key chest, push block and timed switch
   (`world-generator/pkg/puzzlegen/spec.go`):

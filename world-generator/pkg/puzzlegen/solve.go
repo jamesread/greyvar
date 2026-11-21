@@ -144,7 +144,15 @@ func newSolver(p *Puzzle) *solver {
 			} else {
 				s.static[at] = true // breaking a decoy never helps
 			}
-		case KChest, KCart:
+		case KCart:
+			if e.Alt {
+				s.static[at] = true // a shortcut: the solver proves the hard way
+				continue
+			}
+			byID[e.ID] = cond{kind: condChest, i: len(s.chests)}
+			s.chests = append(s.chests, e)
+			s.static[at] = true
+		case KChest:
 			// A supply cart is a chest without a key: the party brings
 			// its items from the island (Spec.Needs).
 			byID[e.ID] = cond{kind: condChest, i: len(s.chests)}

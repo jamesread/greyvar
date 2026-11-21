@@ -200,6 +200,9 @@ func toObject(e *Ent) gridgen.Object {
 	case KCart:
 		props["requires"] = e.Supply
 		props["locked_msg"] = "The cart needs " + supplyText(e.Supply) + ". Bring them from the island: the rift waits for you."
+		if e.Alt {
+			props["locked_msg"] = "Load the cart with " + supplyText(e.Supply) + " to open the way without solving this room."
+		}
 		props["msg"] = "Loaded! Somewhere a door grinds open."
 	case KSign:
 		props["msg"] = e.Msg
@@ -212,6 +215,13 @@ func toObject(e *Ent) gridgen.Object {
 			conds = append(conds, c.ID+"="+c.State)
 		}
 		props["open_when"] = strings.Join(conds, ", ")
+		if len(e.AltConds) > 0 {
+			var alt []string
+			for _, c := range e.AltConds {
+				alt = append(alt, c.ID+"="+c.State)
+			}
+			props["open_when"] += " | " + strings.Join(alt, ", ")
+		}
 	case KExit:
 		props["rift_exit"] = "complete"
 	case KEntry:

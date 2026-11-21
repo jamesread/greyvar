@@ -40,6 +40,10 @@ type Lock struct {
 	KeyEarly  bool // KeyChest: hide the key in an earlier room (backtracking)
 	HintChest bool // Lever: the combination is written on a note in a locked chest
 	Supply    string // Supply: what the cart needs, item[:count] (e.g. "planks:3")
+	// SupplyOr: the cart is a second way through the door (a shortcut past
+	// its other mechanics) rather than one more thing it needs. The solver
+	// proves the puzzle without it (GDD 2.2.1: multiple solutions).
+	SupplyOr bool
 }
 
 // Spec describes the puzzle to generate.
@@ -252,12 +256,22 @@ func addSupplies(s *Spec) {
 	}
 	s.Locks[li].Mechanics = append(s.Locks[li].Mechanics, Supply)
 	s.Locks[li].Supply = items
+	// Past the teaching levels a cart is a shortcut, never the only way.
+	s.Locks[li].SupplyOr = s.Level > 8
 }
 
 // Needs is what the party must bring: item -> count.
-func (s Spec) Needs() map[string]int {
+func (s Spec) Needs() map[string]int { return s.supplies(false) }
+
+// Shortcuts is what the party may bring to skip a lock's puzzle.
+func (s Spec) Shortcuts() map[string]int { return s.supplies(true) }
+
+func (s Spec) supplies(optional bool) map[string]int {
 	out := map[string]int{}
 	for _, l := range s.Locks {
+		if l.SupplyOr != optional {
+			continue
+		}
 		for _, m := range l.Mechanics {
 			if m != Supply {
 				continue
