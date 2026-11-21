@@ -43,6 +43,9 @@ export function init() {
       roundPixels: true,
     },
     scale: {
+      // Fullscreen the whole page, not just the canvas: the menus and dialogs
+      // (js/ui) are HTML beside the canvas and must stay visible.
+      fullscreenTarget: document.documentElement,
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       zoom: Phaser.Scale.MAX_ZOOM, // real zoom is scaled at runtime
