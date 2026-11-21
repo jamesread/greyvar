@@ -44,6 +44,8 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 		return
 	}
 
+	rp.faceX, rp.faceY = mr.X, mr.Y
+
 	// Seated: the move only gets them up (sit.go).
 	if rp.seat != nil {
 		s.standUp(rp)

@@ -258,6 +258,7 @@ func (s *serverInterface) tickWalk(rp *RemotePlayer) bool {
 		return true
 	}
 	w.stuck = 0
+	rp.faceX, rp.faceY = sign32(x-rp.Entity.X), sign32(y-rp.Entity.Y)
 	rp.Entity.X, rp.Entity.Y = x, y
 	rp.TimeOfLastMoveRequest = s.frameTime
 	s.resetPush(rp)

@@ -57,6 +57,10 @@ type RemotePlayer struct {
 	seat *seat
 	// walk: a click/tap-to-walk in progress (walkto.go).
 	walk *autoWalk
+	// faceX, faceY: the way they last moved (-1..1 each; 0,0 = down).
+	faceX, faceY int32
+	// useHint: the last use hint sent (use_hint.go).
+	useHint *pb.UseHint
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64

@@ -23,6 +23,15 @@ message ServerUpdate {
 	repeated EntityAppearanceChange entityAppearanceChanges = 17;
 	repeated TileChange tileChanges = 18;
 	Dialog dialog = 19;
+	UseHint useHint = 20;
+}
+
+// What the use key would do right now (server use_hint.go), sent when it
+// changes. Touch clients show a Use button with the label while it isn't
+// empty; tapping it interacts with entityId (0: no entity, e.g. sit, plant).
+message UseHint {
+	string label = 1;
+	int64 entityId = 2;
 }
 
 // One step of a conversation with an NPC: show text and options; the client

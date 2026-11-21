@@ -57,7 +57,15 @@ export function pollInteractInput () {
   if (interactKey == null || !Phaser.Input.Keyboard.JustDown(interactKey)) {
     return
   }
+  performInteract()
+}
 
+/**
+ * Use: what the E key and the touch Use button do. With entityId (the
+ * server's use hint names one) that entity is the target; otherwise the
+ * nearest one ahead.
+ */
+export function performInteract (entityId = null) {
   if (!window.serverConnection?.isOk) {
     return
   }
@@ -92,7 +100,7 @@ export function pollInteractInput () {
   const lx = local.x ?? local.img?.x ?? 0
   const ly = local.y ?? local.img?.y ?? 0
   const rangeFor = (ent) => window.gameState?.entdefs?.get(ent.definition)?.interactRange ?? 0
-  const target = pickInteractTarget(grid.entities, localId, lx, ly, facing, rangeFor)
+  const target = entityId ? { entityId } : pickInteractTarget(grid.entities, localId, lx, ly, facing, rangeFor)
   const cell = facedCell(local.x ?? local.img?.x ?? 0, local.y ?? local.img?.y ?? 0, facing)
   window.serverConnection.sendInteractRequest(target?.entityId ?? 0, cell, facing)
 }

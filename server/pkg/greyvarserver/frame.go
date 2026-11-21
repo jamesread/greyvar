@@ -133,6 +133,7 @@ func (s *serverInterface) createServerUpdates() {
 		frameConsoleMessages(s, p)
 		frameHudMessages(s, p)
 		frameInventoryUpdates(s, p)
+		frameUseHint(s, p)
 		frameItemDefinitions(s, p)
 		frameRecipeDefinitions(s, p)
 	}

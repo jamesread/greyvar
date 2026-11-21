@@ -49,9 +49,23 @@ func feet(e *Entity) (int32, int32) { return e.X + 8, e.Y + 16 }
 
 // trySit sits rp on the nearest free seat place within reach.
 func (s *serverInterface) trySit(rp *RemotePlayer) bool {
+	best, ok := s.findSeat(rp)
+	if !ok {
+		return false
+	}
+	st := &seat{grid: rp.CurrentGridId, x: best[0] - 8, y: best[1] - sitFeetAbovePx - 16,
+		standX: rp.Entity.X, standY: rp.Entity.Y}
+	rp.seat = st
+	rp.Entity.X, rp.Entity.Y = st.x, st.y
+	s.setPlayerState(rp, "sit")
+	return true
+}
+
+// findSeat is the nearest free seat place (feet position) within reach.
+func (s *serverInterface) findSeat(rp *RemotePlayer) ([2]int32, bool) {
 	g := s.gridForPlayer(rp)
 	if g == nil || rp.Entity == nil {
-		return false
+		return [2]int32{}, false
 	}
 	fx, fy := feet(rp.Entity)
 	best, bestD := [2]int32{}, math.Inf(1)
@@ -66,15 +80,7 @@ func (s *serverInterface) trySit(rp *RemotePlayer) bool {
 			}
 		}
 	}
-	if math.IsInf(bestD, 1) {
-		return false
-	}
-	st := &seat{grid: rp.CurrentGridId, x: best[0] - 8, y: best[1] - sitFeetAbovePx - 16,
-		standX: rp.Entity.X, standY: rp.Entity.Y}
-	rp.seat = st
-	rp.Entity.X, rp.Entity.Y = st.x, st.y
-	s.setPlayerState(rp, "sit")
-	return true
+	return best, !math.IsInf(bestD, 1)
 }
 
 func (s *serverInterface) seatTaken(rp *RemotePlayer, place [2]int32) bool {

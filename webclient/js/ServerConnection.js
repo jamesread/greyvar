@@ -5,6 +5,7 @@ import { normalizeEntityStateChange } from './entityUtils.js'
 import { logGreyvar } from './sceneDebug.js'
 import { reconnectDelayMs, setDisconnectedBanner } from './reconnect.js'
 import { playerId } from './playerId.js'
+import { setUseHint } from './HudShortcutButtons.js'
 
 export default class ServerConnection {
   isOk = false
@@ -132,6 +133,13 @@ export default class ServerConnection {
 
     if (receivedMessage.hudMessage != null) {
       window.hudScene?.setHudMessage?.(receivedMessage.hudMessage)
+    }
+
+    // What the use key would do now (server use_hint.go): the touch Use button.
+    if (receivedMessage.useHint != null) {
+      const hint = { label: receivedMessage.useHint.label ?? '', entityId: Number(receivedMessage.useHint.entityId ?? 0) }
+      window.gameState.useHint = hint
+      setUseHint(hint)
     }
 
     if (receivedMessage.inventoryUpdate?.items != null) {

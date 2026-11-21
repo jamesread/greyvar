@@ -103,6 +103,11 @@ export declare type ServerUpdate = Message<"greyvarproto.ServerUpdate"> & {
    * @generated from field: greyvarproto.Dialog dialog = 19;
    */
   dialog?: Dialog | undefined;
+
+  /**
+   * @generated from field: greyvarproto.UseHint useHint = 20;
+   */
+  useHint?: UseHint | undefined;
 };
 
 /**
@@ -110,6 +115,31 @@ export declare type ServerUpdate = Message<"greyvarproto.ServerUpdate"> & {
  * Use `create(ServerUpdateSchema)` to create a new message.
  */
 export declare const ServerUpdateSchema: GenMessage<ServerUpdate>;
+
+/**
+ * What the use key would do right now (server use_hint.go), sent when it
+ * changes. Touch clients show a Use button with the label while it isn't
+ * empty; tapping it interacts with entityId (0: no entity, e.g. sit, plant).
+ *
+ * @generated from message greyvarproto.UseHint
+ */
+export declare type UseHint = Message<"greyvarproto.UseHint"> & {
+  /**
+   * @generated from field: string label = 1;
+   */
+  label: string;
+
+  /**
+   * @generated from field: int64 entityId = 2;
+   */
+  entityId: bigint;
+};
+
+/**
+ * Describes the message greyvarproto.UseHint.
+ * Use `create(UseHintSchema)` to create a new message.
+ */
+export declare const UseHintSchema: GenMessage<UseHint>;
 
 /**
  * One step of a conversation with an NPC: show text and options; the client
