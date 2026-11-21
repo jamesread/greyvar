@@ -35,6 +35,9 @@ func frameSpawnEntities(s *serverInterface, rp* RemotePlayer) {
 			spawn.Y = entinst.Y + ve.dy
 			spawn.Appearance = appearanceToPB(entinst.Appearance)
 			spawn.Label = entinst.Properties["label"]
+			spawn.DrawBand = entinst.Draw.Band
+			spawn.DrawSeq = entinst.Draw.Seq
+			spawn.DrawIndex = entinst.Draw.Index
 
 			rp.currentFrame.EntitySpawns = append(rp.currentFrame.EntitySpawns, &spawn)
 

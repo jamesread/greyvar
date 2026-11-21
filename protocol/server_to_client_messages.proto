@@ -108,6 +108,10 @@ message EntitySpawn {
 	// Text shown under the entity in the world (the Tiled object's "label"
 	// property, e.g. where a teleport pad goes). Empty for none.
 	string label = 12;
+	// Draw order for map objects (as Prop): band 0 is the character layer.
+	int32 drawBand = 13;
+	int32 drawSeq = 14;
+	bool drawIndex = 15;
 }
 
 // Look of a layered sprite rig (res/sprites/<rig>). Keys and values are names
@@ -285,6 +289,12 @@ message Prop {
 	// The art's canvas (w x h) at the image's bottom-left: its real bounds.
 	int32 cw = 9;
 	int32 ch = 10;
+	// Draw order, as Tiled draws it (datlib gridfiles/drawOrder.go): the
+	// object layer relative to the character layer (0), the position in its
+	// layer's list, and whether that layer draws in list order.
+	int32 drawBand = 11;
+	int32 drawSeq = 12;
+	bool drawIndex = 13;
 }
 
 message ConnectionResponse {

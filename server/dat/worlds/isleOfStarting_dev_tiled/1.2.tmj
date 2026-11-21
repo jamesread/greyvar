@@ -1351,82 +1351,15 @@
    "y": 0
   },
   {
-   "draworder": "topdown",
-   "id": 10,
-   "name": "buildings",
-   "objects": [
-    {
-     "id": 6,
-     "gid": 704,
-     "name": "salon",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
-     "width": 112,
-     "height": 96,
-     "x": 144,
-     "y": 96
-    },
-    {
-     "id": 7,
-     "gid": 702,
-     "name": "farmhouse",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
-     "width": 112,
-     "height": 96,
-     "x": 24,
-     "y": 96
-    }
-   ],
+   "draworder": "index",
+   "id": 11,
+   "name": "floor objects",
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
    "x": 0,
-   "y": 0
-  },
-  {
-   "draworder": "topdown",
-   "id": 4,
-   "name": "Object Layer 1",
+   "y": 0,
    "objects": [
-    {
-     "height": 16,
-     "id": 4,
-     "name": "Claire's Hair Salon sign",
-     "properties": [
-      {
-       "name": "msg",
-       "type": "string",
-       "value": "Claire's Hair Salon"
-      }
-     ],
-     "rotation": 0,
-     "type": "signHair",
-     "visible": true,
-     "width": 16,
-     "x": 192,
-     "y": 64
-    },
-    {
-     "height": 16,
-     "id": 5,
-     "name": "Bill's Farmhouse sign",
-     "properties": [
-      {
-       "name": "msg",
-       "type": "string",
-       "value": "Bill's Farmhouse"
-      }
-     ],
-     "rotation": 0,
-     "type": "signFarm",
-     "visible": true,
-     "width": 16,
-     "x": 64,
-     "y": 64
-    },
     {
      "height": 16,
      "id": 3,
@@ -1482,6 +1415,49 @@
      "width": 16,
      "x": 64,
      "y": 80
+    }
+   ]
+  },
+  {
+   "draworder": "topdown",
+   "id": 4,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "height": 16,
+     "id": 4,
+     "name": "Claire's Hair Salon sign",
+     "properties": [
+      {
+       "name": "msg",
+       "type": "string",
+       "value": "Claire's Hair Salon"
+      }
+     ],
+     "rotation": 0,
+     "type": "signHair",
+     "visible": true,
+     "width": 16,
+     "x": 192,
+     "y": 64
+    },
+    {
+     "height": 16,
+     "id": 5,
+     "name": "Bill's Farmhouse sign",
+     "properties": [
+      {
+       "name": "msg",
+       "type": "string",
+       "value": "Bill's Farmhouse"
+      }
+     ],
+     "rotation": 0,
+     "type": "signFarm",
+     "visible": true,
+     "width": 16,
+     "x": 64,
+     "y": 64
     },
     {
      "height": 16,
@@ -1530,6 +1506,30 @@
      "height": 16,
      "x": 208,
      "y": 176
+    },
+    {
+     "id": 6,
+     "gid": 704,
+     "name": "salon",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "width": 112,
+     "height": 96,
+     "x": 144,
+     "y": 96
+    },
+    {
+     "id": 7,
+     "gid": 702,
+     "name": "farmhouse",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "width": 112,
+     "height": 96,
+     "x": 24,
+     "y": 96
     }
    ],
    "opacity": 1,
@@ -1539,7 +1539,7 @@
    "y": 0
   }
  ],
- "nextlayerid": 11,
+ "nextlayerid": 12,
  "nextobjectid": 11,
  "orientation": "orthogonal",
  "renderorder": "right-down",

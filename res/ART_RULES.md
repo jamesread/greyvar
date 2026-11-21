@@ -208,6 +208,26 @@ Grounds for reference:
 | mud | `#a26926` | 50 | 48 |
 | house floor | `#9b6937` | 49 | 38 |
 
+## 5b. Draw order in maps (Tiled and the game agree)
+
+The game draws map objects as Tiled does: object layers in layer order, and
+within a layer by its draworder (topdown: by the object's bottom edge;
+index: as listed). Players and NPCs sort by their feet in the **character
+layer**, the object layer with the Spawn object. So, in Tiled:
+
+- Put everything that stands (stand props, NPCs, signs, lamps, machines)
+  in the character layer (`Object Layer 1`), draworder topdown: it sorts
+  with the characters, in the editor and in the game.
+- Put what you walk onto (floor props such as paving, rugs and the rift
+  dais; doors, pads and plates) in a layer below it, e.g. `floor objects`
+  (index order) or a props layer. The game keeps those under everything
+  standing even in the character layer, which Tiled can't show.
+- Wall-hung props (windows, paintings) and layers meant to cover characters
+  can stay in other layers; they draw in layer order.
+
+`python3 res/tools/fix_draw_order.py` moves objects into this layout
+(keeping how the game drew them); `make datlint` runs it with `--check`.
+
 ## 6. Making art with PixelLab
 
 - Ask for the view explicitly: *"flat 2D top-down RPG sprite, front view,

@@ -295,6 +295,64 @@
      "y": 80
     },
     {
+     "id": 30,
+     "gid": 364,
+     "name": "rug_red",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 96,
+     "y": 144
+    }
+   ]
+  },
+  {
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "height": 16,
+     "id": 2,
+     "name": "Bill",
+     "rotation": 0,
+     "type": "bill",
+     "visible": true,
+     "width": 16,
+     "x": 112,
+     "y": 112
+    },
+    {
+     "height": 16,
+     "id": 1,
+     "name": "way out",
+     "properties": [
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "1.2.tmj"
+      },
+      {
+       "name": "teleport_x",
+       "type": "int",
+       "value": 4
+      },
+      {
+       "name": "teleport_y",
+       "type": "int",
+       "value": 6
+      }
+     ],
+     "rotation": 0,
+     "type": "houseExit",
+     "visible": true,
+     "width": 16,
+     "x": 112,
+     "y": 160
+    },
+    {
      "id": 24,
      "gid": 354,
      "name": "fireplace",
@@ -367,18 +425,6 @@
      "y": 128
     },
     {
-     "id": 30,
-     "gid": 364,
-     "name": "rug_red",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 96,
-     "y": 144
-    },
-    {
      "id": 31,
      "gid": 351,
      "name": "dining_table",
@@ -400,52 +446,6 @@
      "width": 48,
      "height": 48,
      "x": 160,
-     "y": 160
-    }
-   ]
-  },
-  {
-   "draworder": "topdown",
-   "id": 5,
-   "name": "Object Layer 1",
-   "objects": [
-    {
-     "height": 16,
-     "id": 2,
-     "name": "Bill",
-     "rotation": 0,
-     "type": "bill",
-     "visible": true,
-     "width": 16,
-     "x": 112,
-     "y": 112
-    },
-    {
-     "height": 16,
-     "id": 1,
-     "name": "way out",
-     "properties": [
-      {
-       "name": "teleport_destination",
-       "type": "string",
-       "value": "1.2.tmj"
-      },
-      {
-       "name": "teleport_x",
-       "type": "int",
-       "value": 4
-      },
-      {
-       "name": "teleport_y",
-       "type": "int",
-       "value": 6
-      }
-     ],
-     "rotation": 0,
-     "type": "houseExit",
-     "visible": true,
-     "width": 16,
-     "x": 112,
      "y": 160
     }
    ],

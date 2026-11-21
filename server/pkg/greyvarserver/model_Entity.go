@@ -1,9 +1,16 @@
 package greyvarserver
 
-import "github.com/jamesread/greyvar/datlib/rigs"
+import (
+	"github.com/jamesread/greyvar/datlib/gridfiles"
+	"github.com/jamesread/greyvar/datlib/rigs"
+)
 
 type Entity struct {
 	ServerId int64
+
+	// Draw: where a map object draws (Tiled's order); zero for players and
+	// things spawned at runtime (they sort in the character layer).
+	Draw gridfiles.DrawOrder
 
 	Texture string
 	Spawned bool

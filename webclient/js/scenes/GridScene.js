@@ -457,8 +457,11 @@ export default class GridScene extends Phaser.Scene {
 
     ent.img = img
 
-    const layer = (entdef.floor ? this.layerFloorEntities : null) ?? this.layerEntities
-    layer.add(ent.img)
+    // One sorted layer for map objects and characters (props.js depthKey):
+    // Tiled's layer order and draworder, floor things at the bottom of
+    // their band.
+    img.draw = { band: ent.drawBand ?? 0, seq: ent.drawSeq ?? 0, index: ent.drawIndex === true, floor: entdef.floor === true }
+    this.layerEntities.add(ent.img)
     this.ensureCameraFollow(ent)
   }
 
@@ -764,8 +767,9 @@ export default class GridScene extends Phaser.Scene {
     img.setVertexRoundMode('off')
     img.prop = placed
     img.sortY = propSortY(placed)
-    const layer = prop.kind === 'stand' ? this.layerEntities : (this.layerFloorEntities ?? this.layerEntities)
-    layer.add(img)
+    img.draw = { ...(prop.draw ?? {}), floor: prop.kind !== 'stand' }
+    img.setDepth(depthKey(img))
+    this.layerEntities.add(img)
     into.push(img)
   }
 

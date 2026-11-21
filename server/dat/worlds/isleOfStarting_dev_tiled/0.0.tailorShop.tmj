@@ -295,30 +295,6 @@
      "y": 48
     },
     {
-     "id": 28,
-     "gid": 353,
-     "name": "fabric_shelf",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 32,
-     "y": 64
-    },
-    {
-     "id": 29,
-     "gid": 352,
-     "name": "drawers",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 64,
-     "y": 64
-    },
-    {
      "id": 30,
      "gid": 364,
      "name": "rug_red",
@@ -329,78 +305,6 @@
      "height": 48,
      "x": 80,
      "y": 144
-    },
-    {
-     "id": 31,
-     "gid": 365,
-     "name": "sewing_table",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 32,
-     "y": 128
-    },
-    {
-     "id": 32,
-     "gid": 368,
-     "name": "stool",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 40,
-     "y": 144
-    },
-    {
-     "id": 33,
-     "gid": 347,
-     "name": "coat_stand",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 32,
-     "y": 176
-    },
-    {
-     "id": 34,
-     "gid": 367,
-     "name": "sofa",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 48,
-     "y": 176
-    },
-    {
-     "id": 35,
-     "gid": 362,
-     "name": "plant",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 128,
-     "y": 176
-    },
-    {
-     "id": 36,
-     "gid": 360,
-     "name": "mirror",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 144,
-     "y": 176
     }
    ]
   },
@@ -539,6 +443,102 @@
      "width": 16,
      "x": 96,
      "y": 48
+    },
+    {
+     "id": 28,
+     "gid": 353,
+     "name": "fabric_shelf",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 32,
+     "y": 64
+    },
+    {
+     "id": 29,
+     "gid": 352,
+     "name": "drawers",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 64,
+     "y": 64
+    },
+    {
+     "id": 31,
+     "gid": 365,
+     "name": "sewing_table",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 32,
+     "y": 128
+    },
+    {
+     "id": 32,
+     "gid": 368,
+     "name": "stool",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 40,
+     "y": 144
+    },
+    {
+     "id": 33,
+     "gid": 347,
+     "name": "coat_stand",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 32,
+     "y": 176
+    },
+    {
+     "id": 34,
+     "gid": 367,
+     "name": "sofa",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 48,
+     "y": 176
+    },
+    {
+     "id": 35,
+     "gid": 362,
+     "name": "plant",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 128,
+     "y": 176
+    },
+    {
+     "id": 36,
+     "gid": 360,
+     "name": "mirror",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 144,
+     "y": 176
     }
    ],
    "opacity": 1,

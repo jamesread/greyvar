@@ -7,8 +7,8 @@ describe('props', () => {
   it('reads props from the grid message (JSON omits zeros)', () => {
     expect(propsFromMessage({ props: [{ x: 24, y: 8, w: 32, h: 40, atlasKey: 'props', kind: 'stand', name: 'wardrobe' }, { y: 4, w: 8, h: 8 }] }))
       .toEqual([
-        { x: 24, y: 8, w: 32, h: 40, atlasKey: 'props', frameIndex: 0, kind: 'stand', name: 'wardrobe', cw: 32, ch: 40 },
-        { x: 0, y: 4, w: 8, h: 8, atlasKey: '', frameIndex: 0, kind: 'stand', name: '', cw: 8, ch: 8 }
+        { x: 24, y: 8, w: 32, h: 40, atlasKey: 'props', frameIndex: 0, kind: 'stand', name: 'wardrobe', cw: 32, ch: 40, draw: { band: 0, seq: 0, index: false } },
+        { x: 0, y: 4, w: 8, h: 8, atlasKey: '', frameIndex: 0, kind: 'stand', name: '', cw: 8, ch: 8, draw: { band: 0, seq: 0, index: false } }
       ])
   })
 
@@ -43,5 +43,23 @@ describe('props', () => {
     expect(depthKey(stander)).toBeLessThan(depthKey(bench))
     expect(depthKey(sitter)).toBeGreaterThan(depthKey(bench))
     expect(SIT_DEPTH_BIAS).toBeGreaterThan(2)
+  })
+
+  it('draws like Tiled: layers in order, then the layer\'s draworder', () => {
+    // a lamp on a layer above the character layer covers a character in
+    // front of it; one on a layer below never does
+    const above = { sortY: 50, draw: { band: 1 } }
+    const below = { sortY: 500, draw: { band: -1 } }
+    const char = { y: 100 }
+    expect(depthKey(above)).toBeGreaterThan(depthKey(char))
+    expect(depthKey(below)).toBeLessThan(depthKey(char))
+    // index draworder: list position, not y
+    const first = { sortY: 900, draw: { band: 1, index: true, seq: 0 } }
+    const second = { sortY: 10, draw: { band: 1, index: true, seq: 1 } }
+    expect(depthKey(first)).toBeLessThan(depthKey(second))
+    // things you walk onto stay under everything else in their band
+    const dais = { sortY: 400, draw: { band: 0, floor: true } }
+    expect(depthKey(dais)).toBeLessThan(depthKey(char))
+    expect(depthKey(dais)).toBeGreaterThan(depthKey(below))
   })
 })

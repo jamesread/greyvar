@@ -1374,97 +1374,6 @@
      "width": 144,
      "x": 56.5,
      "y": 177
-    },
-    {
-     "gid": 765,
-     "height": 112,
-     "id": 56,
-     "name": "street_lamp",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 104.5,
-     "y": 113
-    },
-    {
-     "gid": 765,
-     "height": 112,
-     "id": 57,
-     "name": "street_lamp",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 136.5,
-     "y": 113
-    },
-    {
-     "gid": 760,
-     "height": 112,
-     "id": 58,
-     "name": "notice_board",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 64.5,
-     "y": 113
-    },
-    {
-     "gid": 759,
-     "height": 112,
-     "id": 59,
-     "name": "fountain",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 104.5,
-     "y": 169
-    },
-    {
-     "gid": 761,
-     "height": 112,
-     "id": 61,
-     "name": "park_bench",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 200,
-     "y": 48.75
-    },
-    {
-     "gid": 762,
-     "height": 112,
-     "id": 62,
-     "name": "planter",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 57,
-     "y": 208.75
-    },
-    {
-     "gid": 762,
-     "height": 112,
-     "id": 63,
-     "name": "planter",
-     "opacity": 1,
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 144,
-     "x": 168.75,
-     "y": 208.75
     }
    ],
    "opacity": 1,
@@ -1472,6 +1381,31 @@
    "visible": true,
    "x": 0,
    "y": 0
+  },
+  {
+   "draworder": "index",
+   "id": 10,
+   "name": "floor objects",
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "gid": 764,
+     "height": 112,
+     "id": 55,
+     "name": "rift_dais",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 144,
+     "x": 104.5,
+     "y": 113
+    }
+   ]
   },
   {
    "draworder": "topdown",
@@ -1488,8 +1422,8 @@
      "type": "",
      "visible": true,
      "width": 16,
-     "x": 88.5,
-     "y": 161
+     "x": 126.25,
+     "y": 207
     },
     {
      "gid": 220,
@@ -1687,10 +1621,56 @@
      "y": 80
     },
     {
-     "gid": 764,
+     "gid": 773,
+     "height": 16,
+     "id": 65,
+     "name": "trials marker",
+     "opacity": 1,
+     "properties": [
+      {
+       "name": "tag",
+       "type": "string",
+       "value": "trials"
+      }
+     ],
+     "rotation": 0,
+     "type": "marker",
+     "visible": true,
+     "width": 16,
+     "x": 176,
+     "y": 128
+    },
+    {
+     "gid": 762,
      "height": 112,
-     "id": 55,
-     "name": "rift_dais",
+     "id": 62,
+     "name": "planter",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 144,
+     "x": 63.25,
+     "y": 168.25
+    },
+    {
+     "gid": 762,
+     "height": 112,
+     "id": 63,
+     "name": "planter",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 144,
+     "x": 161.5,
+     "y": 169
+    },
+    {
+     "gid": 765,
+     "height": 112,
+     "id": 56,
+     "name": "street_lamp",
      "opacity": 1,
      "rotation": 0,
      "type": "",
@@ -1700,23 +1680,43 @@
      "y": 113
     },
     {
-     "id": 65,
-     "gid": 773,
-     "name": "trials marker",
-     "type": "marker",
+     "gid": 765,
+     "height": 112,
+     "id": 57,
+     "name": "street_lamp",
+     "opacity": 1,
      "rotation": 0,
+     "type": "",
      "visible": true,
-     "width": 16,
-     "height": 16,
-     "x": 176,
-     "y": 128,
-     "properties": [
-      {
-       "name": "tag",
-       "type": "string",
-       "value": "trials"
-      }
-     ]
+     "width": 144,
+     "x": 136.5,
+     "y": 113
+    },
+    {
+     "gid": 760,
+     "height": 112,
+     "id": 58,
+     "name": "notice_board",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 144,
+     "x": 64.5,
+     "y": 113
+    },
+    {
+     "gid": 761,
+     "height": 112,
+     "id": 61,
+     "name": "park_bench",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 144,
+     "x": 200,
+     "y": 48.75
     }
    ],
    "opacity": 1,
@@ -1726,7 +1726,7 @@
    "y": 0
   }
  ],
- "nextlayerid": 10,
+ "nextlayerid": 11,
  "nextobjectid": 66,
  "orientation": "orthogonal",
  "renderorder": "right-down",

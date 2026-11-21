@@ -295,6 +295,64 @@
      "y": 48
     },
     {
+     "id": 33,
+     "gid": 363,
+     "name": "rug_blue",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 80,
+     "y": 160
+    }
+   ]
+  },
+  {
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "height": 16,
+     "id": 1,
+     "name": "way out",
+     "properties": [
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "0.0.tmj"
+      },
+      {
+       "name": "teleport_x",
+       "type": "int",
+       "value": 12
+      },
+      {
+       "name": "teleport_y",
+       "type": "int",
+       "value": 11
+      }
+     ],
+     "rotation": 0,
+     "type": "houseExit",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 176
+    },
+    {
+     "height": 16,
+     "id": 2,
+     "name": "Professor Ivan",
+     "rotation": 0,
+     "type": "ivan",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 80
+    },
+    {
      "id": 26,
      "gid": 344,
      "name": "bookshelf",
@@ -379,18 +437,6 @@
      "y": 160
     },
     {
-     "id": 33,
-     "gid": 363,
-     "name": "rug_blue",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 48,
-     "height": 48,
-     "x": 80,
-     "y": 160
-    },
-    {
      "id": 34,
      "gid": 337,
      "name": "armchair",
@@ -413,52 +459,6 @@
      "height": 48,
      "x": 48,
      "y": 176
-    }
-   ]
-  },
-  {
-   "draworder": "topdown",
-   "id": 5,
-   "name": "Object Layer 1",
-   "objects": [
-    {
-     "height": 16,
-     "id": 1,
-     "name": "way out",
-     "properties": [
-      {
-       "name": "teleport_destination",
-       "type": "string",
-       "value": "0.0.tmj"
-      },
-      {
-       "name": "teleport_x",
-       "type": "int",
-       "value": 12
-      },
-      {
-       "name": "teleport_y",
-       "type": "int",
-       "value": 11
-      }
-     ],
-     "rotation": 0,
-     "type": "houseExit",
-     "visible": true,
-     "width": 16,
-     "x": 96,
-     "y": 176
-    },
-    {
-     "height": 16,
-     "id": 2,
-     "name": "Professor Ivan",
-     "rotation": 0,
-     "type": "ivan",
-     "visible": true,
-     "width": 16,
-     "x": 96,
-     "y": 80
     }
    ],
    "opacity": 1,

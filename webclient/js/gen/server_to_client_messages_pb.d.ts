@@ -432,6 +432,23 @@ export declare type EntitySpawn = Message<"greyvarproto.EntitySpawn"> & {
    * @generated from field: string label = 12;
    */
   label: string;
+
+  /**
+   * Draw order for map objects (as Prop): band 0 is the character layer.
+   *
+   * @generated from field: int32 drawBand = 13;
+   */
+  drawBand: number;
+
+  /**
+   * @generated from field: int32 drawSeq = 14;
+   */
+  drawSeq: number;
+
+  /**
+   * @generated from field: bool drawIndex = 15;
+   */
+  drawIndex: boolean;
 };
 
 /**
@@ -1115,6 +1132,25 @@ export declare type Prop = Message<"greyvarproto.Prop"> & {
    * @generated from field: int32 ch = 10;
    */
   ch: number;
+
+  /**
+   * Draw order, as Tiled draws it (datlib gridfiles/drawOrder.go): the
+   * object layer relative to the character layer (0), the position in its
+   * layer's list, and whether that layer draws in list order.
+   *
+   * @generated from field: int32 drawBand = 11;
+   */
+  drawBand: number;
+
+  /**
+   * @generated from field: int32 drawSeq = 12;
+   */
+  drawSeq: number;
+
+  /**
+   * @generated from field: bool drawIndex = 13;
+   */
+  drawIndex: boolean;
 };
 
 /**

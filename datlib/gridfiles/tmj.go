@@ -109,6 +109,8 @@ func ReadGridTMJ(filename string) (*Grid, error) {
 
 	mapDir := filepath.Dir(filename)
 	var entityLayer []int // per g.Entities: its object layer's index in g.Layers
+	objectOrdinal := 0
+	spawnLayer, lastWithThings := -1, -1
 	for _, layer := range doc.Layers {
 		if !layerVisible(layer) {
 			continue
@@ -123,8 +125,15 @@ func ReadGridTMJ(filename string) (*Grid, error) {
 			g.Layers = append(g.Layers, tileLayer)
 		case "objectgroup":
 			objectLayer := NewTileLayer(layer.Name, LayerKindObject)
-			before := len(g.Entities)
-			overlaps := applyObjectLayer(g, catalog, doc, layer, mapDir, &objectLayer)
+			before, propsBefore, spawnsBefore := len(g.Entities), len(g.Props), len(g.SpawnPoints)
+			overlaps := applyObjectLayer(g, catalog, doc, layer, mapDir, &objectLayer, objectOrdinal)
+			if len(g.SpawnPoints) > spawnsBefore && spawnLayer < 0 {
+				spawnLayer = objectOrdinal
+			}
+			if len(g.Entities) > before || len(g.Props) > propsBefore {
+				lastWithThings = objectOrdinal
+			}
+			objectOrdinal++
 			for range g.Entities[before:] {
 				entityLayer = append(entityLayer, len(g.Layers))
 			}
@@ -132,6 +141,16 @@ func ReadGridTMJ(filename string) (*Grid, error) {
 			g.Layers = append(g.Layers, overlaps...)
 		}
 	}
+
+	// Characters sort in the spawn's layer, else the last with objects.
+	g.CharacterLayer = spawnLayer
+	if g.CharacterLayer < 0 && lastWithThings >= 0 {
+		g.CharacterLayer = lastWithThings
+	}
+	if g.CharacterLayer < 0 {
+		g.CharacterLayer = 0
+	}
+	setDrawBands(g)
 
 	dropCovered(g, entityLayer)
 	applyWaterCollision(g)
@@ -221,7 +240,10 @@ func tileFromCatalog(decoded tiled.GID, catalog *tiled.TilesetCatalog, row, col 
 // as overlaps. Objects are stacked in Tiled's draw order (topdown: by the
 // bottom edge, so the nearer object is drawn over the farther one; index:
 // as listed).
-func applyObjectLayer(g *Grid, catalog *tiled.TilesetCatalog, doc tmjMap, layer tmjLayer, mapDir string, objectLayer *TileLayer) (overlaps []TileLayer) {
+func applyObjectLayer(g *Grid, catalog *tiled.TilesetCatalog, doc tmjMap, layer tmjLayer, mapDir string, objectLayer *TileLayer, ordinal int) (overlaps []TileLayer) {
+	draw := func(seq int) DrawOrder {
+		return DrawOrder{Layer: ordinal, Seq: int32(seq), Index: layer.DrawOrder == "index"}
+	}
 	templates := map[string]*tiled.Template{}
 	type placed struct {
 		row, col uint32
@@ -231,7 +253,7 @@ func applyObjectLayer(g *Grid, catalog *tiled.TilesetCatalog, doc tmjMap, layer 
 	}
 	var tiles []placed
 
-	for _, obj := range layer.Objects {
+	for seq, obj := range layer.Objects {
 		if !objectVisible(obj) {
 			continue
 		}
@@ -257,7 +279,9 @@ func applyObjectLayer(g *Grid, catalog *tiled.TilesetCatalog, doc tmjMap, layer 
 		// Props (furniture, decor): free-placed images, not entities.
 		if obj.GID != 0 && strings.TrimSpace(obj.Type) == "" {
 			if info, ok := catalog.Prop(tiled.DecodeGID(obj.GID).ID); ok {
-				g.Props = append(g.Props, propFromObject(obj, info))
+				prop := propFromObject(obj, info)
+				prop.Draw = draw(seq)
+				g.Props = append(g.Props, prop)
 				if obj.ID > 0 {
 					g.LastEntityId = fmt.Sprintf("%d", obj.ID)
 				}
@@ -286,6 +310,7 @@ func applyObjectLayer(g *Grid, catalog *tiled.TilesetCatalog, doc tmjMap, layer 
 				Col:        col,
 				Definition: entityName,
 				Properties: tmjPropertiesMap(obj.Properties),
+				Draw:       draw(seq),
 			}
 			g.Entities = append(g.Entities, ent)
 

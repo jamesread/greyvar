@@ -11,6 +11,8 @@ proto:
 
 datlint:
 	$(MAKE) -C datlint
+	# maps draw the same in Tiled and the game (res/tools/fix_draw_order.py)
+	python3 res/tools/fix_draw_order.py --check
 
 dat-editor:
 	$(MAKE) -C dat-editor build

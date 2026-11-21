@@ -117,6 +117,7 @@ func gridMessage(s *serverInterface, p *RemotePlayer, worldId, gridId string) *p
 		gridToSend.Props = append(gridToSend.Props, &pb.Prop{
 			X: p.X, Y: p.Y, W: p.W, H: p.H, Cw: p.CW, Ch: p.CH,
 			AtlasKey: p.AtlasKey, FrameIndex: p.FrameIndex, Kind: p.Kind, Name: p.Name,
+			DrawBand: p.Draw.Band, DrawSeq: p.Draw.Seq, DrawIndex: p.Draw.Index,
 		})
 	}
 

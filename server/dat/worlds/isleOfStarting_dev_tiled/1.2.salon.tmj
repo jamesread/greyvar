@@ -305,6 +305,52 @@
      "height": 48,
      "x": 144,
      "y": 48
+    }
+   ]
+  },
+  {
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "height": 16,
+     "id": 1,
+     "name": "way out",
+     "properties": [
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "1.2.tmj"
+      },
+      {
+       "name": "teleport_x",
+       "type": "int",
+       "value": 12
+      },
+      {
+       "name": "teleport_y",
+       "type": "int",
+       "value": 6
+      }
+     ],
+     "rotation": 0,
+     "type": "houseExit",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 176
+    },
+    {
+     "height": 16,
+     "id": 2,
+     "name": "Claire",
+     "rotation": 0,
+     "type": "claire",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 80
     },
     {
      "id": 29,
@@ -425,52 +471,6 @@
      "height": 48,
      "x": 160,
      "y": 176
-    }
-   ]
-  },
-  {
-   "draworder": "topdown",
-   "id": 5,
-   "name": "Object Layer 1",
-   "objects": [
-    {
-     "height": 16,
-     "id": 1,
-     "name": "way out",
-     "properties": [
-      {
-       "name": "teleport_destination",
-       "type": "string",
-       "value": "1.2.tmj"
-      },
-      {
-       "name": "teleport_x",
-       "type": "int",
-       "value": 12
-      },
-      {
-       "name": "teleport_y",
-       "type": "int",
-       "value": 6
-      }
-     ],
-     "rotation": 0,
-     "type": "houseExit",
-     "visible": true,
-     "width": 16,
-     "x": 96,
-     "y": 176
-    },
-    {
-     "height": 16,
-     "id": 2,
-     "name": "Claire",
-     "rotation": 0,
-     "type": "claire",
-     "visible": true,
-     "width": 16,
-     "x": 96,
-     "y": 80
     }
    ],
    "opacity": 1,

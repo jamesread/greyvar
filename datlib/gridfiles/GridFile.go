@@ -127,6 +127,9 @@ type GridFileEntityInstance struct {
 
 	Spawned bool   `yaml:"-"`
 	State   string `yaml:"-"`
+
+	// Draw order, as Tiled draws it (drawOrder.go).
+	Draw DrawOrder `yaml:"-" json:"-"`
 }
 
 // SpawnPoint marks a player spawn location loaded from a Tiled spawn tile/object.
@@ -157,6 +160,9 @@ type Grid struct {
 	Tilesets []GridTileset
 	// Props: furniture and decor placed on the 8 px grid (props.go).
 	Props []Prop
+	// CharacterLayer: the object layer (ordinal) players and NPCs sort in
+	// (drawOrder.go).
+	CharacterLayer int
 }
 
 func (g *Grid) BuildEmpty() {

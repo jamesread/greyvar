@@ -24,6 +24,8 @@ type Prop struct {
 	Footprint []CollisionRect
 	// Seats: how many can sit on it side by side (benches 2, chairs 1).
 	Seats int32
+	// Draw order, as Tiled draws it (drawOrder.go).
+	Draw DrawOrder
 }
 
 // Prop kinds.

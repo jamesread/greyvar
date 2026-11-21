@@ -38,7 +38,9 @@ export function propsFromMessage (netGrid) {
     name: p.name ?? '',
     // the art's real bounds: a canvas at the image's bottom-left
     cw: p.cw || p.w || 0,
-    ch: p.ch || p.h || 0
+    ch: p.ch || p.h || 0,
+    // where it draws, as Tiled draws it (props.js drawOrder)
+    draw: { band: p.drawBand ?? 0, seq: p.drawSeq ?? 0, index: p.drawIndex === true }
   }))
 }
 
