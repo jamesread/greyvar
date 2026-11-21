@@ -69,8 +69,8 @@ export function layoutTouchControls () {
 }
 
 function makeButton (scene, dir) {
-  const btn = scene.add.rectangle(0, 0, BUTTON_SIZE, BUTTON_SIZE, MENU_THEME.panel, 0.75)
-  btn.setStrokeStyle(2, MENU_THEME.panelBorder, 0.9)
+  const btn = scene.add.rectangle(0, 0, BUTTON_SIZE, BUTTON_SIZE, MENU_THEME.panel, 0.85)
+  btn.setStrokeStyle(2, MENU_THEME.panelBorder, 1)
   btn.setScrollFactor(0)
   btn.setDepth(DEPTH)
   btn.setInteractive({ useHandCursor: false })

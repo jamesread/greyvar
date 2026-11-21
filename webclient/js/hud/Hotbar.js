@@ -2,7 +2,7 @@
 // screen, with icons and counts. 1-8, the mouse wheel or a click/tap picks
 // the item to hold; the selected slot is the held item.
 import Phaser from 'phaser'
-import { MENU_THEME } from '../menu/MenuTheme.js'
+import { MENU_THEME, hudFontSize } from '../menu/MenuTheme.js'
 import { localHeldItem } from '../menu/inventoryMenus.js'
 import { hotbarGeometry } from './hudLayout.js'
 import { HOTBAR_SIZE, hotbarSlots, heldItemForSlot, cycleHeldItem, hotbarSignature } from './hotbarModel.js'
@@ -32,9 +32,9 @@ export default class Hotbar {
     }
     this.label = scene.add.text(0, 0, '', {
       fontFamily: MENU_THEME.fontFamily,
-      fontSize: '14px',
+      fontSize: hudFontSize(MENU_THEME.text),
       color: MENU_THEME.title,
-      backgroundColor: '#252b4acc',
+      backgroundColor: '#' + MENU_THEME.panel.toString(16).padStart(6, '0') + 'f0',
       padding: { x: 8, y: 3 }
     }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(DEPTH).setVisible(false)
 
@@ -57,16 +57,16 @@ export default class Hotbar {
 
   makeSlot (i) {
     const scene = this.scene
-    const bg = scene.add.rectangle(0, 0, SLOT, SLOT, MENU_THEME.panel, 0.82)
-      .setStrokeStyle(2, MENU_THEME.panelBorderDark, 0.9)
+    const bg = scene.add.rectangle(0, 0, SLOT, SLOT, MENU_THEME.panel, MENU_THEME.panelAlpha)
+      .setStrokeStyle(2, MENU_THEME.panelBorderDark, 1)
       .setInteractive({ useHandCursor: true })
     bg.on('pointerdown', () => this.press(i))
     const icon = scene.add.image(0, 0, '__DEFAULT').setScale(ICON_SCALE).setVisible(false)
     const count = scene.add.text(SLOT / 2 - 4, SLOT / 2 - 2, '', {
-      fontFamily: MENU_THEME.fontFamily, fontSize: '12px', color: '#ffffff', stroke: '#000000', strokeThickness: 3
+      fontFamily: MENU_THEME.fontFamily, fontSize: hudFontSize(MENU_THEME.small), color: '#ffffff', stroke: '#000000', strokeThickness: 3
     }).setOrigin(1, 1)
     const number = scene.add.text(-SLOT / 2 + 4, -SLOT / 2 + 2, String(i + 1), {
-      fontFamily: MENU_THEME.fontFamily, fontSize: '10px', color: MENU_THEME.subtitle
+      fontFamily: MENU_THEME.fontFamily, fontSize: hudFontSize(12), color: '#ffffff', stroke: '#000000', strokeThickness: 3
     }).setOrigin(0, 0)
     const view = scene.add.container(0, 0, [bg, icon, count, number])
     this.root.add(view)

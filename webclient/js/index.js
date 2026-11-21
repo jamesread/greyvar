@@ -59,8 +59,10 @@ export function init() {
   window.phaser.scene.add('console', ConsoleScene, false)
   window.phaser.scene.add('splash', SplashScene, true)
 
-  // The UI layer (menus, dialogs) over the canvas, with saved settings.
+  // The UI layer (menus, dialogs) over the canvas, with saved settings; the
+  // pixel font is loaded early so the HUD's Phaser text can use it.
   applyUiSettings()
+  document.fonts?.load?.('16px "Pixelify Sans"').catch(() => {})
   uiController()
   const menuSystem = MenuSystem.init(window.phaser)
   registerDefaultMenus(menuSystem)

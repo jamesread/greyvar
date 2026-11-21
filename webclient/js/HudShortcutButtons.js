@@ -1,10 +1,10 @@
-import { MENU_THEME } from './menu/MenuTheme.js'
+import { MENU_THEME, hudFontSize } from './menu/MenuTheme.js'
 import { openCraftingMenu, openInventoryMenu } from './menu/inventoryMenus.js'
 import { performInteract } from './InteractInput.js'
 import { isTouchDevice } from './TouchControls.js'
 import { aboveHotbar } from './hud/hudLayout.js'
 
-const BUTTON_W = 52
+const BUTTON_W = 64
 const BUTTON_H = 44
 const BUTTON_GAP = 8
 const MARGIN = 20
@@ -24,13 +24,13 @@ let useHint = { label: '', entityId: 0 }
 export function makeHudButton (scene, label, onPress, width = BUTTON_W) {
   const btn = scene.add.container(0, 0)
 
-  const bg = scene.add.rectangle(0, 0, width, BUTTON_H, MENU_THEME.panel, 0.85)
-  bg.setStrokeStyle(2, MENU_THEME.panelBorder, 0.9)
+  const bg = scene.add.rectangle(0, 0, width, BUTTON_H, MENU_THEME.panel, MENU_THEME.panelAlpha)
+  bg.setStrokeStyle(2, MENU_THEME.panelBorder, 1)
   bg.setInteractive({ useHandCursor: true })
 
   const text = scene.add.text(0, 0, label, {
     fontFamily: MENU_THEME.fontFamily,
-    fontSize: '13px',
+    fontSize: hudFontSize(MENU_THEME.text),
     color: MENU_THEME.item
   }).setOrigin(0.5)
 
@@ -38,8 +38,8 @@ export function makeHudButton (scene, label, onPress, width = BUTTON_W) {
     bg.setAlpha(1)
     onPress()
   })
-  bg.on('pointerup', () => bg.setAlpha(0.85))
-  bg.on('pointerout', () => bg.setAlpha(0.85))
+  bg.on('pointerup', () => bg.setAlpha(MENU_THEME.panelAlpha))
+  bg.on('pointerout', () => bg.setAlpha(MENU_THEME.panelAlpha))
 
   btn.add([bg, text])
   btn.setScrollFactor(0)

@@ -4,7 +4,7 @@ import {
   layoutMenuBorderPanel,
   menuBorderReady
 } from '../menu/menuBorder.js'
-import { MENU_THEME } from '../menu/MenuTheme.js'
+import { MENU_THEME, hudFontSize } from '../menu/MenuTheme.js'
 import { spriteBounds } from '../sprites/spriteBounds.js'
 
 /**
@@ -12,12 +12,14 @@ import { spriteBounds } from '../sprites/spriteBounds.js'
  * Drawn in a HUD/overlay scene with scrollFactor 0; positions from world→screen.
  */
 
+// The same font and colours as the menus and dialogs (MenuTheme, from the
+// UI tokens).
 const DEFAULTS = {
-  fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif',
-  fontSize: '16px',
-  color: '#f2f2f2',
-  backgroundColor: 0x4a4a4a,
-  backgroundAlpha: 0.92,
+  fontFamily: MENU_THEME.fontFamily,
+  fontSize: hudFontSize(MENU_THEME.text),
+  color: MENU_THEME.item,
+  backgroundColor: MENU_THEME.panel,
+  backgroundAlpha: 0.94,
   paddingX: 12,
   paddingY: 8,
   cornerRadius: 10,
