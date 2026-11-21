@@ -23,7 +23,9 @@ export const THEMES = {
     accentText: '#06070f',
     track: '#6b76a3',
     nameplate: '#4ecca3',
-    nameplateText: '#06070f'
+    nameplateText: '#06070f',
+    ok: '#7be495', // a requirement you meet
+    short: '#ff9e9e' // a requirement you don't
   },
   // High contrast: black, white and yellow.
   high: {
@@ -43,7 +45,9 @@ export const THEMES = {
     accentText: '#000000',
     track: '#ffffff',
     nameplate: '#ffffff',
-    nameplateText: '#000000'
+    nameplateText: '#000000',
+    ok: '#66ff66',
+    short: '#ff7070'
   }
 }
 
@@ -87,7 +91,13 @@ export const CONTRAST_PAIRS = [
   ['track', 'panel', 3],
   ['track', 'row', 3],
   ['frame', 'panel', 3],
-  ['frame', 'frameOuter', 3]
+  ['frame', 'frameOuter', 3],
+  ['ok', 'panel', 4.5],
+  ['ok', 'row', 4.5],
+  ['ok', 'focusFill', 4.5],
+  ['short', 'panel', 4.5],
+  ['short', 'row', 4.5],
+  ['short', 'focusFill', 4.5]
 ]
 
 // In high contrast, rows have the same fill as the panel, so their edge

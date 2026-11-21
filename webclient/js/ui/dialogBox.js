@@ -16,7 +16,7 @@ import { uiSettings } from './settings.js'
 // ms per character for each text speed (0: all at once).
 export const TEXT_SPEEDS = { slow: 45, normal: 22, fast: 9, instant: 0 }
 const PAGE_CHARS = 240
-const TOKEN = /\{item:[A-Za-z0-9_]+(?::\d+)?\}/y
+const TOKEN = /\{item:[A-Za-z0-9_]+(?::\d+)?(?::(?:ok|short))?\}/y
 
 /** Text as reveal units: one character each, an item token as one. */
 export function revealUnits (text) {

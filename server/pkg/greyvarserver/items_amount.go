@@ -12,3 +12,13 @@ func itemAmount[T ~int | ~int32 | ~int64 | ~uint32](item string, n T) string {
 func itemRef(item string) string {
 	return "{item:" + item + "}"
 }
+
+// itemNeed is a requirement: need of an item, shown green (with a tick) if
+// have covers it and red (with a cross) if not ({item:id:n:ok|short}).
+func itemNeed[T ~int | ~int32 | ~int64 | ~uint32, U ~int | ~int32 | ~int64 | ~uint32](item string, need T, have U) string {
+	status := "short"
+	if int64(have) >= int64(need) {
+		status = "ok"
+	}
+	return fmt.Sprintf("{item:%s:%d:%s}", item, need, status)
+}

@@ -1,8 +1,14 @@
 // Text with item amounts: the server (and scripts) write {item:<id>:<n>} or
 // {item:<id>} into dialog and menu text; the UI shows "6x" and the item's
 // icon, with the item's name for screen readers and as a tooltip.
+// Requirements add a status, {item:<id>:<n>:ok|short}: green with a tick
+// when the player has enough, red with a cross when not.
 
-const TOKEN = /\{item:([A-Za-z0-9_]+)(?::(\d+))?\}/g
+const TOKEN = /\{item:([A-Za-z0-9_]+)(?::(\d+))?(?::(ok|short))?\}/g
+const STATUS = {
+  ok: { cls: 'gv-ok', mark: '\u2713', say: 'enough' },
+  short: { cls: 'gv-short', mark: '\u2717', say: 'missing' }
+}
 
 /** The item's name and icon URL ({title, icon}); unknown items: their id. */
 export function itemInfo (id) {
@@ -30,7 +36,7 @@ export function richNodes (doc, text, info = itemInfo) {
     if (m.index > at) {
       frag.appendChild(doc.createTextNode(s.slice(at, m.index)))
     }
-    frag.appendChild(amountNode(doc, m[1], m[2] != null ? Number(m[2]) : null, info))
+    frag.appendChild(amountNode(doc, m[1], m[2] != null ? Number(m[2]) : null, info, m[3]))
     at = m.index + m[0].length
   }
   if (at < s.length) {
@@ -39,14 +45,28 @@ export function richNodes (doc, text, info = itemInfo) {
   return frag
 }
 
-/** One amount: "6x" + icon (or the name if there is no icon). */
-export function amountNode (doc, id, n, info = itemInfo) {
+/** One amount: "6x" + icon (or the name if there is no icon), and its
+ * requirement status if any (ok: green and a tick; short: red and a cross). */
+export function amountNode (doc, id, n, info = itemInfo, status = null) {
   const { title, icon } = info(id)
+  const st = STATUS[status] ?? null
   const span = doc.createElement('span')
-  span.className = 'gv-amount'
-  span.title = n != null ? `${n} ${title}` : title
+  span.className = st ? `gv-amount ${st.cls}` : 'gv-amount'
+  const spoken = (n != null ? `${n} ${title}` : title) + (st ? `, ${st.say}` : '')
+  span.title = spoken
+  if (st) {
+    // The mark says it too: never colour alone.
+    const mark = doc.createElement('span')
+    mark.className = 'gv-mark'
+    mark.textContent = st.mark
+    mark.setAttribute('aria-hidden', 'true')
+    span.appendChild(mark)
+  }
   if (!icon) {
-    span.textContent = n != null ? `${n}x ${title}` : title
+    span.appendChild(doc.createTextNode(n != null ? `${n}x ${title}` : title))
+    if (st) {
+      span.setAttribute('aria-label', spoken)
+    }
     return span
   }
   if (n != null) {
@@ -59,7 +79,7 @@ export function amountNode (doc, id, n, info = itemInfo) {
   const img = doc.createElement('img')
   img.className = 'gv-icon'
   img.src = icon
-  img.alt = n != null ? `${n} ${title}` : title
+  img.alt = spoken
   img.draggable = false
   span.appendChild(img)
   return span

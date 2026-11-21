@@ -275,6 +275,20 @@
   vertical-align: middle;
 }
 
+/* Requirements: met (green, tick) or not (red, cross). */
+.gv-amount.gv-ok {
+  color: var(--gv-ok);
+}
+
+.gv-amount.gv-short {
+  color: var(--gv-short);
+}
+
+.gv-mark {
+  font-style: normal;
+  font-weight: 600;
+}
+
 .gv-icon {
   width: 1.4em;
   height: 1.4em;

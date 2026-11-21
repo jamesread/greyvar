@@ -24,7 +24,7 @@ func TestSupplyCartRift(t *testing.T) {
 
 	onPortal()
 	d := ann.currentFrame.Dialog
-	if d == nil || !strings.Contains(d.Text, "{item:planks:3}: workbench on 1.2") || !strings.Contains(d.Text, "(you carry 0)") {
+	if d == nil || !strings.Contains(d.Text, "{item:planks:3:short}: workbench on 1.2") || !strings.Contains(d.Text, "(you carry 0)") {
 		t.Fatalf("the portal should say what level 4 needs: %+v", d)
 	}
 	choose(0) // Enter the rift
@@ -53,7 +53,7 @@ func TestSupplyCartRift(t *testing.T) {
 		t.Fatal(err)
 	}
 	onPortal()
-	if d := ann.currentFrame.Dialog; d == nil || !strings.Contains(d.Text, "supply cart still needs: {item:planks:3}") {
+	if d := ann.currentFrame.Dialog; d == nil || !strings.Contains(d.Text, "supply cart still needs: {item:planks:3:short}") {
 		t.Fatalf("the saved rift lists the missing supplies: %+v", d)
 	}
 	ann.addInventoryItem("planks", 3)

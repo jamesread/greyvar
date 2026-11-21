@@ -128,7 +128,9 @@ greyvar.dialog(player, {speaker = "Ivan", text = "Ready?", options = {
 
 Shown in the dialog box (keys, gamepad, mouse and touch). In any dialog,
 quest or message text, `{item:planks:6}` shows as "6x" and the item's icon
-(read as "6 planks"), and `{item:planks}` as the icon alone. Picking an option
+(read as "6 planks"), and `{item:planks}` as the icon alone.
+`{item:planks:6:ok}` / `{item:planks:6:short}` show a requirement met
+(green, a tick) or not (red, a cross). Picking an option
 closes it and runs its `on_pick(ev)` (`ev.player`, `ev.choice`); the
 callback can open the next page with another `greyvar.dialog`. No options:
 one "OK". A `dialog_choice` event is raised as well. To give an NPC or

@@ -97,7 +97,7 @@ func (s *serverInterface) shopDialog(rp *RemotePlayer, name string) *dialogs.Dia
 	})
 	for _, it := range items {
 		node.Options = append(node.Options, dialogs.Option{
-			Label:  fmt.Sprintf("%s: %s", itemTitle(s, it), itemAmount("rift_coin", shop.Items[it])),
+			Label:  fmt.Sprintf("%s: %s", itemTitle(s, it), itemNeed("rift_coin", shop.Items[it], carried+banked)),
 			Action: "shop:buy:" + name + ":" + it,
 			Goto:   "shop",
 		})

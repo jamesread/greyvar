@@ -173,7 +173,7 @@ func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialog
 			list := func(m map[string]int) string {
 				var lines []string
 				for _, it := range sortedKeys(m) {
-					lines = append(lines, fmt.Sprintf("%s (you carry %d)", s.supplyLine(it, m[it]), rp.inventoryCount(it)))
+					lines = append(lines, fmt.Sprintf("%s (you carry %d)", s.supplyLineFor(it, m[it], rp.inventoryCount(it)), rp.inventoryCount(it)))
 				}
 				return strings.Join(lines, "\n")
 			}
@@ -203,7 +203,7 @@ func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialog
 	left := riftSaveTTL - time.Since(inst.emptySince)
 	d.Nodes["saved"] = &dialogs.Node{
 		Text: fmt.Sprintf("The rift you left is still open: level %d. It closes in %d minutes if nobody goes back.%s",
-			inst.spec.Level, int(left.Minutes())+1, s.riftNeedsNote(inst)),
+			inst.spec.Level, int(left.Minutes())+1, s.riftNeedsNote(rp, inst)),
 		Options: []dialogs.Option{
 			{Label: fmt.Sprintf("Go back in (level %d)", inst.spec.Level), Action: "rift:resume"},
 			{Label: "Abandon it", Action: "rift:abandon", Goto: "gone"},
@@ -215,12 +215,12 @@ func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialog
 
 // riftNeedsNote lists what a saved rift still needs: its supply carts not
 // yet loaded. "" when nothing.
-func (s *serverInterface) riftNeedsNote(inst *rift) string {
+func (s *serverInterface) riftNeedsNote(rp *RemotePlayer, inst *rift) string {
 	var need []string
 	for _, e := range s.entityInstances {
 		if e.WorldId == inst.id && e.Definition == "supplyCart" && e.State != "loaded" {
 			for _, l := range parseLoot(e.Properties[propRequires]) {
-				need = append(need, itemAmount(l.Item, max(l.Count, 1)))
+				need = append(need, itemNeed(l.Item, max(l.Count, 1), rp.inventoryCount(l.Item)))
 			}
 		}
 	}

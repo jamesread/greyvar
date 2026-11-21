@@ -3,9 +3,18 @@ function itemTitle (itemId) {
   return def?.title ?? itemId
 }
 
+/** How many of an item the player carries. */
+function carried (item) {
+  const slot = (window.gameState?.inventory ?? []).find((s) => s.definition === item)
+  return slot?.count ?? 0
+}
+
 function recipeLabel (recipe) {
   const inputs = (recipe.inputs ?? [])
-    .map((input) => `{item:${input.item}:${input.count ?? 1}}`)
+    .map((input) => {
+      const need = input.count ?? 1
+      return `{item:${input.item}:${need}:${carried(input.item) >= need ? 'ok' : 'short'}}`
+    })
     .join(' + ')
   const outputs = (recipe.outputs ?? [])
     .map((output) => `{item:${output.item}:${output.count ?? 1}}`)

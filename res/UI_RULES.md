@@ -16,6 +16,11 @@ by Phaser, but its colours and font come from the same tokens
 - **Colours** live only in `ui/tokens.js`. That file holds two themes,
   standard and high contrast, and CSS reads them as `--gv-*` variables.
   Don't write colours anywhere else.
+- **Requirements** (crafting ingredients, project materials, rift supplies,
+  prices) are green with a tick when the player has enough and red with a
+  cross when not: `{item:planks:6:ok}` / `{item:planks:6:short}` (`itemNeed`
+  in Go). The colours are tokens (`ok`, `short`) with tested contrast, and
+  the mark and spoken text ("6 planks, missing") carry it too.
 - **Item amounts:** "6x" and the item's icon, never "Planks x6". The server
   writes `{item:planks:6}` (`itemAmount` in Go); Lua scripts can too. The
   client renders it (`ui/richText.js`).

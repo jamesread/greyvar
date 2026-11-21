@@ -102,4 +102,17 @@ describe('controls', () => {
     expect(p.textContent).toBe('Needs 6x and 2x rope.')
     expect(plainText('Take {item:planks:6}', info)).toBe('Take 6 Planks')
   })
+
+  it('marks requirements met (green, tick) and not met (red, cross)', () => {
+    const p = document.createElement('p')
+    p.appendChild(richNodes(document, '{item:planks:6:ok} {item:rope:2:short}', info))
+    const [ok, short] = p.querySelectorAll('.gv-amount')
+    expect(ok.classList.contains('gv-ok')).toBe(true)
+    expect(ok.textContent).toContain('\u2713')
+    expect(ok.querySelector('img').alt).toBe('6 Planks, enough')
+    expect(short.classList.contains('gv-short')).toBe(true)
+    expect(short.textContent).toContain('\u2717')
+    expect(short.getAttribute('aria-label')).toBe('2 rope, missing')
+    expect(plainText('{item:planks:6:ok}', info)).toBe('6 Planks')
+  })
 })

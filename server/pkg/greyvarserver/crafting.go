@@ -65,10 +65,12 @@ func (s *serverInterface) takeIngredients(rp *RemotePlayer, r *recipes.RecipeDef
 	}
 }
 
-func (s *serverInterface) recipeLine(r *recipes.RecipeDefinition) string {
+// recipeLine is "3x <planks> Planks: 2x <wood>", each ingredient green if
+// rp has enough (carried plus the depot) and red if not.
+func (s *serverInterface) recipeLine(rp *RemotePlayer, r *recipes.RecipeDefinition) string {
 	var ins []string
 	for _, in := range r.Inputs {
-		ins = append(ins, itemAmount(in.Item, in.Count))
+		ins = append(ins, itemNeed(in.Item, in.Count, s.haveFor(rp, in.Item)))
 	}
 	var outs []string
 	for _, o := range r.Outputs {
@@ -90,7 +92,7 @@ func (s *serverInterface) craftDialog(rp *RemotePlayer, station string) *dialogs
 	}
 	node := &dialogs.Node{Text: text}
 	for _, r := range s.stationRecipes(station) {
-		label := s.recipeLine(r)
+		label := s.recipeLine(rp, r)
 		if !s.canCraft(rp, r) {
 			label += " (missing)"
 		}

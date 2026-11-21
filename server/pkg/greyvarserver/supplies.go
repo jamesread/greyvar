@@ -40,6 +40,16 @@ func (s *serverInterface) supplyLine(item string, n int) string {
 	return line
 }
 
+// supplyLineFor is supplyLine with the amount green or red by what the
+// player carries (carts take carried supplies).
+func (s *serverInterface) supplyLineFor(item string, n int, have int32) string {
+	line := itemNeed(item, n, have)
+	if src := s.supplySources()[item]; src != "" {
+		line += ": " + src
+	}
+	return line
+}
+
 // nextLevelNote: what the next level will need, and where it comes from.
 func (s *serverInterface) nextLevelNote(level int) string {
 	needs := puzzlegen.Curve(level+1, 1, nil).Needs()

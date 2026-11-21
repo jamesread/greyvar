@@ -138,7 +138,13 @@ func (s *serverInterface) projectDialog(rp *RemotePlayer, name string) *dialogs.
 	p := s.unlockProgressFor(name)
 	var lines []string
 	for _, it := range sortedKeys(u.Needs) {
-		lines = append(lines, fmt.Sprintf("%s %d/%d (you can give %d)", itemRef(it), p.Given[it], u.Needs[it], s.haveFor(rp, it)))
+		// Green: what's still needed, you can give; red: you can't (yet).
+		left := u.Needs[it] - p.Given[it]
+		if left <= 0 {
+			lines = append(lines, fmt.Sprintf("%s %d/%d (done)", itemNeed(it, u.Needs[it], u.Needs[it]), p.Given[it], u.Needs[it]))
+			continue
+		}
+		lines = append(lines, fmt.Sprintf("%s %d/%d (you can give %d)", itemNeed(it, left, s.haveFor(rp, it)), p.Given[it], u.Needs[it], s.haveFor(rp, it)))
 	}
 	text := "Rebuild it together: everyone's materials count.\n" + strings.Join(lines, "\n")
 	if u.RiftLevel > 0 {
