@@ -14,7 +14,6 @@ props:
   planter: {kind: stand, footprint: [24, 16]}
   rift_dais: {kind: floor}
   plaza_paving: {kind: floor}
-  # The square alternative: a slab grid in a raised kerb (create_image_pro
-  # 144x112 without background removal, white margin cut, then 9-sliced:
-  # corners kept, kerb segments and slab blocks repeated to fill 144x112).
+  # The square plaza: drawn by plaza_paving_gen.py in the planter's stone
+  # (its palette, lit rim and carved key band), 16 px slabs in a kerb.
   town_square_paving: {kind: floor}

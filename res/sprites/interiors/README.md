@@ -42,6 +42,10 @@ at 48x48 with the salon as the style image. PixelLab's background removal
 erased the paving's light cobbles, leaving only the mortar lines: each
 enclosed cobble was refilled with one of three stone greys. Check every
 candidate on a dark background for erased light areas before picking it.
+The square paving (`town_square_paving`, the one on 1.1) is drawn by
+`python3 plaza_paving_gen.py` in the planter's stone (its taupe palette, lit
+rim and carved key band); run it before building. `artcheck.py --ground
+plaza` checks sprites against it.
 `python3 build_props.py plaza.yml` writes `res/img/textures/tilesets/plaza.{png,tsx}`;
 the props are on 1.1's `plaza` layer (floor props draw in layer order, so
 the paving comes before the dais).

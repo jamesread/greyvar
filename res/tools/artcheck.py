@@ -22,6 +22,8 @@ GROUNDS = {
     'grass': ('grass_terrains.png', 20, 67), 'sand': ('grass_terrains.png', 20, 64),
     'hill': ('grass_terrains.png', 20, 70), 'castle': ('grass_terrains.png', 20, 73),
     'mud': ('grass_terrains.png', 20, 61), 'house_floor': ('house_interior.png', 16, 1),
+    # The square plaza on 1.1 (res/sprites/interiors/plaza_paving_gen.py): a slab.
+    'plaza': ('../../../sprites/interiors/plaza/town_square_paving.png', 9, 10),
 }
 
 # Thresholds (ART_RULES.md, "Contrast"); calibrated on the good/bad examples.
