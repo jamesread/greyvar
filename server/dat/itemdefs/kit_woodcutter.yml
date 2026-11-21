@@ -1,0 +1,6 @@
+id: kit_woodcutter
+title: Woodcutter Kit
+# Use it on a matching deposit to build a woodcutter there (machines.yml).
+stackMax: 9
+category: machine
+icon: img/textures/items/icons/kit_woodcutter.png

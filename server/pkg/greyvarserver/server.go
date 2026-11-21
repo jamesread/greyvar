@@ -42,6 +42,8 @@ type serverInterface struct {
 	dialogs map[string]*dialogs.Dialog
 	// requestBook: the notice board requests (requests.go), loaded once.
 	requestBook *requestBook
+	// machinesData: built machines and their rules (machines.go).
+	machinesData *machineStore
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.
@@ -194,6 +196,8 @@ func (s *serverInterface) instantiateGridEntities(worldId string, gridId string,
 
 		s.entityInstances[ent.ServerId] = ent
 	}
+	// Machines built on this grid's deposits (machines.go).
+	s.restoreMachines(worldId, gridId)
 }
 
 func (s *serverInterface) watchGridFile(filename string) {

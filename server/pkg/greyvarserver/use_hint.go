@@ -31,10 +31,10 @@ func (s *serverInterface) entityUseLabel(rp *RemotePlayer, ent *Entity) string {
 		return "Pull"
 	}
 	if entdef.Deposit != nil {
-		if rp.gatherReady(ent, nowMs()) {
-			return "Gather"
-		}
-		return ""
+		return s.depositUseLabel(rp, ent)
+	}
+	if m := s.machineFor(ent); m != nil {
+		return s.machineUseLabel(rp, m)
 	}
 	if in := entdef.Interact; in != nil {
 		switch {

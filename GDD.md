@@ -225,6 +225,11 @@ buildings do.
 | Sifter | Beach | Sand |
 | Drill (tier 2) | Ore vein | Iron ore, copper, coal |
 
+- **Built:** all five machines and the four upgrades (`server/dat/machines.yml`,
+  `machines.go`, `upgrades.go`): use a kit on a matching deposit to build;
+  use the machine to collect, to load the drill's water, or (holding one)
+  to fit an upgrade (three slots each). Machines are saved in the state dir
+  and produce while the server is down.
 - **Stats.** Every machine has:
   - **speed:** how long one cycle takes;
   - **yield:** how much one cycle makes;

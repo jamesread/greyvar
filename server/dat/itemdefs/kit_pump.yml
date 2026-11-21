@@ -1,0 +1,6 @@
+id: kit_pump
+title: Pump Kit
+# Use it on a matching deposit to build a pump there (machines.yml).
+stackMax: 9
+category: machine
+icon: img/textures/items/icons/kit_pump.png

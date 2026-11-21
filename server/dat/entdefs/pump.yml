@@ -1,0 +1,8 @@
+# A pump (server machines.go, dat/machines.yml): built from a kit on a
+# deposit, produces while everyone is away until full. Art:
+# res/sprites/workshop (entdefs/workshop.tsx).
+title: pump
+solid: true
+initialState: idle
+states:
+  idle: {}

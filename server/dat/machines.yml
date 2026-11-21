@@ -1,0 +1,12 @@
+# Machines (server/pkg/greyvarserver/machines.go, GDD section 5). Use a kit
+# (an item, from the machinist) on a deposit whose item the machine `works`
+# to build it there; it then makes `yield` of that item every `cycleSec`,
+# also while everyone is away, until `storage` is full. Anyone can collect.
+# `input`: an item it uses one of per cycle, loaded by using the machine
+# while holding it (the drill runs on water).
+machines:
+  woodcutter: {title: Woodcutter, kit: kit_woodcutter, works: [wood], cycleSec: 20, yield: 1, storage: 20}
+  quarry: {title: Quarry, kit: kit_quarry, works: [stone], cycleSec: 25, yield: 1, storage: 20}
+  pump: {title: Pump, kit: kit_pump, works: [water], cycleSec: 15, yield: 1, storage: 20}
+  sifter: {title: Sifter, kit: kit_sifter, works: [sand], cycleSec: 20, yield: 1, storage: 20}
+  drill: {title: Drill, kit: kit_drill, works: [iron_ore, coal, copper_ore, clay], cycleSec: 40, yield: 1, storage: 15, input: water, inputStorage: 20}

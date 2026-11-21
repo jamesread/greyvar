@@ -64,9 +64,16 @@ func processEntityInteract(s *serverInterface, rp *RemotePlayer, entityId int64)
 	if entdef.Pushable {
 		return s.pullBlock(rp, ent)
 	}
-	// Resource deposits: gather one by hand (deposits.go).
+	// Resource deposits: build a machine (holding its kit) or gather one
+	// by hand (deposits.go, machines.go); machines: collect, load, upgrade.
 	if entdef.Deposit != nil {
+		if _, kind := s.kindForKit(rp.heldItem()); kind != nil {
+			return s.buildMachine(rp, ent, rp.heldItem())
+		}
 		return s.gatherDeposit(rp, ent)
+	}
+	if m := s.machineFor(ent); m != nil {
+		return s.useMachine(rp, ent, m)
 	}
 	// Entities with interact rules (levers, chests) never fall through to
 	// loot harvesting: an opened chest must not hand out its loot again.

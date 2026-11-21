@@ -1,0 +1,6 @@
+id: kit_quarry
+title: Quarry Kit
+# Use it on a matching deposit to build a quarry there (machines.yml).
+stackMax: 9
+category: machine
+icon: img/textures/items/icons/kit_quarry.png

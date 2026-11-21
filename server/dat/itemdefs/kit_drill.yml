@@ -1,0 +1,6 @@
+id: kit_drill
+title: Drill Kit
+# Use it on a matching deposit to build a drill there (machines.yml).
+stackMax: 9
+category: machine
+icon: img/textures/items/icons/kit_drill.png
