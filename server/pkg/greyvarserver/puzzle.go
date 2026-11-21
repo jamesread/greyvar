@@ -231,6 +231,12 @@ func (s *serverInterface) interactBehaviour(rp *RemotePlayer, ent *Entity, entde
 				rp.removeInventoryItem(n.Item, max(n.Count, 1))
 			}
 			rp.PendingInventoryUpdate = true
+			// Supplies loaded in a rift come back if it isn't cleared.
+			if inst := s.riftFor(ent.WorldId); inst != nil {
+				for _, n := range need {
+					inst.loads = append(inst.loads, supplyLoad{Who: rp.Username, Item: n.Item, N: int(max(n.Count, 1))})
+				}
+			}
 		}
 		s.setEntityState(ent, in.Open)
 		got := s.grantLoot(rp, lootFor(ent, nil))

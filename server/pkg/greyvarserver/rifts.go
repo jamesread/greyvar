@@ -62,6 +62,46 @@ type rift struct {
 	// abandoned ones close when empty.
 	cleared, abandoned bool
 	emptySince         time.Time
+	// loads: supplies players put in its carts, handed back if it closes
+	// without being cleared (refundSupplies).
+	loads []supplyLoad
+}
+
+type supplyLoad struct {
+	Who  string
+	Item string
+	N    int
+}
+
+// refundSupplies gives back what was loaded into a rift that closes
+// uncleared (GDD 2.1.3 "No forced failure"): to the player if they are
+// here, else into the default world's depot.
+func (s *serverInterface) refundSupplies(inst *rift) {
+	if inst.cleared || len(inst.loads) == 0 {
+		return
+	}
+	online := map[string]*RemotePlayer{}
+	for _, p := range s.remotePlayers {
+		online[p.Username] = p
+	}
+	depotUsed := false
+	for _, l := range inst.loads {
+		if p := online[l.Who]; p != nil {
+			p.addInventoryItem(l.Item, int32(l.N))
+			p.PendingInventoryUpdate = true
+			msg := fmt.Sprintf("The rift closed: your %s x%d came back.", itemTitle(s, l.Item), l.N)
+			p.PendingHudMessage = &msg
+			continue
+		}
+		d := s.depot(s.defaultWorldId)
+		d.Items[l.Item] += l.N
+		d.record("refund for "+playerLabel(l.Who), l.Item, l.N)
+		depotUsed = true
+	}
+	if depotUsed {
+		s.saveDepots()
+	}
+	inst.loads = nil
 }
 
 // riftSaveTTL is how long a left rift waits for its party to come back.
@@ -414,6 +454,7 @@ func (s *serverInterface) sweepSavedRifts(now time.Time) {
 
 // closeRift unmounts a rift and deletes its files.
 func (s *serverInterface) closeRift(inst *rift) {
+	s.refundSupplies(inst)
 	ps := s.riftState()
 	s.purgeWorldEntities(inst.id)
 	delete(s.loadedWorlds, inst.id)

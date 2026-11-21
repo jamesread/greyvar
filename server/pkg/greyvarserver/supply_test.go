@@ -74,3 +74,39 @@ func TestSupplyCartRift(t *testing.T) {
 		t.Fatal("a door should watch the cart")
 	}
 }
+
+// Abandoning a rift whose cart was loaded hands the supplies back.
+func TestAbandonedRiftRefundsSupplies(t *testing.T) {
+	s, ann, _ := partyServer(t)
+	s.riftState().progress["ann"] = 3
+	inst, err := s.enterRift(ann, RiftRequest{Level: 4, Key: "portal-test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cart *Entity
+	for _, e := range s.entityInstances {
+		if e.WorldId == inst.id && e.Definition == "supplyCart" {
+			cart = e
+		}
+	}
+	ann.addInventoryItem("planks", 3)
+	ann.Entity.X, ann.Entity.Y = cart.X+16, cart.Y
+	processEntityInteract(s, ann, cart.ServerId)
+	if cart.State != "loaded" || ann.inventoryCount("planks") != 0 {
+		t.Fatal("cart should be loaded")
+	}
+	_ = s.leaveRift(ann)
+	s.abandonRift(inst)
+	if ann.inventoryCount("planks") != 3 {
+		t.Fatalf("abandoning should give the planks back, have %d", ann.inventoryCount("planks"))
+	}
+
+	// Offline: into the depot.
+	inst2, _ := s.enterRift(ann, RiftRequest{Level: 4, Key: "portal-test2"})
+	inst2.loads = append(inst2.loads, supplyLoad{Who: "p-gone1234", Item: "rope", N: 2})
+	_ = s.leaveRift(ann)
+	s.abandonRift(inst2)
+	if s.depot(s.defaultWorldId).Items["rope"] != 2 {
+		t.Fatal("an offline player's supplies go to the depot")
+	}
+}
