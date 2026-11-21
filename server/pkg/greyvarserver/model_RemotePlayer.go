@@ -65,6 +65,10 @@ type RemotePlayer struct {
 	gatheredAt map[int64]int64
 	// shopNote: the last purchase result, shown atop the shop (shops.go).
 	shopNote string
+	// itemEvent raises item_gained/item_lost (events.go); nil in bare tests.
+	itemEvent func(item string, delta int32)
+	// eventWorld/eventGrid: where player_enter_grid last saw them.
+	eventWorld, eventGrid string
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64
@@ -93,6 +97,9 @@ type RemotePlayer struct {
 func (rp *RemotePlayer) addInventoryItem(definition string, count int32) {
 	if rp == nil || definition == "" || count == 0 {
 		return
+	}
+	if rp.itemEvent != nil {
+		defer rp.itemEvent(definition, count)
 	}
 	for i := range rp.Inventory {
 		if rp.Inventory[i].Definition == definition {

@@ -471,6 +471,7 @@ func (s *serverInterface) pickupEntity(rp *RemotePlayer, ent *Entity) {
 	itemID := s.resolvePickupItemID(ent)
 	rp.addInventoryItem(itemID, 1)
 	rp.PendingInventoryUpdate = true
+	s.publish(&Event{Name: "pickup", Player: rp, Entity: ent, Item: itemID, Count: 1, World: ent.WorldId, Grid: ent.GridId})
 
 	label := itemTitle(s, itemID)
 	text := "Picked up " + label

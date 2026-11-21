@@ -13,6 +13,8 @@ func (s *serverInterface) frame() {
 
 	s.processPlayerRequests();
 
+	s.tickEvents(s.frameTime)
+
 	s.tickCrops(nowMs())
 
 	s.tickNPCs(nowMs())

@@ -25,5 +25,32 @@ libraries; `require` reads only from the mode's directory. Each script call
 has a time budget (an endless loop is cut off), and an error in one handler
 is logged without stopping the others or the server.
 
-The event list and the rest of the API arrive with the game modes epic
-(greyvar-b2f) and are documented here as they land.
+## Events
+
+`greyvar.on(name, function(ev) ... end)`. Each handler gets one table, `ev`,
+with `name` and whichever of these the event has: `player` and `entity`
+(tables, below), `item`, `count`, `world`, `grid`, `from_world`,
+`from_grid`, `state`, `old`, `choice`, `speaker`, `node`, `level`, `dt`.
+
+| Event | When | Fields |
+|---|---|---|
+| `mode_start` | main.lua has run | |
+| `tick` | about four times a second | `dt` |
+| `player_join` / `player_leave` | a player connects / disconnects | `player` |
+| `player_enter_grid` | a player arrives on a map (any way) | `player`, `world`, `grid`, `from_world`, `from_grid` |
+| `item_gained` / `item_lost` | a player's inventory changes (any cause) | `player`, `item`, `count` |
+| `pickup` | a player picks something up in the world | `player`, `entity`, `item`, `count` |
+| `interact` | a player uses an entity; **return true** to take the use over | `player`, `entity` |
+| `entity_state` | an entity changes state (lever, door, chest) | `entity`, `state`, `old` |
+| `dialog_choice` | a player picks a dialog option | `player`, `entity`, `choice`, `speaker`, `node` |
+| `rift_entered` / `rift_cleared` / `rift_left` | the rift lifecycle | `player`, `world`, `level` |
+
+`ev.player`: `id`, `name`, `world`, `grid`, `x`, `y` (cells).
+`ev.entity`: `id` (its map `id` property, else a number), `type`, `state`,
+`world`, `grid`, `x`, `y`, `props` (map properties).
+
+Events a script causes (giving an item raises `item_gained`) are raised
+too; nesting stops at 8 levels. Go code can listen as well (`s.on`).
+
+The rest of the API arrives with the game modes epic (greyvar-b2f) and is
+documented here as it lands.

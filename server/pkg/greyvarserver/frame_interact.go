@@ -12,6 +12,11 @@ func processInteractRequest(s *serverInterface, rp *RemotePlayer, req *pb.Intera
 		return
 	}
 	s.broadcastUse(rp, req.GetFacing())
+	// A game mode can take a use over (events.go).
+	if ent := s.entityInstances[req.EntityId]; ent != nil && ent.WorldId == rp.CurrentWorldId && ent.GridId == rp.CurrentGridId &&
+		s.inInteractRange(rp.Entity, ent) && s.publish(&Event{Name: "interact", Player: rp, Entity: ent, World: ent.WorldId, Grid: ent.GridId}) {
+		return
+	}
 	if rp.seat != nil {
 		s.standUp(rp)
 		return

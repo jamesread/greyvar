@@ -97,7 +97,7 @@ func (s *serverInterface) startGameMode() {
 		return
 	}
 	s.callLua("main.lua", fn)
-	s.emit("mode_start")
+	s.publish(&Event{Name: "mode_start"})
 }
 
 // newLuaState builds the sandboxed state with the greyvar API.
@@ -205,18 +205,57 @@ func (s *serverInterface) modeName() string {
 	return s.mode.name
 }
 
-// emit raises an event for the mode's handlers. It returns true if any
-// handler returned true (for events a script can take over, e.g. interact).
-func (s *serverInterface) emit(event string, args ...lua.LValue) bool {
+// emitLua passes an event to the mode's handlers as one table (ev). It
+// returns true if any handler returned true (for events a script can take
+// over, e.g. interact).
+func (s *serverInterface) emitLua(ev *Event) bool {
 	m := s.mode
-	if m == nil {
+	if m == nil || len(m.handlers[ev.Name]) == 0 {
 		return false
 	}
+	t := s.luaEvent(m.L, ev)
 	handled := false
-	for _, fn := range m.handlers[event] {
-		if s.callLua(event, fn, args...) == lua.LTrue {
+	for _, fn := range m.handlers[ev.Name] {
+		if s.callLua(ev.Name, fn, t) == lua.LTrue {
 			handled = true
 		}
 	}
 	return handled
+}
+
+// luaEvent is ev as a Lua table: name, and only the fields it has.
+func (s *serverInterface) luaEvent(L *lua.LState, ev *Event) *lua.LTable {
+	t := L.NewTable()
+	set := func(k, v string) {
+		if v != "" {
+			t.RawSetString(k, lua.LString(v))
+		}
+	}
+	set("name", ev.Name)
+	set("item", ev.Item)
+	set("world", ev.World)
+	set("grid", ev.Grid)
+	set("from_world", ev.FromWorld)
+	set("from_grid", ev.FromGrid)
+	set("state", ev.State)
+	set("old", ev.Old)
+	set("choice", ev.Choice)
+	set("speaker", ev.Speaker)
+	set("node", ev.Node)
+	if ev.Count != 0 {
+		t.RawSetString("count", lua.LNumber(ev.Count))
+	}
+	if ev.Level != 0 {
+		t.RawSetString("level", lua.LNumber(ev.Level))
+	}
+	if ev.Dt != 0 {
+		t.RawSetString("dt", lua.LNumber(ev.Dt))
+	}
+	if ev.Player != nil {
+		t.RawSetString("player", s.luaPlayer(L, ev.Player))
+	}
+	if ev.Entity != nil {
+		t.RawSetString("entity", s.luaEntity(L, ev.Entity))
+	}
+	return t
 }

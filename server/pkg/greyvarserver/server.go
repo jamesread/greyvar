@@ -55,6 +55,9 @@ type serverInterface struct {
 	sources map[string]string
 	// mode: the active game mode's Lua scripts (modes.go), nil for none.
 	mode *gameMode
+	// events: the core event bus (events.go); lastTickNs: when tick last ran.
+	events     *eventBus
+	lastTickNs int64
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.
@@ -396,6 +399,8 @@ func (s *serverInterface) onConnected(c *websocket.Conn, pid string) (*RemotePla
 	s.sendServerFrame(rp.currentFrame, rp)
 
 	s.remotePlayers[playerKey(rp)] = rp;
+	s.attachPlayerEvents(rp)
+	s.publish(&Event{Name: "player_join", Player: rp, World: rp.CurrentWorldId, Grid: rp.CurrentGridId})
 
 	return rp
 }
@@ -416,6 +421,7 @@ func (s *serverInterface) removePlayer(rp *RemotePlayer) {
 		return
 	}
 
+	s.publish(&Event{Name: "player_leave", Player: rp, World: rp.CurrentWorldId, Grid: rp.CurrentGridId})
 	s.saveProfile(rp)
 	delete(s.remotePlayers, key)
 	delete(s.entityInstances, rp.Entity.ServerId)

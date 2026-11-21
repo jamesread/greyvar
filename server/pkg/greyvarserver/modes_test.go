@@ -40,8 +40,8 @@ func TestModeLoadsAndRaisesEvents(t *testing.T) {
 			started = false
 			seen = 0
 			greyvar.on("mode_start", function() started = true end)
-			greyvar.on("ping", function(n) seen = seen + util.double(n) end)
-			greyvar.on("ping", function(n) seen = seen + 1 end)
+			greyvar.on("ping", function(ev) seen = seen + util.double(ev.count) end)
+			greyvar.on("ping", function(ev) seen = seen + 1 end)
 		`,
 	})
 	if s.mode == nil || s.mode.manifest.Title != "Test mode" {
@@ -50,7 +50,7 @@ func TestModeLoadsAndRaisesEvents(t *testing.T) {
 	if luaGlobal(s, "started") != lua.LTrue {
 		t.Fatal("mode_start should run after main.lua")
 	}
-	s.emit("ping", lua.LNumber(5))
+	s.publish(&Event{Name: "ping", Count: 5})
 	if luaGlobal(s, "seen") != lua.LNumber(11) {
 		t.Fatalf("both handlers run, in order: seen %v", luaGlobal(s, "seen"))
 	}
@@ -69,12 +69,12 @@ func TestBrokenScriptsDoNotStopTheServer(t *testing.T) {
 			greyvar.on("spin", function() after = after + 10 end)
 		`,
 	})
-	s.emit("boom")
+	s.publish(&Event{Name: "boom"})
 	if luaGlobal(s, "after") != lua.LNumber(1) || s.mode.errors != 1 {
 		t.Fatalf("an erroring handler is isolated: after %v errors %d", luaGlobal(s, "after"), s.mode.errors)
 	}
 	start := time.Now()
-	s.emit("spin")
+	s.publish(&Event{Name: "spin"})
 	if time.Since(start) > 2*time.Second {
 		t.Fatal("an endless loop must be cut off")
 	}
@@ -109,7 +109,7 @@ func TestBrokenOrMissingModeKeepsTheGame(t *testing.T) {
 		t.Fatal("a missing mode means no mode")
 	}
 	t.Setenv("GREYVAR_GAME_MODE", "")
-	if s3 := tailorServer(t); s3.mode != nil || s3.emit("anything") {
+	if s3 := tailorServer(t); s3.mode != nil || s3.publish(&Event{Name: "anything"}) {
 		t.Fatal("no mode: nothing to run")
 	}
 }

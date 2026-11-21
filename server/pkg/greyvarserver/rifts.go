@@ -303,6 +303,7 @@ func (s *serverInterface) enterRift(rp *RemotePlayer, req RiftRequest) (*rift, e
 		s.playerLeftWorld(inst.id)
 		return nil, err
 	}
+	s.publish(&Event{Name: "rift_entered", Player: rp, World: inst.id, Level: inst.spec.Level})
 	// They arrive on the entry teleporter: it only fires once they have
 	// stepped off it and come back.
 	s.settleContacts(rp)
@@ -329,6 +330,9 @@ func (s *serverInterface) playersInWorld(worldId string) []*RemotePlayer {
 // returnFromRift sends rp back to where they entered inst from (or the
 // default world's spawn).
 func (s *serverInterface) returnFromRift(rp *RemotePlayer, inst *rift) error {
+	if !inst.cleared {
+		s.publish(&Event{Name: "rift_left", Player: rp, World: inst.id, Level: inst.spec.Level})
+	}
 	origin, ok := inst.origins[rp.Username]
 	delete(inst.origins, rp.Username)
 	var err error
@@ -383,6 +387,7 @@ func (s *serverInterface) completeRift(rp *RemotePlayer) {
 			log.Warnf("Cannot return %s from %s: %v", p.Username, inst.id, err)
 			continue
 		}
+		s.publish(&Event{Name: "rift_cleared", Player: p, World: inst.id, Level: level})
 		msg := fmt.Sprintf("Rift level %d cleared!", level)
 		if bonus > 0 {
 			p.addInventoryItem("rift_coin", int32(bonus))

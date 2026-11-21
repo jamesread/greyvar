@@ -117,6 +117,8 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 	if wear := node.Options[i].Wear; len(wear) > 0 {
 		s.applyWear(rp, wear)
 	}
+	s.publish(&Event{Name: "dialog_choice", Player: rp, Entity: ent, Choice: node.Options[i].Label, Speaker: d.Speaker, Node: at.node,
+		World: rp.CurrentWorldId, Grid: rp.CurrentGridId})
 	next := node.Options[i].Goto
 	if next == "" {
 		rp.dialog = nil

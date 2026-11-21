@@ -35,6 +35,9 @@ func (rp *RemotePlayer) removeInventoryItem(definition string, count int32) bool
 		if rp.Inventory[i].Count == 0 {
 			rp.Inventory = append(rp.Inventory[:i], rp.Inventory[i+1:]...)
 		}
+		if rp.itemEvent != nil {
+			rp.itemEvent(definition, -count)
+		}
 		return true
 	}
 
