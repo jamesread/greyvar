@@ -106,6 +106,10 @@ func (s *serverInterface) processPlayerRequests() {
 			if req.RiftRequest != nil {
 				processRiftRequest(s, p, req.RiftRequest)
 			}
+
+			if req.CheatRequest != nil {
+				processCheatRequest(s, p, req.CheatRequest)
+			}
 		}
 
 		// A client should send about one move per frame; keep a little slack

@@ -136,6 +136,16 @@ func (s *serverInterface) projectDialog(rp *RemotePlayer, name string) *dialogs.
 	}
 	d.Speaker = u.Title
 	p := s.unlockProgressFor(name)
+	if s.freeBuild && !p.Done {
+		d.Nodes["project"] = &dialogs.Node{
+			Text: "Free build is on (impulse 102): nothing is needed.",
+			Options: []dialogs.Option{
+				{Label: "Build it", Action: "project:give:" + name, Goto: "project"},
+				{Label: "Leave"},
+			},
+		}
+		return d
+	}
 	var lines []string
 	for _, it := range sortedKeys(u.Needs) {
 		// Green: what's still needed, you can give; red: you can't (yet).
@@ -177,6 +187,11 @@ func (s *serverInterface) projectAction(rp *RemotePlayer, action string) {
 	if p.Done {
 		return
 	}
+	if s.freeBuild {
+		s.checkUnlock(name)
+		s.saveUnlocks()
+		return
+	}
 	dep := s.depot(rp.CurrentWorldId)
 	var gave []string
 	for _, it := range sortedKeys(u.Needs) {
@@ -216,13 +231,15 @@ func (s *serverInterface) checkUnlock(name string) {
 	if p.Done || u == nil {
 		return
 	}
-	for it, n := range u.Needs {
-		if p.Given[it] < n {
+	if !s.freeBuild {
+		for it, n := range u.Needs {
+			if p.Given[it] < n {
+				return
+			}
+		}
+		if s.bestRiftLevel() < u.RiftLevel {
 			return
 		}
-	}
-	if s.bestRiftLevel() < u.RiftLevel {
-		return
 	}
 	p.Done = true
 	s.saveUnlocks()

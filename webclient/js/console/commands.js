@@ -190,6 +190,20 @@ export function registerDefaultCommands (gameConsole) {
       description: 'Reload a world from disk and return players to its spawn',
       usage: '[worldId]'
     })
+    .registerCommand('impulse', (args) => {
+      const impulse = Number(args[0])
+      if (!Number.isInteger(impulse)) {
+        return 'usage: impulse 101 (every resource) | impulse 102 (toggle free build)'
+      }
+      if (!window.serverConnection?.isOk) {
+        return 'not connected to server'
+      }
+      window.serverConnection.sendCheatRequest(impulse)
+      return `impulse ${impulse}...`
+    }, {
+      description: 'Cheats: impulse 101 fills your inventory with every resource; impulse 102 toggles free build (projects like the causeway need nothing)',
+      usage: '101|102'
+    })
     .registerCommand('debug collision', () => toggleCollisionDebug(), {
       description: 'Toggle collision overlay (red=blocking rects/tiles, blue=player bounds)',
       usage: ''

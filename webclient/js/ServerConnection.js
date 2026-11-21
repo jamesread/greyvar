@@ -262,6 +262,11 @@ export default class ServerConnection {
     this.sendClientRequest(request)
   }
 
+  /** Developer cheat (console `impulse <n>`). */
+  sendCheatRequest (impulse) {
+    this.sendClientRequest({ cheatRequest: { impulse } })
+  }
+
   /** @param {{parts?: object, palettes?: object, heldItem?: string}} req */
   sendAppearanceRequest (req) {
     this.sendClientRequest({ appearanceRequest: req })
