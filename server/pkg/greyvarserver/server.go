@@ -53,6 +53,8 @@ type serverInterface struct {
 	unlockState map[string]*unlockProgress
 	// sources: where supply items come from (supplies.go).
 	sources map[string]string
+	// mode: the active game mode's Lua scripts (modes.go), nil for none.
+	mode *gameMode
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.
@@ -140,9 +142,18 @@ func newServer() *serverInterface {
 	s.defaultWorldId = defaultWorldId()
 	s.loadedWorlds = make(map[string]*worlds.World)
 
+	// The game mode (GREYVAR_GAME_MODE, modes.go) may name the start world.
+	if err := s.loadGameMode(); err != nil {
+		log.Errorf("Game mode not loaded: %v", err)
+	}
+	if s.mode != nil && s.mode.manifest.World != "" {
+		s.defaultWorldId = s.mode.manifest.World
+	}
+
 	if _, err := s.ensureWorldLoaded(s.defaultWorldId); err != nil {
 		log.Fatalf("Cannot load world %v: %v", s.defaultWorldId, err)
 	}
+	s.startGameMode()
 
 	return s;
 }

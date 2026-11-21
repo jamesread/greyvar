@@ -1,0 +1,222 @@
+package greyvarserver
+
+// Game modes: Lua scripts the server runs alongside the core game (GDD
+// section 5; server/dat/modes/README.md). One mode is active per server,
+// chosen by GREYVAR_GAME_MODE: the directory server/dat/modes/<name>/ (or
+// $GREYVAR_MODES_DIR/<name>/) with a mode.yml manifest and main.lua. With no
+// mode the game runs as it always has.
+//
+// The server keeps every primitive (movement, collision, inventory,
+// entities, rifts...). Scripts subscribe to events (greyvar.on) and call
+// the greyvar API. One Lua state is owned by the frame loop, so scripts run
+// synchronously, under the server lock, never concurrently. Each call has a
+// time budget (an endless loop is cut off) and errors are caught per
+// handler: a broken script is logged and never stops the server.
+//
+// The sandbox opens only the base (without dofile/loadfile), table, string
+// and math libraries; require loads <name>.lua from the mode's directory.
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"time"
+
+	common "github.com/jamesread/greyvar/datlib/common"
+	log "github.com/sirupsen/logrus"
+	lua "github.com/yuin/gopher-lua"
+	"gopkg.in/yaml.v3"
+)
+
+// luaCallBudget is how long one script call (a handler, main.lua) may run.
+var luaCallBudget = 200 * time.Millisecond
+
+var luaModuleName = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
+
+// modeManifest is a mode's mode.yml.
+type modeManifest struct {
+	Title       string `yaml:"title"`
+	Description string `yaml:"description"`
+	// World is the world players start in ("" keeps the server's default).
+	World string `yaml:"world"`
+}
+
+type gameMode struct {
+	name     string
+	dir      string
+	manifest modeManifest
+	L        *lua.LState
+	handlers map[string][]*lua.LFunction
+	modules  map[string]lua.LValue
+	errors   int // script errors so far (for tests and diagnostics)
+}
+
+func modesDir() string {
+	if d := os.Getenv("GREYVAR_MODES_DIR"); d != "" {
+		return d
+	}
+	return filepath.Join(common.DatDir(), "modes")
+}
+
+// loadGameMode reads the configured mode's manifest and prepares its Lua
+// state (main.lua runs later, in startGameMode, once the world is loaded).
+func (s *serverInterface) loadGameMode() error {
+	name := os.Getenv("GREYVAR_GAME_MODE")
+	if name == "" {
+		return nil
+	}
+	if !luaModuleName.MatchString(name) {
+		return fmt.Errorf("game mode %q: use letters, digits and _", name)
+	}
+	dir := filepath.Join(modesDir(), name)
+	m := &gameMode{name: name, dir: dir, handlers: map[string][]*lua.LFunction{}, modules: map[string]lua.LValue{}}
+	data, err := os.ReadFile(filepath.Join(dir, "mode.yml"))
+	if err != nil {
+		return fmt.Errorf("game mode %q: %w", name, err)
+	}
+	if err := yaml.Unmarshal(data, &m.manifest); err != nil {
+		return fmt.Errorf("game mode %q: mode.yml: %w", name, err)
+	}
+	m.L = s.newLuaState(m)
+	s.mode = m
+	log.WithFields(log.Fields{"mode": name, "title": m.manifest.Title}).Info("Game mode loaded")
+	return nil
+}
+
+// startGameMode runs main.lua and raises mode_start.
+func (s *serverInterface) startGameMode() {
+	m := s.mode
+	if m == nil {
+		return
+	}
+	fn, err := m.L.LoadFile(filepath.Join(m.dir, "main.lua"))
+	if err != nil {
+		s.scriptError("main.lua", err)
+		return
+	}
+	s.callLua("main.lua", fn)
+	s.emit("mode_start")
+}
+
+// newLuaState builds the sandboxed state with the greyvar API.
+func (s *serverInterface) newLuaState(m *gameMode) *lua.LState {
+	L := lua.NewState(lua.Options{SkipOpenLibs: true})
+	for _, lib := range []struct {
+		name string
+		fn   lua.LGFunction
+	}{
+		{lua.BaseLibName, lua.OpenBase},
+		{lua.TabLibName, lua.OpenTable},
+		{lua.StringLibName, lua.OpenString},
+		{lua.MathLibName, lua.OpenMath},
+	} {
+		L.Push(L.NewFunction(lib.fn))
+		L.Push(lua.LString(lib.name))
+		L.Call(1, 0)
+	}
+	for _, unsafe := range []string{"dofile", "loadfile", "collectgarbage"} {
+		L.SetGlobal(unsafe, lua.LNil)
+	}
+	L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int {
+		var parts []any
+		for i := 1; i <= L.GetTop(); i++ {
+			parts = append(parts, L.ToStringMeta(L.Get(i)).String())
+		}
+		log.WithField("mode", m.name).Info(fmt.Sprint(parts...))
+		return 0
+	}))
+	L.SetGlobal("require", L.NewFunction(func(L *lua.LState) int {
+		name := L.CheckString(1)
+		if !luaModuleName.MatchString(name) {
+			L.ArgError(1, "module names are letters, digits and _ (a file in the mode's directory)")
+		}
+		if v, ok := m.modules[name]; ok {
+			L.Push(v)
+			return 1
+		}
+		fn, err := L.LoadFile(filepath.Join(m.dir, name+".lua"))
+		if err != nil {
+			L.RaiseError("require %s: %v", name, err)
+		}
+		L.Push(fn)
+		L.Call(0, 1)
+		v := L.Get(-1)
+		if v == lua.LNil {
+			v = lua.LTrue
+		}
+		m.modules[name] = v
+		return 1
+	}))
+
+	api := L.NewTable()
+	L.SetFuncs(api, map[string]lua.LGFunction{
+		// greyvar.on(event, fn): call fn when event happens.
+		"on": func(L *lua.LState) int {
+			ev := L.CheckString(1)
+			fn := L.CheckFunction(2)
+			m.handlers[ev] = append(m.handlers[ev], fn)
+			return 0
+		},
+		// greyvar.log(...): a line in the server log.
+		"log": func(L *lua.LState) int {
+			log.WithField("mode", m.name).Info(L.ToStringMeta(L.Get(1)).String())
+			return 0
+		},
+	})
+	api.RawSetString("mode", lua.LString(m.name))
+	L.SetGlobal("greyvar", api)
+	s.installLuaAPI(L, api) // the rest of the API (lua_api.go)
+	return L
+}
+
+// callLua runs fn within the time budget, catching errors. It returns the
+// first result (LNil when none or on error).
+func (s *serverInterface) callLua(where string, fn *lua.LFunction, args ...lua.LValue) lua.LValue {
+	m := s.mode
+	if m == nil || fn == nil {
+		return lua.LNil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), luaCallBudget)
+	defer cancel()
+	m.L.SetContext(ctx)
+	defer m.L.RemoveContext()
+	if err := m.L.CallByParam(lua.P{Fn: fn, NRet: 1, Protect: true}, args...); err != nil {
+		s.scriptError(where, err)
+		return lua.LNil
+	}
+	ret := m.L.Get(-1)
+	m.L.Pop(1)
+	return ret
+}
+
+func (s *serverInterface) scriptError(where string, err error) {
+	if s.mode != nil {
+		s.mode.errors++
+	}
+	log.WithFields(log.Fields{"mode": s.modeName(), "where": where}).Warnf("Script error: %v", err)
+}
+
+func (s *serverInterface) modeName() string {
+	if s.mode == nil {
+		return ""
+	}
+	return s.mode.name
+}
+
+// emit raises an event for the mode's handlers. It returns true if any
+// handler returned true (for events a script can take over, e.g. interact).
+func (s *serverInterface) emit(event string, args ...lua.LValue) bool {
+	m := s.mode
+	if m == nil {
+		return false
+	}
+	handled := false
+	for _, fn := range m.handlers[event] {
+		if s.callLua(event, fn, args...) == lua.LTrue {
+			handled = true
+		}
+	}
+	return handled
+}

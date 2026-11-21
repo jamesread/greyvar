@@ -11,6 +11,8 @@ require (
 	gopkg.in/yaml.v2 v2.4.0
 )
 
+require github.com/yuin/gopher-lua v1.1.2 // indirect
+
 replace github.com/jamesread/greyvar/datlib => ../datlib
 
 replace github.com/jamesread/greyvar/world-generator => ../world-generator
