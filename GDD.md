@@ -3,8 +3,8 @@
 A living document: what Greyvar is, the rules every design decision is
 checked against, and how each system works today. Started 2026-11-21;
 brought up to date with the built game on 2026-11-21. Detailed, system-level
-docs live next to the data they describe and are linked from section 14.
-Anything not yet built is marked **Not built** or listed in section 13.
+docs live next to the data they describe and are linked from section 15.
+Anything not yet built is marked **Not built** or listed in section 14.
 
 ## 1. Vision
 
@@ -22,8 +22,8 @@ island life, in an 8-bit, top-down art style.
   or scan the **Join QR code** another player shows from the pause menu.
 - **Server-authoritative:** the server owns the rules: movement and
   collision, every interaction, dialogs, puzzles, production and the
-  economy. Clients draw and send intentions. This is what will let a server
-  run **different game modes and gameplay rules** in time (section 13).
+  economy. Clients draw and send intentions. This is what lets a server
+  run **different game modes and gameplay rules** (section 13).
 - **Weak co-op rules, emergent behaviour:** co-operation is encouraged by
   design (shared machines and stockpile, group projects, parties in rifts),
   but enforced only lightly. Players can take from the shared depot, refit
@@ -46,7 +46,7 @@ island life, in an 8-bit, top-down art style.
 These rules are **core** to Greyvar: every level, puzzle, system and NPC is
 checked against them. They come from Ion Storm's *Deus Ex* (2000): Warren
 Spector's "Rules of Role-Playing" (1997) and Harvey Smith's "Amendments &
-Addenda" (1998), as published in Spector's postmortem (sources in section 15).
+Addenda" (1998), as published in Spector's postmortem (sources in section 16).
 The headings are their titles; the bodies paraphrase them. Each one has a
 note on what it means for Greyvar, a casual co-op puzzle game rather than an
 action role-playing game.
@@ -203,7 +203,7 @@ second tab with the same id plays as an unsaved guest. Saved per player:
 inventory, banked rift coins (Herman), best rift level, Ivan's research
 tally, notice-board progress. Saved per world: machines, the depot, crops,
 unlock projects. Not saved across a server restart: rifts (including saved
-ones; section 13) and where a player stands (everyone starts at the plaza).
+ones; section 14) and where a player stands (everyone starts at the plaza).
 
 **Controls.** Every action has a keyboard, mouse and touch way:
 
@@ -409,7 +409,7 @@ Guard rails: coins come mainly from rifts; requests are daily or rotating
 and capped per player; storage caps bound what machines make while away;
 upgrade slots bound one machine's growth. **Unchecked:** whether a farm of
 machines feeding requests out-earns rifts, and whether prices pace a casual
-player well (section 13).
+player well (section 14).
 
 ## 12. Design review against the core rules
 
@@ -451,11 +451,52 @@ player well (section 13).
 | The economy is untested in play | 2.1.6 | open |
 | Many systems meet a new player at once | 2.1.7 | partly: the workshop is taught as rifts need it; no guided first session |
 
-## 13. Open questions
+## 13. Game modes
 
-- **Game modes:** which modes and rule sets a server should offer (e.g. a
-  competitive or timed mode, a creative mode, stronger co-op rules), and how
-  they are configured.
+**Built.** A server can run one **game mode**: a directory of Lua scripts
+(`server/dat/modes/<name>/`, chosen with `GREYVAR_GAME_MODE`) that adds
+goals and rules on top of the core game. With no mode the game is as above.
+
+- **The core keeps the primitives:** movement, collision, inventory,
+  entities, dialogs, rifts, the workshop and the economy stay in Go, along
+  with the portal and its rifts. Scripts can't break them, only use them.
+- **Events and hooks:** the server raises events at its primitives (a
+  player joins, arrives on a map, gains or loses items, picks something up,
+  uses something, an entity changes state, a dialog choice, a rift entered,
+  cleared or left, stepping into an area, a tick). A script can take over a
+  use (`interact`), e.g. to give an NPC its own conversation.
+- **Maps are unchanged:** a mode refers to places by **markers** (invisible,
+  walk-through map objects with a `tag`) and **areas** around them, so one
+  map serves several modes, and a mode that doesn't use a marker ignores it.
+- **The API:** players (inventory, messages, teleport), entities (find,
+  spawn, change state), timers, saved state per mode and per player,
+  dialogs, the **world generator** (`greyvar.generate{level, seed,
+  mechanics, rooms}`), and a **quest library** (multi-map objectives: carry,
+  collect, stand at, reach a map, talk to, clear a rift) with a **Quests**
+  menu in the client.
+- **Safety:** a sandbox (no files or OS), a time budget per call, and an
+  error in a script is logged without stopping the server or other
+  handlers.
+- **Examples:**
+  - `island_tour`: a first-day quest chain across the hub's maps. Steps
+    count items however they arrive, so they have several solutions
+    (rule 3).
+  - `rift_trials`: a ladder of fixed-seed generated rifts, offered by a
+    stone beside the portal and never forced (no forced failure).
+- **Design rules apply to modes:** a mode's quests and puzzles are checked
+  against section 2 like any other content. The examples note how they do
+  this at the top of their `main.lua`.
+- **Not built:** choosing a mode in game (it is server config only), more
+  than one mode at a time, and per-mode rules for the core (e.g. turning off
+  the shared depot).
+
+API reference: `server/dat/modes/README.md`.
+
+## 14. Open questions
+
+- **Game modes:** which modes and rule sets to offer next (e.g. a timed or
+  competitive mode, a creative mode, stronger co-op rules); choosing a mode
+  in game; which core rules a mode may change.
 - **Onboarding:** a first-session flow for a new player.
 - **Progression and the long game:** beyond rift level and coins; what the
   rifts' mystery leads to (Ivan's notes); an endgame.
@@ -468,7 +509,7 @@ player well (section 13).
 - **Audio:** music and sound for places and actions.
 - **Accessibility:** text size, colour contrast for UI, input options.
 
-## 14. Related documents and code
+## 15. Related documents and code
 
 | Document or code | Covers |
 |---|---|
@@ -481,8 +522,9 @@ player well (section 13).
 | `server/README.md` | running the server; joining from another device |
 | `server/dat/{machines,shops,unlocks,supplies,requests}.yml` | the workshop, shops, projects, supply sources, requests |
 | `world-generator/pkg/puzzlegen` | the rift generator and solver |
+| `server/dat/modes/README.md` | game modes: the Lua API, events, quests, examples |
 
-## 15. Sources
+## 16. Sources
 
 - Warren Spector, [Postmortem: Ion Storm's *Deus Ex*](https://www.gamedeveloper.com/design/postmortem-ion-storm-s-i-deus-ex-i-),
   Game Developer, 2000: the Rules of Role-Playing and the Amendments &

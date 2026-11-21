@@ -2,6 +2,13 @@
 
 The Greyvar server that clients connect to.
 
+## Game modes
+
+Set `GREYVAR_GAME_MODE=<name>` to run a game mode: Lua scripts in
+`dat/modes/<name>/` that add quests and rules on top of the core game (for
+example `island_tour` or `rift_trials`). Without it the game runs as usual.
+See [dat/modes/README.md](dat/modes/README.md).
+
 ## Joining from another device
 
 The pause menu's **Join QR code** shows a QR code that another device (a

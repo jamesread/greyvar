@@ -1,7 +1,7 @@
 # Game modes
 
 A game mode is a directory of Lua scripts the server runs with the core game
-(GDD section 5). One mode is active per server:
+(GDD section 13). One mode is active per server:
 
     GREYVAR_GAME_MODE=<name>      # server/dat/modes/<name>/
     GREYVAR_MODES_DIR=<dir>       # optional: look for modes elsewhere
@@ -195,5 +195,27 @@ Steps can be on any map or world. Also: `quests.start(p, id)`,
 `greyvar.quest_log(p, list)` sets the Quests menu directly, for modes that
 track their own goals.
 
-The rest of the API arrives with the game modes epic (greyvar-b2f) and is
-documented here as it lands.
+### Other
+
+| Call | Does |
+|---|---|
+| `greyvar.log(...)` / `print(...)` | a line in the server log |
+| `greyvar.mode` | the mode's name |
+
+## Examples
+
+| Mode | Shows |
+|---|---|
+| `island_tour` | a quest chain across the hub's maps: talk, area, collect, take, rewards, follow-on quests, a rift step |
+| `rift_trials` | a ladder of fixed-seed generated rifts offered by a marker beside the portal: areas, dialogs, `greyvar.generate`, player state |
+
+Run one with `GREYVAR_GAME_MODE=island_tour` (or `rift_trials`) when
+starting the server. Their markers (`beach` on 1.0, `trials` on 1.1) are in
+the isleOfStarting maps.
+
+## Checking a mode
+
+`make datlint` checks each mode: `mode.yml` parses and has a title, the
+start world exists, `main.lua` exists and every `.lua` file parses. Design
+checks are by hand: hold a mode's quests and puzzles to GDD section 2, and
+note any rule a mode breaks on purpose at the top of its `main.lua`.

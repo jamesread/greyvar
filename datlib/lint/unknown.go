@@ -17,6 +17,7 @@ var knownDatExtensions = map[string]struct{}{
 	".grid":  {},
 	".world": {},
 	".md":    {}, // documentation kept next to the data (e.g. worlds/PUZZLES.md)
+	".lua":   {}, // game mode scripts (modes/; checked by datlint)
 }
 
 // LintUnknownFiles warns on unrecognized files under dat/.
