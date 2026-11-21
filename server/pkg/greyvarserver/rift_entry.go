@@ -160,7 +160,7 @@ func (s *serverInterface) riftPortalChoice(rp *RemotePlayer, key string) *dialog
 			if needs := s.portalNeeds(rp, req); len(needs) > 0 {
 				var lines []string
 				for _, it := range sortedKeys(needs) {
-					lines = append(lines, fmt.Sprintf("%d %s (you carry %d)", needs[it], itemTitle(s, it), rp.inventoryCount(it)))
+					lines = append(lines, fmt.Sprintf("%s (you carry %d)", s.supplyLine(it, needs[it]), rp.inventoryCount(it)))
 				}
 				text = "The next rift has a supply cart to load. Bring:\n" + strings.Join(lines, "\n") +
 					"\nYou can leave and come back for them: the rift waits for you."

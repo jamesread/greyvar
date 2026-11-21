@@ -24,7 +24,7 @@ func TestSupplyCartRift(t *testing.T) {
 
 	onPortal()
 	d := ann.currentFrame.Dialog
-	if d == nil || !strings.Contains(d.Text, "3 Planks (you carry 0)") {
+	if d == nil || !strings.Contains(d.Text, "3 Planks: workbench on 1.2") || !strings.Contains(d.Text, "(you carry 0)") {
 		t.Fatalf("the portal should say what level 4 needs: %+v", d)
 	}
 	choose(0) // Enter the rift
@@ -108,5 +108,17 @@ func TestAbandonedRiftRefundsSupplies(t *testing.T) {
 	s.abandonRift(inst2)
 	if s.depot(s.defaultWorldId).Items["rope"] != 2 {
 		t.Fatal("an offline player's supplies go to the depot")
+	}
+}
+
+// Clearing level 3 says what level 4's cart wants and where it comes from.
+func TestClearingTeachesTheNextSupplies(t *testing.T) {
+	s, ann, _ := partyServer(t)
+	if _, err := s.enterRift(ann, RiftRequest{Level: 3, Seed: 1}); err != nil {
+		t.Fatal(err)
+	}
+	s.completeRift(ann)
+	if ann.PendingHudMessage == nil || !strings.Contains(*ann.PendingHudMessage, "Level 4 has a supply cart. Bring 3 Planks: workbench") {
+		t.Fatalf("clear message %v", ann.PendingHudMessage)
 	}
 }

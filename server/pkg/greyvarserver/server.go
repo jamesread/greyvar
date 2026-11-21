@@ -51,6 +51,8 @@ type serverInterface struct {
 	// unlocks: areas opened together, and their progress (unlocks.go).
 	unlocks     map[string]*unlockDef
 	unlockState map[string]*unlockProgress
+	// sources: where supply items come from (supplies.go).
+	sources map[string]string
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.

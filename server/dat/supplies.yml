@@ -1,0 +1,11 @@
+# Where supply items come from, for players (server supplies.go): shown on
+# the portal's preview and when clearing a rift whose next level needs them
+# (GDD 2.1.7: teach the workshop as the rifts start to need it).
+sources:
+  planks: "workbench on 1.2, from wood (the woodpile on the 1.0 hill, or a woodcutter from Mabel)"
+  rope: "workbench on 1.2, from hay (plant Bill's seeds)"
+  ladder: "workbench on 1.2, from planks and rope"
+  bricks: "kiln on 1.2, from clay and coal (the Southern Reach)"
+  glass: "kiln on 1.2, from sand (the 1.0 beach)"
+  lantern: "forge on 1.2, from glass and an iron ingot (iron ore and coal, the Southern Reach)"
+  gear: "forge on 1.2, from an iron ingot and copper ore (the Southern Reach)"

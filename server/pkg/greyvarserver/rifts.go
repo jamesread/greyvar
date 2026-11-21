@@ -368,7 +368,7 @@ func (s *serverInterface) completeRift(rp *RemotePlayer) {
 			log.Warnf("Cannot return %s from %s: %v", p.Username, inst.id, err)
 			continue
 		}
-		msg := fmt.Sprintf("Rift level %d cleared!", level)
+		msg := fmt.Sprintf("Rift level %d cleared!", level) + s.nextLevelNote(level)
 		p.PendingHudMessage = &msg
 		p.PendingHudEntityId = 0
 	}
