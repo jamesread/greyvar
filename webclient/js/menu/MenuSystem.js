@@ -24,6 +24,7 @@ import { uiController } from '../ui/controller.js'
 import { hideLayer, showLayer, uiRoot } from '../ui/layer.js'
 import { richNodes } from '../ui/richText.js'
 import { renderDialogBox } from '../ui/dialogBox.js'
+import { toggleFullscreen } from '../globalKeys.js'
 
 const DEFAULT_MENU_ID = 'main'
 
@@ -328,14 +329,8 @@ export function registerDefaultMenus (menuSystem) {
       },
       {
         id: 'fullscreen',
-        label: 'Toggle fullscreen',
-        action: () => {
-          if (!window.phaser.scale.fullscreen.active) {
-            window.phaser.scale.startFullscreen()
-          } else {
-            window.phaser.scale.stopFullscreen()
-          }
-        }
+        label: 'Toggle fullscreen (F)',
+        action: () => toggleFullscreen()
       },
       {
         id: 'reload',

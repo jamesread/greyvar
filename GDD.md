@@ -213,6 +213,7 @@ ones; section 14) and where a player stands (everyone starts at the plaza).
 | Use | E | | a **Use** button that appears only when using would do something, labelled with what (Talk, Sit, Gather, Build, Craft, Collect...) |
 | Hotbar | 1-8 | wheel, click | tap |
 | Menus | Esc, arrows/WASD, Enter/E, Tab | hover, click | Menu button, tap options, swipe long lists |
+| Music on/off, fullscreen | M, F (anywhere, menus too) | Settings, Menu | Settings, Menu |
 
 A **gamepad** works in menus and dialogs too: d-pad or stick to move, A to
 choose, B to go back. The use hint comes from the server (`use_hint.go`), so

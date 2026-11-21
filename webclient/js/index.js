@@ -7,6 +7,7 @@ import SplashScene from './scenes/SplashScene.js'
 import HudScene from './scenes/HudScene.js'
 import { applyUiSettings } from './ui/settings.js'
 import { uiController } from './ui/controller.js'
+import { initGlobalKeys } from './globalKeys.js'
 import MenuSystem, { registerDefaultMenus } from './menu/MenuSystem.js'
 import GameConsole from './console/GameConsole.js'
 import { registerDefaultCommands } from './console/commands.js'
@@ -64,6 +65,7 @@ export function init() {
   applyUiSettings()
   document.fonts?.load?.('16px "Pixelify Sans"').catch(() => {})
   uiController()
+  initGlobalKeys()
   const menuSystem = MenuSystem.init(window.phaser)
   registerDefaultMenus(menuSystem)
 

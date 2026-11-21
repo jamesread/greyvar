@@ -50,7 +50,7 @@ export function settingsItems () {
     {
       id: 'music',
       type: 'yesno',
-      label: 'Music',
+      label: 'Music (M)',
       value: () => !(window.backgroundMusic?.isMuted?.() ?? false),
       onChange: (on) => window.backgroundMusic?.setMuted?.(!on)
     },

@@ -66,3 +66,4 @@ each time the menu draws.
 | Back | Esc, Backspace (Left in submenus) | B | click outside | tap outside |
 | Change a radio or slider | Left / Right | d-pad left / right | click a segment, drag | tap, drag |
 | Dialog: skip text, next page | Enter / E | A | click | tap |
+| Music on/off, fullscreen (anywhere) | M, F | | Settings, Menu | Settings, Menu |
