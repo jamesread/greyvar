@@ -5,7 +5,8 @@ import ServerConnection from './ServerConnection.js'
 import GridScene from './scenes/GridScene.js'
 import SplashScene from './scenes/SplashScene.js'
 import HudScene from './scenes/HudScene.js'
-import MenuScene from './scenes/MenuScene.js'
+import { applyUiSettings } from './ui/settings.js'
+import { uiController } from './ui/controller.js'
 import MenuSystem, { registerDefaultMenus } from './menu/MenuSystem.js'
 import GameConsole from './console/GameConsole.js'
 import { registerDefaultCommands } from './console/commands.js'
@@ -55,10 +56,12 @@ export function init() {
   })
 
   window.phaser.scene.add('hud', HudScene, false)
-  window.phaser.scene.add('menu', MenuScene, false)
   window.phaser.scene.add('console', ConsoleScene, false)
   window.phaser.scene.add('splash', SplashScene, true)
 
+  // The UI layer (menus, dialogs) over the canvas, with saved settings.
+  applyUiSettings()
+  uiController()
   const menuSystem = MenuSystem.init(window.phaser)
   registerDefaultMenus(menuSystem)
 

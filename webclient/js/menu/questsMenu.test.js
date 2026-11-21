@@ -3,7 +3,7 @@ import { questDetailItems, questMenuItems } from './questsMenu.js'
 
 describe('quests menu', () => {
   it('says when there are none', () => {
-    expect(questMenuItems([])[0]).toMatchObject({ label: '(no quests)', enabled: false })
+    expect(questMenuItems([])[0]).toMatchObject({ type: 'text', text: 'No quests yet.' })
   })
 
   it('lists active quests with their next step, then finished ones', () => {
@@ -17,6 +17,6 @@ describe('quests menu', () => {
 
   it('shows a quest text and its steps', () => {
     const items = questDetailItems({ title: 'Letter', text: 'Herman lost it.', steps: [{ text: 'Beach', done: true }, { text: 'Wood', done: false }] })
-    expect(items.map(i => i.label)).toEqual(['Herman lost it.', '[x] Beach', '[ ] Wood'])
+    expect(items.map(i => i.text)).toEqual(['Herman lost it.', '\u2713 Done: Beach', '\u25b8 Next: Wood'])
   })
 })

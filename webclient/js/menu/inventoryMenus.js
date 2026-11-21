@@ -33,8 +33,8 @@ export function buildInventoryMenuItems () {
   if (items.length === 0) {
     return [{
       id: 'empty',
-      label: '(empty)',
-      enabled: false
+      type: 'text',
+      text: 'Nothing here yet.'
     }]
   }
 
@@ -67,8 +67,8 @@ export function buildCraftingMenuItems () {
   if (recipes.length === 0) {
     return [{
       id: 'no-recipes',
-      label: '(no recipes)',
-      enabled: false
+      type: 'text',
+      text: 'No recipes yet.'
     }]
   }
 

@@ -18,6 +18,17 @@ let buttons = {}
 let sceneRef = null
 
 export function isTouchDevice () {
+  // The Settings menu can force touch controls on or off (ui/settings.js).
+  let forced = null
+  try {
+    forced = JSON.parse(window.localStorage.getItem('greyvar.ui') ?? '{}').touchControls
+  } catch {}
+  if (forced === 'on') {
+    return true
+  }
+  if (forced === 'off') {
+    return false
+  }
   return (
     window.matchMedia('(pointer: coarse)').matches ||
     navigator.maxTouchPoints > 0

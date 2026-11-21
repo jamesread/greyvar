@@ -1,5 +1,6 @@
 // NPC conversations: the server sends a Dialog (speaker, text, options); it
-// shows as a menu, and picking an option answers with a DialogChoiceRequest.
+// shows as a dialog box (ui/dialogBox.js), and picking an option answers
+// with a DialogChoiceRequest.
 // The server sends the next step, or the option ends the conversation.
 
 import { createDialogPreview } from './menu/DialogPreview.js'
@@ -22,6 +23,8 @@ export function dialogMenu (dialog, send, close, createPreview = null) {
   }
   return {
     id: DIALOG_MENU_ID,
+    kind: 'dialog',
+    dialog: { entityId: Number(dialog.entityId ?? 0) },
     title: dialog.speaker ?? '',
     subtitle: dialog.text ?? '',
     decorate: createPreview != null && offersWear(dialog)

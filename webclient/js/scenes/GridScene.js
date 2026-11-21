@@ -362,7 +362,8 @@ export default class GridScene extends Phaser.Scene {
   }
 
   updateGamepad() {
-    if (this.input.gamepad.total === 0) {
+    // While a menu or dialog is open the gamepad drives it (ui/controller.js).
+    if (this.input.gamepad.total === 0 || window.menuSystem?.isOpen?.()) {
       return
     }
 

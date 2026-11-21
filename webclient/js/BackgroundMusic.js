@@ -2,6 +2,7 @@ const STORAGE_KEY = 'greyvar.musicMuted'
 const MUSIC_KEY = 'bgm_peaceful'
 const MUSIC_PATH = 'snd/world/peaceful_loop.mp3'
 const DEFAULT_VOLUME = 0.35
+const VOLUME_KEY = 'greyvar.musicVolume'
 
 /**
  * Looping background music for the webclient.
@@ -14,6 +15,7 @@ export default class BackgroundMusic {
     this.unlocked = false
     this.ready = false
     this.muted = readMutedPreference()
+    this.volume = readVolumePreference()
     this._unlockBound = false
   }
 
@@ -68,7 +70,7 @@ export default class BackgroundMusic {
       }
       this.sound = this.game.sound.add(MUSIC_KEY, {
         loop: true,
-        volume: DEFAULT_VOLUME
+        volume: this.volume
       })
     }
 
@@ -106,6 +108,19 @@ export default class BackgroundMusic {
     return this.muted
   }
 
+  /** Music volume, 0..1 (the Settings menu's slider). */
+  setVolume (v) {
+    this.volume = Math.max(0, Math.min(1, Number(v) || 0))
+    try {
+      window.localStorage.setItem(VOLUME_KEY, String(this.volume))
+    } catch {
+      // ignore quota / private mode
+    }
+    if (this.sound != null) {
+      this.sound.volume = this.volume
+    }
+  }
+
   toggleMute () {
     return this.setMuted(!this.muted)
   }
@@ -113,6 +128,15 @@ export default class BackgroundMusic {
   statusLine () {
     const playing = this.sound?.isPlaying ? 'playing' : (this.sound?.isPaused ? 'paused' : 'stopped')
     return `music: ${playing}, muted=${this.muted}, unlocked=${this.unlocked}, ready=${this.ready}`
+  }
+}
+
+function readVolumePreference () {
+  try {
+    const v = Number(window.localStorage.getItem(VOLUME_KEY))
+    return window.localStorage.getItem(VOLUME_KEY) != null && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME
+  } catch {
+    return DEFAULT_VOLUME
   }
 }
 

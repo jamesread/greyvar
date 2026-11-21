@@ -415,3 +415,7 @@
 .gv-ui[data-input='touch'] .gv-hints {
   display: none;
 }
+
+.gv-ui[data-hints='off'] .gv-hints {
+  display: none;
+}

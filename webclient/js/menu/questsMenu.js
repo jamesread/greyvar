@@ -5,7 +5,7 @@
 export function questMenuItems (quests) {
   const list = quests ?? []
   if (list.length === 0) {
-    return [{ id: 'none', label: '(no quests)', enabled: false }]
+    return [{ id: 'none', type: 'text', text: 'No quests yet.' }]
   }
   const active = list.filter(q => !q.done)
   const done = list.filter(q => q.done)
@@ -26,10 +26,10 @@ export function questMenuItems (quests) {
 export function questDetailItems (quest) {
   const items = []
   if (quest.text) {
-    items.push({ id: 'text', label: quest.text, enabled: false })
+    items.push({ id: 'text', type: 'text', text: quest.text })
   }
   for (const [i, step] of (quest.steps ?? []).entries()) {
-    items.push({ id: `step-${i}`, label: `${step.done ? '[x]' : '[ ]'} ${step.text}`, enabled: false })
+    items.push({ id: `step-${i}`, type: 'text', text: `${step.done ? '\u2713 Done:' : '\u25b8 Next:'} ${step.text}` })
   }
   return items
 }
