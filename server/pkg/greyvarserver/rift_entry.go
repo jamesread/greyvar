@@ -220,7 +220,7 @@ func (s *serverInterface) riftNeedsNote(inst *rift) string {
 	for _, e := range s.entityInstances {
 		if e.WorldId == inst.id && e.Definition == "supplyCart" && e.State != "loaded" {
 			for _, l := range parseLoot(e.Properties[propRequires]) {
-				need = append(need, fmt.Sprintf("%d %s", max(l.Count, 1), itemTitle(s, l.Item)))
+				need = append(need, itemAmount(l.Item, max(l.Count, 1)))
 			}
 		}
 	}

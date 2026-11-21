@@ -35,19 +35,19 @@ func TestCraftAtTheWorkbench(t *testing.T) {
 		t.Fatalf("speaker %q", d.Speaker)
 	}
 	for _, o := range d.Options {
-		if strings.HasPrefix(o.Label, "Ladder") && !strings.HasSuffix(o.Label, "(missing)") {
+		if strings.HasPrefix(o.Label, "{item:ladder:1} Ladder") && !strings.HasSuffix(o.Label, "(missing)") {
 			t.Fatalf("ladder needs planks and rope: %q", o.Label)
 		}
 	}
-	d = pick("Planks x3")
+	d = pick("{item:planks:3} Planks")
 	if rp.inventoryCount("planks") != 3 || rp.inventoryCount("wood") != 0 || s.depot(world).Items["wood"] != 2 {
 		t.Fatalf("planks from 1 carried + 1 depot wood: planks %d wood %d depot %d", rp.inventoryCount("planks"), rp.inventoryCount("wood"), s.depot(world).Items["wood"])
 	}
-	if !strings.Contains(d.Text, "Made Planks x3") {
+	if !strings.Contains(d.Text, "Made {item:planks:3}") {
 		t.Fatalf("note %q", d.Text)
 	}
-	d = pick("Ladder")
-	if !strings.Contains(d.Text, "Still need 1 Planks, 1 Rope") {
+	d = pick("{item:ladder:1} Ladder")
+	if !strings.Contains(d.Text, "Still need {item:planks:1}, {item:rope:1}") {
 		t.Fatalf("missing note %q", d.Text)
 	}
 

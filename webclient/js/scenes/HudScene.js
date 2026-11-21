@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { plainText } from '../ui/richText.js'
 import { initMovementInput } from '../MovementInput.js'
 import { initInteractInput } from '../InteractInput.js'
 import { initHudShortcutButtons, layoutHudShortcutButtons, makeHudButton } from '../HudShortcutButtons.js'
@@ -75,8 +76,9 @@ export default class HudScene extends Phaser.Scene {
    * @param {{ text?: string, entityId?: number|string|null, worldX?: number, worldY?: number } | string} msg
    */
   setHudMessage (msg) {
+    // Item tokens ({item:planks:6}) read as words on the HUD ("6 Planks").
     if (typeof msg === 'string') {
-      this.floatingMessage?.show({ text: msg })
+      this.floatingMessage?.show({ text: plainText(msg) })
       return
     }
     if (msg == null) {
@@ -89,7 +91,7 @@ export default class HudScene extends Phaser.Scene {
       return
     }
     this.floatingMessage?.show({
-      text: String(text),
+      text: plainText(String(text)),
       sticky: msg.sticky === true,
       entityId: msg.entityId != null ? Number(msg.entityId) : null,
       worldX: msg.worldX,

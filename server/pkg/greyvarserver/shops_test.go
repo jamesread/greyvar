@@ -36,14 +36,14 @@ func TestMachinistSellsKitsForCarriedAndBankedCoins(t *testing.T) {
 		t.Fatalf("no option %q in %+v", label, rp.currentFrame.Dialog.Options)
 		return nil
 	}
-	d = pick("Woodcutter Kit: 12")
+	d = pick("Woodcutter Kit: {item:rift_coin:12}")
 	if rp.inventoryCount("kit_woodcutter") != 1 || rp.inventoryCount("rift_coin") != 0 || s.accountBalance("shopper", "rift_coin") != 13 {
 		t.Fatalf("paying 12 from 5 carried + 20 banked: carried %d banked %d", rp.inventoryCount("rift_coin"), s.accountBalance("shopper", "rift_coin"))
 	}
 	if !strings.Contains(d.Text, "Bought Woodcutter Kit") {
 		t.Fatalf("purchase note: %q", d.Text)
 	}
-	d = pick("Drill Kit: 30")
+	d = pick("Drill Kit: {item:rift_coin:30}")
 	if rp.inventoryCount("kit_drill") != 0 || !strings.Contains(d.Text, "Not enough rift coins") {
 		t.Fatalf("can't afford the drill: %q", d.Text)
 	}

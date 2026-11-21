@@ -343,7 +343,7 @@ func (s *serverInterface) processCellInteract(rp *RemotePlayer, row, col uint32)
 		rp.PendingInventoryUpdate = true
 		delete(cells, k)
 		s.broadcastCrop(worldId, k, nil)
-		s.sayToPlayer(rp, fmt.Sprintf("Harvested %s x%d", itemTitle(s, def.Harvest.Item), def.Harvest.Count))
+		s.sayToPlayer(rp, "Harvested "+itemAmount(def.Harvest.Item, def.Harvest.Count))
 		return true
 	}
 

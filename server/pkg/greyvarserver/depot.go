@@ -131,7 +131,7 @@ func (s *serverInterface) depotDialogFor(rp *RemotePlayer) *dialogs.Dialog {
 	}
 	sort.Strings(items)
 	for _, it := range items {
-		lines = append(lines, fmt.Sprintf("%s x%d", itemTitle(s, it), d.Items[it]))
+		lines = append(lines, itemAmount(it, d.Items[it]))
 	}
 	stock := "Empty."
 	if len(lines) > 0 {
@@ -145,7 +145,7 @@ func (s *serverInterface) depotDialogFor(rp *RemotePlayer) *dialogs.Dialog {
 	node := &dialogs.Node{Text: text}
 	for _, it := range items {
 		node.Options = append(node.Options, dialogs.Option{
-			Label: fmt.Sprintf("Take %s (%d)", itemTitle(s, it), d.Items[it]), Action: "depot:take:" + it, Goto: "depot"})
+			Label: fmt.Sprintf("Take %s (%s)", itemTitle(s, it), itemAmount(it, d.Items[it])), Action: "depot:take:" + it, Goto: "depot"})
 	}
 	if s.carriedResources(rp) > 0 {
 		node.Options = append(node.Options, dialogs.Option{Label: "Put in what I carry", Action: "depot:put", Goto: "depot"})
@@ -161,7 +161,7 @@ func (s *serverInterface) depotDialogFor(rp *RemotePlayer) *dialogs.Dialog {
 		if n < 0 {
 			verb, n = "took", -n
 		}
-		entries = append(entries, fmt.Sprintf("%s %s %s x%d", playerLabel(e.Who), verb, itemTitle(s, e.Item), n))
+		entries = append(entries, fmt.Sprintf("%s %s %s", playerLabel(e.Who), verb, itemAmount(e.Item, n)))
 	}
 	ledger := "Nothing yet."
 	if len(entries) > 0 {
@@ -202,7 +202,7 @@ func (s *serverInterface) depotAction(rp *RemotePlayer, action string) {
 		rp.addInventoryItem(it, int32(n))
 		rp.PendingInventoryUpdate = true
 		d.record(rp.Username, it, -n)
-		rp.shopNote = fmt.Sprintf("(Took %s x%d.)", itemTitle(s, it), n)
+		rp.shopNote = fmt.Sprintf("(Took %s.)", itemAmount(it, n))
 	case action == "depot:put":
 		var put []string
 		for _, inv := range append([]InventoryItem(nil), rp.Inventory...) {
@@ -212,7 +212,7 @@ func (s *serverInterface) depotAction(rp *RemotePlayer, action string) {
 			rp.removeInventoryItem(inv.Definition, inv.Count)
 			d.Items[inv.Definition] += int(inv.Count)
 			d.record(rp.Username, inv.Definition, int(inv.Count))
-			put = append(put, fmt.Sprintf("%s x%d", itemTitle(s, inv.Definition), inv.Count))
+			put = append(put, itemAmount(inv.Definition, inv.Count))
 		}
 		rp.PendingInventoryUpdate = true
 		rp.shopNote = "(Put in " + strings.Join(put, ", ") + ".)"

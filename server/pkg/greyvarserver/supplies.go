@@ -33,7 +33,7 @@ func (s *serverInterface) supplySources() map[string]string {
 
 // supplyLine is "3 Planks: workbench on 1.2, from wood (...)".
 func (s *serverInterface) supplyLine(item string, n int) string {
-	line := fmt.Sprintf("%d %s", n, itemTitle(s, item))
+	line := itemAmount(item, n)
 	if src := s.supplySources()[item]; src != "" {
 		line += ": " + src
 	}

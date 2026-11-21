@@ -281,7 +281,7 @@ func (s *serverInterface) useMachine(rp *RemotePlayer, ent *Entity, m *machine) 
 		rp.PendingInventoryUpdate = true
 		m.Input += n
 		s.saveMachines()
-		sayAt(rp, ent, fmt.Sprintf("Loaded %d %s (%d/%d).", n, itemTitle(s, held), m.Input, kind.InputStorage))
+		sayAt(rp, ent, fmt.Sprintf("Loaded %s (%d/%d).", itemAmount(held, n), m.Input, kind.InputStorage))
 		return true
 	}
 	if isUpgradeItem(held) {
@@ -290,7 +290,7 @@ func (s *serverInterface) useMachine(rp *RemotePlayer, ent *Entity, m *machine) 
 	if m.Stored > 0 {
 		n := m.Stored
 		s.sweepMachines(m.World)
-		sayAt(rp, ent, fmt.Sprintf("Sent %s x%d to the depot.", itemTitle(s, m.Item), n))
+		sayAt(rp, ent, fmt.Sprintf("Sent %s to the depot.", itemAmount(m.Item, n)))
 		return true
 	}
 	sayAt(rp, ent, s.machineStatus(m, now))
@@ -308,7 +308,7 @@ func (s *serverInterface) machineStatus(m *machine, now int64) string {
 		return fmt.Sprintf("The %s needs %s to run.", title, itemTitle(s, kind.Input))
 	}
 	next := (cycleMs - (now-m.LastAt)%cycleMs + 999) / 1000
-	return fmt.Sprintf("%s: %d/%d %s, next in %ds.", title, m.Stored, storage, itemTitle(s, m.Item), next)
+	return fmt.Sprintf("%s: %d/%d %s, next in %ds.", title, m.Stored, storage, itemRef(m.Item), next)
 }
 
 // machineUseLabel is the use hint for a machine.

@@ -29,7 +29,7 @@ func TestRebuildTheCausewayToOpenTheSouth(t *testing.T) {
 	rp.addInventoryItem("rope", 4)
 	s.depot(world).Items["stone"] = 10
 	processEntityInteract(s, rp, site.ServerId)
-	if !strings.Contains(rp.currentFrame.Dialog.Text, "Planks 0/12") {
+	if !strings.Contains(rp.currentFrame.Dialog.Text, "{item:planks} 0/12") {
 		t.Fatalf("project text: %q", rp.currentFrame.Dialog.Text)
 	}
 	give := func() string {

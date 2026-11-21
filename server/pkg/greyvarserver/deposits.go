@@ -6,7 +6,6 @@ package greyvarserver
 // the same player can gather from it again: enough to get started or top up,
 // while machines (machines.go) are for quantity.
 
-import "fmt"
 
 const gatherCooldownMs = 6000
 
@@ -32,6 +31,6 @@ func (s *serverInterface) gatherDeposit(rp *RemotePlayer, ent *Entity) bool {
 	rp.gatheredAt[ent.ServerId] = now
 	rp.addInventoryItem(def.Deposit.Item, 1)
 	rp.PendingInventoryUpdate = true
-	sayAt(rp, ent, fmt.Sprintf("+1 %s", itemTitle(s, def.Deposit.Item)))
+	sayAt(rp, ent, "+"+itemAmount(def.Deposit.Item, 1))
 	return true
 }

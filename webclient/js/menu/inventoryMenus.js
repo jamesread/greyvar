@@ -5,10 +5,10 @@ function itemTitle (itemId) {
 
 function recipeLabel (recipe) {
   const inputs = (recipe.inputs ?? [])
-    .map((input) => `${itemTitle(input.item)} x${input.count ?? 1}`)
+    .map((input) => `{item:${input.item}:${input.count ?? 1}}`)
     .join(' + ')
   const outputs = (recipe.outputs ?? [])
-    .map((output) => `${itemTitle(output.item)} x${output.count ?? 1}`)
+    .map((output) => `{item:${output.item}:${output.count ?? 1}}`)
     .join(', ')
   const title = recipe.title ?? recipe.id
   return `${title}: ${inputs} → ${outputs}`
@@ -45,7 +45,7 @@ export function buildInventoryMenuItems () {
     const isHeld = slot.definition === held
     return {
       id: `inv-${slot.definition}-${index}`,
-      label: `${itemTitle(slot.definition)} x${slot.count ?? 1}${isHeld ? '  (held)' : ''}`,
+      label: `{item:${slot.definition}:${slot.count ?? 1}} ${itemTitle(slot.definition)}${isHeld ? '  (held)' : ''}`,
       enabled: true,
       action: () => {
         window.serverConnection?.sendAppearanceRequest({ heldItem: isHeld ? '-' : slot.definition })

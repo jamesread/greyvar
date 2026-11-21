@@ -68,11 +68,11 @@ func (s *serverInterface) takeIngredients(rp *RemotePlayer, r *recipes.RecipeDef
 func (s *serverInterface) recipeLine(r *recipes.RecipeDefinition) string {
 	var ins []string
 	for _, in := range r.Inputs {
-		ins = append(ins, fmt.Sprintf("%d %s", in.Count, itemTitle(s, in.Item)))
+		ins = append(ins, itemAmount(in.Item, in.Count))
 	}
 	var outs []string
 	for _, o := range r.Outputs {
-		outs = append(outs, fmt.Sprintf("%s x%d", itemTitle(s, o.Item), o.Count))
+		outs = append(outs, itemAmount(o.Item, o.Count)+" "+itemTitle(s, o.Item))
 	}
 	return strings.Join(outs, ", ") + ": " + strings.Join(ins, ", ")
 }
@@ -111,7 +111,7 @@ func (s *serverInterface) craftAction(rp *RemotePlayer, action string) {
 		var short []string
 		for _, in := range r.Inputs {
 			if have := s.haveFor(rp, in.Item); have < int(in.Count) {
-				short = append(short, fmt.Sprintf("%d %s", int(in.Count)-have, itemTitle(s, in.Item)))
+				short = append(short, itemAmount(in.Item, int(in.Count)-have))
 			}
 		}
 		rp.shopNote = "(Still need " + strings.Join(short, ", ") + ".)"
@@ -119,7 +119,11 @@ func (s *serverInterface) craftAction(rp *RemotePlayer, action string) {
 	}
 	s.takeIngredients(rp, r)
 	rp.grantOutputs(r.Outputs)
-	rp.shopNote = fmt.Sprintf("(Made %s.)", strings.SplitN(s.recipeLine(r), ":", 2)[0])
+	var made []string
+	for _, o := range r.Outputs {
+		made = append(made, itemAmount(o.Item, o.Count))
+	}
+	rp.shopNote = fmt.Sprintf("(Made %s.)", strings.Join(made, ", "))
 }
 
 // nearStation reports whether a station of that kind is within reach.

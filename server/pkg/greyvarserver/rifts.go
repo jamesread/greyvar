@@ -103,7 +103,7 @@ func (s *serverInterface) refundSupplies(inst *rift) {
 		if p := online[l.Who]; p != nil {
 			p.addInventoryItem(l.Item, int32(l.N))
 			p.PendingInventoryUpdate = true
-			msg := fmt.Sprintf("The rift closed: your %s x%d came back.", itemTitle(s, l.Item), l.N)
+			msg := fmt.Sprintf("The rift closed: your %s came back.", itemAmount(l.Item, l.N))
 			p.PendingHudMessage = &msg
 			continue
 		}

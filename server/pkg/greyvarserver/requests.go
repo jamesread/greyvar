@@ -191,7 +191,7 @@ func (s *serverInterface) requestBoard(rp *RemotePlayer) *dialogs.Dialog {
 		board.Options = append(board.Options, dialogs.Option{Label: label, Goto: "req:" + r.Id})
 		var have []string
 		for _, w := range parseLoot(r.Want) {
-			have = append(have, fmt.Sprintf("%d %s", rp.inventoryCount(w.Item), itemTitle(s, w.Item)))
+			have = append(have, itemAmount(w.Item, rp.inventoryCount(w.Item)))
 		}
 		page := &dialogs.Node{Text: fmt.Sprintf("%s writes: \"%s\"\nWants %s (you have %s). Reward: %s.",
 			r.From, r.Text, s.lootText(r.Want), strings.Join(have, ", "), s.lootText(r.Reward))}

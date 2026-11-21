@@ -24,7 +24,7 @@ func TestSupplyCartRift(t *testing.T) {
 
 	onPortal()
 	d := ann.currentFrame.Dialog
-	if d == nil || !strings.Contains(d.Text, "3 Planks: workbench on 1.2") || !strings.Contains(d.Text, "(you carry 0)") {
+	if d == nil || !strings.Contains(d.Text, "{item:planks:3}: workbench on 1.2") || !strings.Contains(d.Text, "(you carry 0)") {
 		t.Fatalf("the portal should say what level 4 needs: %+v", d)
 	}
 	choose(0) // Enter the rift
@@ -53,7 +53,7 @@ func TestSupplyCartRift(t *testing.T) {
 		t.Fatal(err)
 	}
 	onPortal()
-	if d := ann.currentFrame.Dialog; d == nil || !strings.Contains(d.Text, "supply cart still needs: 3 Planks") {
+	if d := ann.currentFrame.Dialog; d == nil || !strings.Contains(d.Text, "supply cart still needs: {item:planks:3}") {
 		t.Fatalf("the saved rift lists the missing supplies: %+v", d)
 	}
 	ann.addInventoryItem("planks", 3)
@@ -118,7 +118,7 @@ func TestClearingTeachesTheNextSupplies(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.completeRift(ann)
-	if ann.PendingHudMessage == nil || !strings.Contains(*ann.PendingHudMessage, "Level 4 has a supply cart. Bring 3 Planks: workbench") {
+	if ann.PendingHudMessage == nil || !strings.Contains(*ann.PendingHudMessage, "Level 4 has a supply cart. Bring {item:planks:3}: workbench") {
 		t.Fatalf("clear message %v", ann.PendingHudMessage)
 	}
 }

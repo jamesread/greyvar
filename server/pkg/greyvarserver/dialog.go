@@ -268,7 +268,7 @@ func (s *serverInterface) trade(rp *RemotePlayer, take, request string) (string,
 	var short []string
 	for _, w := range want {
 		if have := rp.inventoryCount(w.Item); int64(have) < int64(w.Count) {
-			short = append(short, fmt.Sprintf("%s x%d", itemTitle(s, w.Item), int64(w.Count)-int64(have)))
+			short = append(short, itemAmount(w.Item, int64(w.Count)-int64(have)))
 		}
 	}
 	if len(short) > 0 {
@@ -277,7 +277,7 @@ func (s *serverInterface) trade(rp *RemotePlayer, take, request string) (string,
 	var gave []string
 	for _, w := range want {
 		rp.removeInventoryItem(w.Item, int32(w.Count))
-		gave = append(gave, fmt.Sprintf("%s x%d", itemTitle(s, w.Item), w.Count))
+		gave = append(gave, itemAmount(w.Item, w.Count))
 	}
 	rp.PendingInventoryUpdate = true
 	if request != "" {
@@ -298,7 +298,7 @@ func (s *serverInterface) studyNote(rp *RemotePlayer, item, pay string) string {
 	}
 	rp.studied[item] += int(n)
 	rp.PendingInventoryUpdate = true
-	note := fmt.Sprintf("(Handed over %s x%d. Studied so far: %d)", itemTitle(s, item), n, rp.studied[item])
+	note := fmt.Sprintf("(Handed over %s. Studied so far: %d)", itemAmount(item, n), rp.studied[item])
 	if pay != "" {
 		loot := parseLoot(pay)
 		for i := range loot {

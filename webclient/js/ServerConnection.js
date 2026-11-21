@@ -7,6 +7,7 @@ import { reconnectDelayMs, setDisconnectedBanner } from './reconnect.js'
 import { playerId } from './playerId.js'
 import { setUseHint } from './HudShortcutButtons.js'
 import { onQuestLog } from './menu/questsMenu.js'
+import { plainText } from './ui/richText.js'
 
 export default class ServerConnection {
   isOk = false
@@ -125,7 +126,7 @@ export default class ServerConnection {
     }
 
     if (receivedMessage.consoleMessage?.text != null) {
-      window.gameConsole?.log(receivedMessage.consoleMessage.text)
+      window.gameConsole?.log(plainText(receivedMessage.consoleMessage.text))
     }
 
     if (receivedMessage.dialog != null) {

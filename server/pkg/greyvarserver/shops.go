@@ -97,7 +97,7 @@ func (s *serverInterface) shopDialog(rp *RemotePlayer, name string) *dialogs.Dia
 	})
 	for _, it := range items {
 		node.Options = append(node.Options, dialogs.Option{
-			Label:  fmt.Sprintf("%s: %d coins", itemTitle(s, it), shop.Items[it]),
+			Label:  fmt.Sprintf("%s: %s", itemTitle(s, it), itemAmount("rift_coin", shop.Items[it])),
 			Action: "shop:buy:" + name + ":" + it,
 			Goto:   "shop",
 		})
@@ -123,10 +123,10 @@ func (s *serverInterface) shopAction(rp *RemotePlayer, action string) {
 		return
 	}
 	if !s.spendCoins(rp, int64(price)) {
-		rp.shopNote = fmt.Sprintf("(Not enough rift coins for %s: it's %d.)", itemTitle(s, item), price)
+		rp.shopNote = fmt.Sprintf("(Not enough rift coins for %s: it's %s.)", itemTitle(s, item), itemAmount("rift_coin", price))
 		return
 	}
 	rp.addInventoryItem(item, 1)
 	rp.PendingInventoryUpdate = true
-	rp.shopNote = fmt.Sprintf("(Bought %s for %d rift coins.)", itemTitle(s, item), price)
+	rp.shopNote = fmt.Sprintf("(Bought %s for %s.)", itemTitle(s, item), itemAmount("rift_coin", price))
 }

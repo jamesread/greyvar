@@ -29,7 +29,7 @@ func TestDepotCollectsMachinesAndKeepsALedger(t *testing.T) {
 		t.Fatal("the depot should open")
 	}
 	d := rp.currentFrame.Dialog
-	if d.Speaker != "Depot" || !strings.Contains(d.Text, "Wood x2") {
+	if d.Speaker != "Depot" || !strings.Contains(d.Text, "{item:wood:2}") {
 		t.Fatalf("opening the depot sweeps machine output in: %+v", d)
 	}
 	pick := func(prefix string) *pb.Dialog {
@@ -48,12 +48,12 @@ func TestDepotCollectsMachinesAndKeepsALedger(t *testing.T) {
 	if rp.inventoryCount("stone") != 0 || rp.inventoryCount("rift_coin") != 9 || s.depot(world).Items["stone"] != 4 {
 		t.Fatal("putting in takes resources, not coins")
 	}
-	pick("Take Wood (2)")
+	pick("Take Wood ({item:wood:2})")
 	if rp.inventoryCount("wood") != 2 || s.depot(world).Items["wood"] != 0 {
 		t.Fatal("taking wood")
 	}
 	d = pick("Ledger")
-	for _, want := range []string{"machines put in Wood x2", "Player abcd put in Stone x4", "Player abcd took Wood x2"} {
+	for _, want := range []string{"machines put in {item:wood:2}", "Player abcd put in {item:stone:4}", "Player abcd took {item:wood:2}"} {
 		if !strings.Contains(d.Text, want) {
 			t.Fatalf("ledger missing %q:\n%s", want, d.Text)
 		}
