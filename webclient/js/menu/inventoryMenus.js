@@ -15,12 +15,13 @@ function recipeLabel (recipe) {
       const need = input.count ?? 1
       return `{item:${input.item}:${need}:${carried(input.item) >= need ? 'ok' : 'short'}}`
     })
-    .join(' + ')
+    .join(', ')
   const outputs = (recipe.outputs ?? [])
     .map((output) => `{item:${output.item}:${output.count ?? 1}}`)
     .join(', ')
   const title = recipe.title ?? recipe.id
-  return `${title}: ${inputs} → ${outputs}`
+  // As the stations show it: what it makes, then what it needs.
+  return `${outputs} ${title}: ${inputs}`
 }
 
 function canCraftRecipe (recipe) {
@@ -81,10 +82,15 @@ export function buildCraftingMenuItems () {
     }]
   }
 
+  // A grid of what can be made: each its icon, green if you carry what it
+  // needs, red if not; the focused one's needs show under the grid.
   return recipes.map((recipe) => ({
     id: `craft-${recipe.id}`,
+    type: 'cell',
+    item: recipe.outputs?.[0]?.item ?? recipe.id,
+    count: recipe.outputs?.[0]?.count ?? 1,
+    status: canCraftRecipe(recipe) ? 'ok' : 'short',
     label: recipeLabel(recipe),
-    enabled: canCraftRecipe(recipe),
     action: () => {
       window.serverConnection?.sendCraftRequest(recipe.id)
       window.menuSystem?.close()
@@ -138,7 +144,8 @@ export function openCraftingMenu () {
   ms.registerMenu({
     id: 'crafting',
     title: 'Crafting',
-    subtitle: 'Combine materials',
+    subtitle: 'Choose what to make',
+    layout: 'grid',
     items: buildCraftingMenuItems()
   })
   openOrPush(ms, 'crafting')
@@ -155,7 +162,8 @@ export function registerInventoryMenus (menuSystem) {
   menuSystem.registerMenu({
     id: 'crafting',
     title: 'Crafting',
-    subtitle: 'Combine materials',
+    subtitle: 'Choose what to make',
+    layout: 'grid',
     items: []
   })
 

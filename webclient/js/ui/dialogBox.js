@@ -6,7 +6,7 @@
 // Choose (Enter, A, a tap) finishes the text, then turns the page; on the
 // last page it picks the focused choice. Back (Esc, B) leaves. The whole
 // text is announced to screen readers at once.
-import { controlFor } from './controls.js'
+import { fillList, showCellDetail } from './controls.js'
 import { FocusList } from './focus.js'
 import { announce } from './layer.js'
 import { plainText, richNodes } from './richText.js'
@@ -133,11 +133,9 @@ export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
   if (speaker) {
     list.setAttribute('aria-labelledby', 'gv-dialog-speaker')
   }
-  for (const spec of specs) {
-    const c = controlFor(doc, spec)
-    c.dataset.itemId = spec.id
-    list.appendChild(c)
-  }
+  // Grids (crafting at a station): the detail line shows what the focused
+  // cell needs.
+  const detail = fillList(doc, list, specs, menu.layout)
   const more = doc.createElement('span')
   more.className = 'gv-continue'
   more.setAttribute('aria-hidden', 'true')
@@ -153,7 +151,12 @@ export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
   if (aside.childElementCount === 0) {
     aside.remove()
   }
-  const focus = new FocusList(list, { onFocus: (c) => decoration?.focus?.(c.dataset.itemId) })
+  const focus = new FocusList(list, {
+    onFocus: (c) => {
+      decoration?.focus?.(c.dataset.itemId)
+      showCellDetail(doc, detail, c)
+    }
+  })
   focus.bindPointer()
 
   let page = 0

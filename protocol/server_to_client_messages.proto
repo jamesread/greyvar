@@ -63,6 +63,8 @@ message Dialog {
 	string speaker = 3;
 	string text = 4;
 	repeated DialogOption options = 5;
+	// "grid": options with an item show as a grid of item icons (crafting).
+	string layout = 6;
 }
 
 message DialogOption {
@@ -72,6 +74,10 @@ message DialogOption {
 	// Look change it applies (layer -> variant or slot -> palette), so the
 	// client can preview it while the option is focused.
 	map<string, string> wear = 3;
+	// Grid layouts (crafting): the item this option makes, shown as its icon,
+	// and whether the player has what it needs ("ok") or not ("short").
+	string item = 4;
+	string status = 5;
 }
 
 // A live change to a server-owned grid layer (e.g. "crops"). An unset tile

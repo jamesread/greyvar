@@ -24,6 +24,7 @@ export function dialogMenu (dialog, send, close, createPreview = null) {
   return {
     id: DIALOG_MENU_ID,
     kind: 'dialog',
+    layout: dialog.layout || null,
     dialog: { entityId: Number(dialog.entityId ?? 0) },
     title: dialog.speaker ?? '',
     subtitle: dialog.text ?? '',
@@ -32,6 +33,10 @@ export function dialogMenu (dialog, send, close, createPreview = null) {
       : null,
     items: (dialog.options ?? []).map((option, index) => ({
       id: `option-${index}`,
+      // Grid layouts (crafting): options with an item are icon cells.
+      ...(dialog.layout === 'grid' && option.item
+        ? { type: 'cell', item: option.item, status: option.status || null, count: leadingCount(option.label) }
+        : {}),
       label: option.label ?? '',
       action: () => {
         send(dialog.entityId, dialog.node, index)
@@ -41,6 +46,12 @@ export function dialogMenu (dialog, send, close, createPreview = null) {
       }
     }))
   }
+}
+
+/** The count of the label's first item token ("{item:planks:3} ..." -> 3). */
+export function leadingCount (label) {
+  const m = /^\{item:[A-Za-z0-9_]+:(\d+)/.exec(label ?? '')
+  return m ? Number(m[1]) : 1
 }
 
 export function showDialog (dialog) {

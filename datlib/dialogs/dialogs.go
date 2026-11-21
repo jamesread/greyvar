@@ -79,6 +79,9 @@ type Node struct {
 	// (set by the server's generated board, never in YAML).
 	Request string   `yaml:"-"`
 	Options []Option `yaml:"options"`
+	// Layout "grid": options with an Item show as a grid of item icons
+	// (crafting); generated dialogs only.
+	Layout string `yaml:"-"`
 }
 
 type Option struct {
@@ -90,6 +93,10 @@ type Option struct {
 	// Action is run by the server when the option is picked (generated
 	// dialogs only, e.g. the rift portal's "resume"; never in YAML).
 	Action string `yaml:"-"`
+	// Item and Status: a grid cell (Layout "grid"): the item it makes and
+	// "ok" (has what it needs) or "short".
+	Item   string `yaml:"-"`
+	Status string `yaml:"-"`
 }
 
 // Studied is the item a dialog's study nodes take, "" if none.

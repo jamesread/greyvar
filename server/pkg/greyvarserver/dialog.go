@@ -85,8 +85,9 @@ func (s *serverInterface) sendDialogNode(rp *RemotePlayer, ent *Entity, name str
 		if o.Research > studied {
 			label = fmt.Sprintf("??? (study %d more %s)", o.Research-studied, itemTitle(s, d.Studied())+"s")
 		}
-		msg.Options = append(msg.Options, &pb.DialogOption{Label: label, Ends: o.Goto == "", Wear: o.Wear})
+		msg.Options = append(msg.Options, &pb.DialogOption{Label: label, Ends: o.Goto == "", Wear: o.Wear, Item: o.Item, Status: o.Status})
 	}
+	msg.Layout = node.Layout
 	rp.dialog = &activeDialog{entityId: ent.ServerId, name: name, node: nodeName}
 	rp.currentFrame.Dialog = msg
 }

@@ -25,7 +25,9 @@ export const THEMES = {
     nameplate: '#4ecca3',
     nameplateText: '#06070f',
     ok: '#7be495', // a requirement you meet
-    short: '#ff9e9e' // a requirement you don't
+    short: '#ff9e9e', // a requirement you don't
+    okBg: '#1d5a33', // a grid cell you can make
+    shortBg: '#6a2329' // ... and one you can't yet
   },
   // High contrast: black, white and yellow.
   high: {
@@ -47,7 +49,9 @@ export const THEMES = {
     nameplate: '#ffffff',
     nameplateText: '#000000',
     ok: '#66ff66',
-    short: '#ff7070'
+    short: '#ff7070',
+    okBg: '#003d00',
+    shortBg: '#4d0000'
   }
 }
 
@@ -97,7 +101,11 @@ export const CONTRAST_PAIRS = [
   ['ok', 'focusFill', 4.5],
   ['short', 'panel', 4.5],
   ['short', 'row', 4.5],
-  ['short', 'focusFill', 4.5]
+  ['short', 'focusFill', 4.5],
+  ['text', 'okBg', 4.5],
+  ['text', 'shortBg', 4.5],
+  ['ok', 'panel', 3],
+  ['short', 'panel', 3]
 ]
 
 // In high contrast, rows have the same fill as the panel, so their edge

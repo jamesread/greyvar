@@ -4,7 +4,7 @@
 //   gv.focusable   can it take focus
 //   gv.action(a)   handle a navigation action ('left', 'choose', ...); true if used
 // Keyboard, gamepad, mouse and touch all arrive as these actions or clicks.
-import { richNodes } from './richText.js'
+import { itemInfo, plainText, richNodes } from './richText.js'
 
 function el (doc, tag, cls, attrs = {}) {
   const e = doc.createElement(tag)
@@ -216,9 +216,150 @@ export function heading (doc, { text }) {
   return e
 }
 
+// Item grids (crafting): GRID_COLUMNS cells a row.
+export const GRID_COLUMNS = 5
+
+/**
+ * A grid cell: an item's icon (what choosing it makes), its count, and its
+ * status: green with a tick when it can be made, red with a cross when
+ * not. label (rich text) is its detail: what it needs. Choose (Enter, A,
+ * click) picks it; on touch the first tap only selects it (showing what it
+ * needs) and a second tap picks it.
+ */
+export function itemCell (doc, { item, count = 1, status, label = '', enabled = true, onChoose }) {
+  const cls = status === 'ok' ? ' gv-cell-ok' : status === 'short' ? ' gv-cell-short' : ''
+  const e = el(doc, 'li', 'gv-cell' + cls, { role: 'menuitem', tabindex: '-1' })
+  const info = itemInfo(item)
+  if (info.icon) {
+    const img = el(doc, 'img', 'gv-cell-icon', { alt: '', 'aria-hidden': 'true', draggable: 'false' })
+    img.src = info.icon
+    e.appendChild(img)
+  } else {
+    e.appendChild(el(doc, 'span', 'gv-cell-name')).textContent = info.title
+  }
+  if (count > 1) {
+    e.appendChild(el(doc, 'span', 'gv-cell-count', { 'aria-hidden': 'true' })).textContent = `${count}x`
+  }
+  if (status === 'ok' || status === 'short') {
+    e.appendChild(el(doc, 'span', 'gv-cell-mark', { 'aria-hidden': 'true' })).textContent = status === 'ok' ? '\u2713' : '\u2717'
+  }
+  const say = { ok: ', ready to make', short: ', missing materials' }[status] ?? ''
+  e.setAttribute('aria-label', plainText(label || info.title) + say)
+  e.title = plainText(label || info.title)
+  let wasFocused = false
+  e.addEventListener('pointerdown', (ev) => {
+    wasFocused = ev.pointerType !== 'touch' || e.classList.contains('gv-focused')
+  })
+  e.addEventListener('click', () => {
+    // Touch: the first tap shows what it needs; the next one makes it.
+    if (!wasFocused) {
+      wasFocused = true
+      return
+    }
+    if (enabled) {
+      onChoose?.()
+    }
+  })
+  const cells = () => [...e.parentElement.children].filter((c) => c.gv?.cell)
+  e.gv = {
+    focusable: true,
+    enabled,
+    cell: true,
+    detail: label,
+    status,
+    action (a) {
+      if (a === 'choose') {
+        if (enabled) {
+          onChoose?.()
+        }
+        return true
+      }
+      return false
+    },
+    nav (a) {
+      const list = cells()
+      const i = list.indexOf(e)
+      const col = i % GRID_COLUMNS
+      if (a === 'left') {
+        return col > 0 ? list[i - 1] : e
+      }
+      if (a === 'right') {
+        return col < GRID_COLUMNS - 1 && i + 1 < list.length ? list[i + 1] : e
+      }
+      if (a === 'up') {
+        return i - GRID_COLUMNS >= 0 ? list[i - GRID_COLUMNS] : null
+      }
+      if (a === 'down') {
+        if (i + GRID_COLUMNS < list.length) {
+          return list[i + GRID_COLUMNS]
+        }
+        const lastRow = Math.floor((list.length - 1) / GRID_COLUMNS)
+        if (Math.floor(i / GRID_COLUMNS) < lastRow) {
+          return list[list.length - 1] // a short last row
+        }
+        // Below the grid (and its detail line): the first control after it.
+        let next = e.closest('.gv-grid-wrap')?.nextElementSibling
+        while (next != null && !next.gv?.focusable) {
+          next = next.nextElementSibling
+        }
+        return next ?? null
+      }
+      return null
+    }
+  }
+  return e
+}
+
+/**
+ * Put controls for specs into a list; with layout 'grid', the item cells
+ * ({type: 'cell'}) go in a grid, with a detail line under it (what the
+ * focused cell needs; returned), and the rest (Leave, Back) after them.
+ */
+export function fillList (doc, list, specs, layout = null) {
+  let grid = null
+  let detail = null
+  for (const spec of specs) {
+    const c = controlFor(doc, spec)
+    c.dataset.itemId = spec.id
+    if (layout === 'grid' && spec.type === 'cell') {
+      if (grid == null) {
+        const wrap = el(doc, 'li', 'gv-grid-wrap', { role: 'none' })
+        grid = el(doc, 'ul', 'gv-grid', { role: 'group' })
+        wrap.appendChild(grid)
+        list.appendChild(wrap)
+        detail = el(doc, 'li', 'gv-grid-detail', { role: 'none' })
+        list.appendChild(detail)
+      }
+      grid.appendChild(c)
+    } else {
+      list.appendChild(c)
+    }
+  }
+  return detail
+}
+
+/** Show a focused cell's detail (what it needs, and whether it can be made). */
+export function showCellDetail (doc, detail, control) {
+  if (detail == null) {
+    return
+  }
+  if (!control?.gv?.cell) {
+    detail.replaceChildren()
+    return
+  }
+  const what = el(doc, 'span', 'gv-detail-line')
+  what.appendChild(richNodes(doc, control.gv.detail))
+  const how = el(doc, 'span', 'gv-detail-line gv-detail-status')
+  how.textContent = control.gv.status === 'ok'
+    ? '\u2713 Ready: choose it to make it'
+    : control.gv.status === 'short' ? '\u2717 Missing materials (in red)' : ''
+  detail.replaceChildren(what, how)
+}
+
 /** A control for a menu item spec ({type, ...}; no type: a list item). */
 export function controlFor (doc, spec) {
   switch (spec.type) {
+    case 'cell': return itemCell(doc, spec)
     case 'radio': return radioGroup(doc, spec)
     case 'yesno': return yesNo(doc, spec)
     case 'slider': return slider(doc, spec)

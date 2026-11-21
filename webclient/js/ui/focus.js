@@ -65,6 +65,15 @@ export class FocusList {
 
   /** Handle a navigation action; true if used. */
   handle (action) {
+    // A control can move focus itself (a grid cell: left, right, up, down).
+    const target = this.current()?.gv.nav?.(action)
+    if (target === this.current()) {
+      return true
+    }
+    if (target != null) {
+      this.focusControl(target)
+      return true
+    }
     if (action === 'up' || action === 'prev') {
       this.move(-1)
       return true

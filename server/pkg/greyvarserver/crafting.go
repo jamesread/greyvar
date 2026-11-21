@@ -90,13 +90,18 @@ func (s *serverInterface) craftDialog(rp *RemotePlayer, station string) *dialogs
 		text = rp.shopNote
 		rp.shopNote = ""
 	}
-	node := &dialogs.Node{Text: text}
+	// A grid of what this station makes (the client shows each as its icon,
+	// green if you have what it needs, red if not; the label lists them).
+	node := &dialogs.Node{Text: text, Layout: "grid"}
 	for _, r := range s.stationRecipes(station) {
-		label := s.recipeLine(rp, r)
-		if !s.canCraft(rp, r) {
-			label += " (missing)"
+		status, item := "short", ""
+		if s.canCraft(rp, r) {
+			status = "ok"
 		}
-		node.Options = append(node.Options, dialogs.Option{Label: label, Action: "craft:" + r.ID, Goto: "craft"})
+		if len(r.Outputs) > 0 {
+			item = r.Outputs[0].Item
+		}
+		node.Options = append(node.Options, dialogs.Option{Label: s.recipeLine(rp, r), Action: "craft:" + r.ID, Goto: "craft", Item: item, Status: status})
 	}
 	node.Options = append(node.Options, dialogs.Option{Label: "Leave"})
 	d.Nodes["craft"] = node

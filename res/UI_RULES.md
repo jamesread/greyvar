@@ -52,7 +52,17 @@ Menu items are specs (see `menu/MenuSystem.js`):
 { type: 'radio', label, options: [{value, label}], value, onChange }
 { type: 'slider', label, min, max, step, value, format, onChange }
 { type: 'text', text } / { type: 'heading', text }
+{ type: 'cell', item, count, status: 'ok'|'short', label, action }  // grid cell
 ```
+
+**Item grids** (crafting: the Crafting menu and the station dialogs): a menu
+or dialog with `layout: 'grid'` shows its `cell` items as a 5-wide grid of
+item icons, green with a tick when it can be made and red with a cross when
+not, and the focused cell's `label` (what it needs, each requirement green
+or red) on a line under the grid. Arrows / d-pad move in 2D; choose makes
+it. On touch the first tap selects a cell (showing its needs) and the
+second makes it. The server marks a dialog node `Layout: "grid"` and each
+option's `Item` and `Status`.
 
 `label`, `detail`, `enabled` and `value` may be functions, which are read
 each time the menu draws.

@@ -35,8 +35,12 @@ func TestCraftAtTheWorkbench(t *testing.T) {
 		t.Fatalf("speaker %q", d.Speaker)
 	}
 	for _, o := range d.Options {
-		if strings.HasPrefix(o.Label, "{item:ladder:1} Ladder") && !strings.HasSuffix(o.Label, "(missing)") {
-			t.Fatalf("ladder needs planks and rope: %q", o.Label)
+		// A grid cell: its icon, red when something is missing.
+		if strings.HasPrefix(o.Label, "{item:ladder:1} Ladder") && (o.Status != "short" || o.Item != "ladder") {
+			t.Fatalf("ladder needs planks and rope: %+v", o)
+		}
+		if strings.HasPrefix(o.Label, "{item:planks:3} Planks") && o.Status != "ok" {
+			t.Fatalf("planks can be made: %+v", o)
 		}
 	}
 	d = pick("{item:planks:3} Planks")

@@ -445,3 +445,106 @@
     height: 56px;
   }
 }
+
+/* Item grids (crafting): icons on green (can make) or red (missing). */
+.gv-grid-wrap {
+  list-style: none;
+  margin: 0 0 8px;
+}
+
+.gv-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+.gv-cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: var(--gv-size-target);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gv-row);
+  border: 3px solid var(--gv-track);
+  cursor: pointer;
+  outline: none;
+}
+
+.gv-cell-ok {
+  background: var(--gv-ok-bg);
+  border-color: var(--gv-ok);
+}
+
+.gv-cell-short {
+  background: var(--gv-short-bg);
+  border-color: var(--gv-short);
+}
+
+.gv-cell.gv-focused {
+  outline: var(--gv-size-focus-ring) solid var(--gv-focus-ring);
+  outline-offset: 2px;
+}
+
+.gv-cell-icon {
+  width: 64%;
+  height: 64%;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 0 0 var(--gv-frame-outer)) drop-shadow(-1px 0 0 var(--gv-frame-outer))
+    drop-shadow(0 1px 0 var(--gv-frame-outer)) drop-shadow(0 -1px 0 var(--gv-frame-outer));
+}
+
+.gv-cell-count {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+  font-weight: 600;
+  color: var(--gv-text);
+  text-shadow: 1px 1px 0 var(--gv-frame-outer);
+}
+
+.gv-cell-mark {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  font-weight: 600;
+}
+
+.gv-cell-ok .gv-cell-mark {
+  color: var(--gv-ok);
+}
+
+.gv-cell-short .gv-cell-mark {
+  color: var(--gv-short);
+}
+
+.gv-cell-name {
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.gv-grid-detail {
+  list-style: none;
+  min-height: 3.2em;
+  margin: 4px 0 6px;
+  padding: 0.3em 0.6em;
+  background: var(--gv-row);
+}
+
+.gv-grid-detail:empty {
+  display: none;
+}
+
+.gv-detail-line {
+  display: block;
+}
+
+.gv-detail-status {
+  color: var(--gv-text-secondary);
+  font-size: calc(var(--gv-size-small) * var(--gv-text-scale));
+}

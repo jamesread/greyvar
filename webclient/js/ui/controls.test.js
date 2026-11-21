@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { controlFor, listItem, radioGroup, slider, yesNo } from './controls.js'
+import { controlFor, fillList, listItem, radioGroup, showCellDetail, slider, yesNo } from './controls.js'
 import { FocusList } from './focus.js'
 import { plainText, richNodes } from './richText.js'
 
@@ -114,5 +114,51 @@ describe('controls', () => {
     expect(short.textContent).toContain('\u2717')
     expect(short.getAttribute('aria-label')).toBe('2 rope, missing')
     expect(plainText('{item:planks:6:ok}', info)).toBe('6 Planks')
+  })
+
+  it('lays item cells out in a grid: 2D moves, a detail line, green and red', () => {
+    const made = []
+    const ul = document.createElement('ul')
+    const specs = Array.from({ length: 7 }, (_, i) => ({
+      id: `c${i}`, type: 'cell', item: 'planks', count: i + 1, status: i % 2 ? 'short' : 'ok', label: `{item:planks:${i + 1}} needs {item:wood:2:ok}`, onChoose: () => made.push(i)
+    }))
+    fillList(document, ul, [...specs, { id: 'leave', label: 'Leave', onChoose: () => made.push('leave') }], 'grid')
+    document.body.appendChild(ul)
+    const detail = document.createElement('p')
+    const f = new FocusList(ul, { onFocus: (c) => showCellDetail(document, detail, c) })
+    const at = () => f.current().dataset.itemId
+    f.focusFirst()
+    expect(ul.querySelectorAll('.gv-grid .gv-cell').length).toBe(7)
+    expect(ul.querySelector('.gv-cell').classList.contains('gv-cell-ok')).toBe(true)
+    expect(ul.querySelectorAll('.gv-cell')[1].classList.contains('gv-cell-short')).toBe(true)
+    expect(ul.querySelectorAll('.gv-cell')[1].getAttribute('aria-label')).toContain('missing materials')
+    f.handle('right'); expect(at()).toBe('c1')
+    f.handle('down'); expect(at()).toBe('c6') // the short second row
+    f.handle('left'); expect(at()).toBe('c5')
+    f.handle('left'); expect(at()).toBe('c5') // the grid's edge
+    f.handle('up'); expect(at()).toBe('c0')
+    f.handle('down'); f.handle('down'); expect(at()).toBe('leave') // below the grid
+    f.handle('up')
+    f.focus(2)
+    expect(detail.textContent).toContain('Ready')
+    f.handle('choose')
+    expect(made).toEqual([2])
+  })
+
+  it('on touch, the first tap on a cell selects it and the second makes it', () => {
+    const made = []
+    const ul = document.createElement('ul')
+    fillList(document, ul, [{ id: 'a', type: 'cell', item: 'rope', status: 'ok', onChoose: () => made.push('a') }], 'grid')
+    document.body.appendChild(ul)
+    const cell = ul.querySelector('.gv-cell')
+    const tap = () => {
+      cell.dispatchEvent(Object.assign(new window.Event('pointerdown', { bubbles: true }), { pointerType: 'touch' }))
+      cell.click()
+    }
+    tap()
+    expect(made).toEqual([])
+    cell.classList.add('gv-focused')
+    tap()
+    expect(made).toEqual(['a'])
   })
 })

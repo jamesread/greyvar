@@ -18,7 +18,7 @@ import { registerJoinMenu } from './joinMenu.js'
 import { registerQuestsMenu } from './questsMenu.js'
 import { registerSettingsMenu } from './settingsMenu.js'
 import { setHudShown } from './hudVisibility.js'
-import { controlFor } from '../ui/controls.js'
+import { fillList, showCellDetail } from '../ui/controls.js'
 import { FocusList } from '../ui/focus.js'
 import { uiController } from '../ui/controller.js'
 import { hideLayer, showLayer, uiRoot } from '../ui/layer.js'
@@ -63,6 +63,8 @@ export default class MenuSystem {
       items: config.items ?? [],
       decorate: config.decorate ?? null,
       kind: config.kind ?? 'menu',
+      // 'grid': {type: 'cell'} items show as a grid of item icons (crafting)
+      layout: config.layout ?? null,
       dialog: config.dialog ?? null
     })
     return this
@@ -164,7 +166,7 @@ export default class MenuSystem {
         value: this.resolve(item.value, ctx, undefined),
         chevron: item.submenu != null || item.chevron === true
       }
-      if (spec.type == null) {
+      if (spec.type == null || spec.type === 'cell') {
         spec.onChoose = () => {
           if (item.submenu != null) {
             this.navigateTo(item.submenu)
@@ -224,11 +226,7 @@ export default class MenuSystem {
     list.className = 'gv-list'
     list.setAttribute('role', 'menu')
     list.setAttribute('aria-labelledby', title.id)
-    for (const spec of this.itemSpecs(menu, ctx)) {
-      const c = controlFor(doc, spec)
-      c.dataset.itemId = spec.id
-      list.appendChild(c)
-    }
+    const detail = fillList(doc, list, this.itemSpecs(menu, ctx), menu.layout)
     body.appendChild(list)
     const aside = doc.createElement('div')
     aside.className = 'gv-aside'
@@ -245,7 +243,10 @@ export default class MenuSystem {
       aside.remove()
     }
     const focus = new FocusList(list, {
-      onFocus: (c) => decoration?.focus?.(c.dataset.itemId)
+      onFocus: (c) => {
+        decoration?.focus?.(c.dataset.itemId)
+        showCellDetail(doc, detail, c)
+      }
     })
     focus.bindPointer()
     const view = {

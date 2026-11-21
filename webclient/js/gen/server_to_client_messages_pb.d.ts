@@ -254,6 +254,13 @@ export declare type Dialog = Message<"greyvarproto.Dialog"> & {
    * @generated from field: repeated greyvarproto.DialogOption options = 5;
    */
   options: DialogOption[];
+
+  /**
+   * "grid": options with an item show as a grid of item icons (crafting).
+   *
+   * @generated from field: string layout = 6;
+   */
+  layout: string;
 };
 
 /**
@@ -285,6 +292,19 @@ export declare type DialogOption = Message<"greyvarproto.DialogOption"> & {
    * @generated from field: map<string, string> wear = 3;
    */
   wear: { [key: string]: string };
+
+  /**
+   * Grid layouts (crafting): the item this option makes, shown as its icon,
+   * and whether the player has what it needs ("ok") or not ("short").
+   *
+   * @generated from field: string item = 4;
+   */
+  item: string;
+
+  /**
+   * @generated from field: string status = 5;
+   */
+  status: string;
 };
 
 /**
