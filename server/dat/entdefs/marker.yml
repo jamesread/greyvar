@@ -1,0 +1,8 @@
+# A marker (marker.tsx): an invisible spot game modes find by its `tag`
+# map property (server/dat/modes/README.md). Walk-through; does nothing on
+# its own.
+title: marker
+solid: false
+initialState: idle
+states:
+  idle: {}

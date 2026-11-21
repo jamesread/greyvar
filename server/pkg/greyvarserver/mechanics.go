@@ -186,7 +186,8 @@ func (s *serverInterface) refreshPlate(plate *Entity) { s.refreshPlateSkipping(p
 
 func (s *serverInterface) refreshPlateSkipping(plate *Entity, skip int64) {
 	vis, ct, ok := s.entityVisualInfo(plate)
-	if !ok || ct != tiled.CollisionPressure || isTeleporter(plate, vis) {
+	// Markers (game modes' spots) are walk-through, not plates.
+	if !ok || ct != tiled.CollisionPressure || isTeleporter(plate, vis) || plate.Definition == "marker" {
 		return
 	}
 	pressed := pressTransition(plate, vis)

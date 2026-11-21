@@ -71,5 +71,23 @@ too; nesting stops at 8 levels. Go code can listen as well (`s.on`).
 Items are item ids from `server/dat/itemdefs`; an unknown one is a script
 error. A player who has left returns `nil`, `0` or `false` from methods.
 
+### Markers and areas
+
+A **marker** is an invisible, walk-through spot in a map: an object of type
+`marker` (tile from `server/dat/entdefs/marker.tsx`) with a `tag` property.
+Modes that don't use it ignore it, so one map can carry markers for several
+modes. Example: `beach` on isleOfStarting 1.0.
+
+| Call | Does |
+|---|---|
+| `greyvar.marker(tag)` | the first marker with that tag: `{tag, world, grid, x, y, props}`, or `nil` |
+| `greyvar.markers(tag)` | every marker with that tag (all markers with no tag) |
+| `greyvar.area{name=, world=, grid=, x=, y=, w=, h=, on_enter=, on_leave=}` | a rectangle of cells on a map |
+| `greyvar.area{name=, marker=tag, radius=n, on_enter=, on_leave=}` | the cells within `n` of a marker |
+
+`on_enter(ev)` / `on_leave(ev)` run when a player steps in or out
+(`ev.player`, `ev.area` = the name); `area_enter` / `area_leave` events are
+raised too.
+
 The rest of the API arrives with the game modes epic (greyvar-b2f) and is
 documented here as it lands.

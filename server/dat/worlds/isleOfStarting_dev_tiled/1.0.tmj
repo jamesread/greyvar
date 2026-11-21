@@ -1706,6 +1706,25 @@
      "height": 16,
      "x": 192,
      "y": 224
+    },
+    {
+     "id": 10,
+     "gid": 753,
+     "name": "beach marker",
+     "type": "marker",
+     "rotation": 0,
+     "visible": true,
+     "width": 16,
+     "height": 16,
+     "x": 160,
+     "y": 160,
+     "properties": [
+      {
+       "name": "tag",
+       "type": "string",
+       "value": "beach"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1716,7 +1735,7 @@
   }
  ],
  "nextlayerid": 10,
- "nextobjectid": 10,
+ "nextobjectid": 11,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",
@@ -1865,6 +1884,10 @@
   {
    "firstgid": 732,
    "source": "../../entdefs/workshop.tsx"
+  },
+  {
+   "firstgid": 753,
+   "source": "../../entdefs/marker.tsx"
   }
  ],
  "tilewidth": 16,

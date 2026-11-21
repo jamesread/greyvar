@@ -242,6 +242,7 @@ func (s *serverInterface) luaEvent(L *lua.LState, ev *Event) *lua.LTable {
 	set("choice", ev.Choice)
 	set("speaker", ev.Speaker)
 	set("node", ev.Node)
+	set("area", ev.Area)
 	if ev.Count != 0 {
 		t.RawSetString("count", lua.LNumber(ev.Count))
 	}

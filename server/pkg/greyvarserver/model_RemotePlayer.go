@@ -69,6 +69,8 @@ type RemotePlayer struct {
 	itemEvent func(item string, delta int32)
 	// eventWorld/eventGrid: where player_enter_grid last saw them.
 	eventWorld, eventGrid string
+	// inAreas: the mode's areas they stand in (lua_areas.go).
+	inAreas map[int]bool
 
 	// Touch HUD / contact tracking.
 	ActiveSignEntityId int64

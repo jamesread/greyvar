@@ -58,6 +58,8 @@ type serverInterface struct {
 	// events: the core event bus (events.go); lastTickNs: when tick last ran.
 	events     *eventBus
 	lastTickNs int64
+	// areas: the mode's areas (lua_areas.go).
+	areas []*modeArea
 
 	// rigs are the layered character rigs by size (adult, child); players and
 	// NPCs are drawn with the one their appearance names. nil if missing.

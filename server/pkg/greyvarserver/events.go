@@ -19,6 +19,8 @@ package greyvarserver
 //	rift_entered       a player went into a rift (World, Level)
 //	rift_cleared       a player cleared a rift (World, Level)
 //	rift_left          a player left a rift without clearing it (World, Level)
+//	area_enter         a player stepped into a mode's area (Area, World, Grid)
+//	area_leave         ... stepped out of it
 
 import log "github.com/sirupsen/logrus"
 
@@ -39,6 +41,7 @@ type Event struct {
 	Node                string
 	Level               int
 	Dt                  float64
+	Area                string // area_enter/area_leave: the area's name
 }
 
 type eventListener func(ev *Event) bool

@@ -13,6 +13,7 @@ import (
 
 func (s *serverInterface) installLuaAPI(L *lua.LState, api *lua.LTable) {
 	s.installPlayerAPI(L, api)
+	s.installAreaAPI(L, api)
 }
 
 // playerByID finds a connected player by id (username).

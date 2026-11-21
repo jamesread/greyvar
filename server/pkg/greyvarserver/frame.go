@@ -14,6 +14,7 @@ func (s *serverInterface) frame() {
 	s.processPlayerRequests();
 
 	s.tickEvents(s.frameTime)
+	s.checkAreas()
 
 	s.tickCrops(nowMs())
 
