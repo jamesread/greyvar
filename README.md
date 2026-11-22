@@ -2,7 +2,7 @@
 
 Greyvar is a casual-paced multiplayer co-op puzzle game in an 8-bit art style.
 Its design, and the core design rules every level and system follows, are in
-the [Game Design Document](GDD.md).
+the [Game Design Document](_bmad-output/planning-artifacts/gdds/gdd-Greyvar-2026-11-21/gdd.md).
 
 The canonical game stack is the **Go server** and **web client**. Legacy C++ client, boleas engine, and Java map editor live under `legacy/`.
 
