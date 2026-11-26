@@ -238,7 +238,13 @@ message TileAnimation {
 message GridLayer {
 	string name = 1;
 	string kind = 2;
+	// Sparse layers (crops) list their tiles.
 	repeated Tile tiles = 3;
+	// Map layers come as cells instead: rowCount * colCount numbers, row by
+	// row; 0 is an empty cell, n is Grid.palette[n - 1] at that cell. A map's
+	// tiles repeat a few looks hundreds of times, so this is a fraction of
+	// the size of listing them.
+	repeated uint32 cells = 4;
 }
 
 message GridTransition {
@@ -249,6 +255,8 @@ message GridTransition {
 
 message Grid {
 	string title = 1;
+	// The top tile of each cell, only for maps without layers (layers carry
+	// the tiles otherwise).
 	repeated Tile tiles = 2;
 	uint32 rowCount = 3;
 	uint32 colCount = 4;
@@ -270,6 +278,9 @@ message Grid {
 	// sends), so maps and entities keep their place when the map changes.
 	int32 originX = 13;
 	int32 originY = 14;
+	// The distinct tiles of this map's layers (row and col unset), which
+	// GridLayer.cells refer to.
+	repeated Tile palette = 15;
 }
 
 // A dark area in map pixels.

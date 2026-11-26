@@ -12,6 +12,7 @@
     "vite": "^8.2.1"
   },
   "devDependencies": {
+    "@bufbuild/protobuf": "2.17.0",
     "@parcel/transformer-pug": "^2.16.4",
     "@vitejs/plugin-vue": "^6.0.8",
     "buffer": "^6.0.3",

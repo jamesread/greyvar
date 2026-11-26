@@ -8,6 +8,25 @@ function tileFromNet (netTile) {
   return tile
 }
 
+/**
+ * A layer's tiles: its cells (one number per cell, row by row; 0 empty, n
+ * the map's palette[n - 1] there), then any tiles it lists (crops).
+ */
+export function layerTiles (layer, palette, colCount) {
+  const out = []
+  const cells = layer.cells ?? []
+  for (let i = 0; i < cells.length; i++) {
+    const n = cells[i]
+    if (n > 0 && palette[n - 1] != null) {
+      out.push(tileFromNet({ ...palette[n - 1], row: Math.floor(i / colCount), col: i % colCount }))
+    }
+  }
+  for (const t of layer.tiles ?? []) {
+    out.push(tileFromNet(t))
+  }
+  return out
+}
+
 function buildLayersFromMessage (netGrid, rowCount, colCount) {
   const netLayers = netGrid.layers ?? []
   if (netLayers.length === 0) {
@@ -18,10 +37,11 @@ function buildLayersFromMessage (netGrid, rowCount, colCount) {
     }]
   }
 
+  const palette = netGrid.palette ?? []
   return netLayers.map((layer) => ({
     name: layer.name ?? '',
     kind: layer.kind ?? 'terrain',
-    tiles: (layer.tiles ?? []).map(tileFromNet)
+    tiles: layerTiles(layer, palette, colCount)
   }))
 }
 

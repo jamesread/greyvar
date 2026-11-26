@@ -211,6 +211,14 @@ export declare type MoveRequest = Message<"greyvarproto.MoveRequest"> & {
    * @generated from field: int32 y = 3;
    */
   y: number;
+
+  /**
+   * hold: keep walking (x, y) every server frame until the next hold
+   * request; hold with x = y = 0 stops. Without hold, one step.
+   *
+   * @generated from field: bool hold = 4;
+   */
+  hold: boolean;
 };
 
 /**

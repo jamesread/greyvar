@@ -2,16 +2,20 @@ package greyvarserver;
 
 import (
 	"context"
+	"encoding/json"
 	"time"
+
+	"github.com/coder/websocket"
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
 	log "github.com/sirupsen/logrus"
-	"github.com/coder/websocket/wsjson"
 )
 
 func (s *serverInterface) frame() {
-	s.frameTime = time.Now().UnixNano();
+	start := time.Now()
+	s.frameTime = start.UnixNano();
 
 	s.processPlayerRequests();
+	tRequests := time.Now()
 
 	s.tickEvents(s.frameTime)
 	s.checkAreas()
@@ -24,12 +28,56 @@ func (s *serverInterface) frame() {
 	s.tickTimers(nowMs())
 
 	s.sweepSavedRifts(time.Unix(0, s.frameTime))
+	tTicks := time.Now()
 
 	s.createServerUpdates();
+	tUpdates := time.Now()
 
 	s.sendServerUpdates();
 
-	//log.Infof("frame")
+	s.noteSlowFrame(start, []framePhase{
+		{"requests", tRequests.Sub(start)},
+		{"ticks", tTicks.Sub(tRequests)},
+		{"updates", tUpdates.Sub(tTicks)},
+		{"send", time.Since(tUpdates)},
+	})
+}
+
+// slowFrame is how long a frame may take before it is logged: a third of
+// the frame interval, so a late frame is noticed long before ticks are lost.
+const slowFrame = 20 * time.Millisecond
+
+// slowFrameLogEvery rate-limits the warning.
+const slowFrameLogEvery = 5 * time.Second
+
+type framePhase struct {
+	name string
+	took time.Duration
+}
+
+// noteSlowFrame warns (at most every few seconds) when a frame ran long,
+// naming its slowest phase; movement stutters for everyone when it does.
+func (s *serverInterface) noteSlowFrame(start time.Time, phases []framePhase) {
+	total := time.Since(start)
+	if total < slowFrame {
+		return
+	}
+	s.slowFrames++
+	if time.Since(s.slowFrameLoggedAt) < slowFrameLogEvery {
+		return
+	}
+	slowest := phases[0]
+	fields := log.Fields{"took": total.Round(time.Millisecond), "slowFramesSinceLast": s.slowFrames}
+	for _, p := range phases {
+		fields[p.name] = p.took.Round(100 * time.Microsecond)
+		if p.took > slowest.took {
+			slowest = p
+		}
+	}
+	fields["slowest"] = slowest.name
+	log.WithFields(fields).Warn("Slow server frame: movement will stutter")
+	s.slowFrameLoggedAt = time.Now()
+	s.slowFrames = 0
 }
 
 // maxDeferredMoves caps queued moves per player (see processPlayerRequests).
@@ -65,8 +113,19 @@ func (s *serverInterface) processPlayerRequests() {
 				processWalkToRequest(s, p, req.WalkToRequest)
 			}
 
+			// A held key: walk that way every frame until released
+			// (taken below, after the frame's other requests).
+			if mr := req.MoveRequest; mr != nil && mr.Hold {
+				if mr.X == 0 && mr.Y == 0 {
+					p.heldMove = nil
+				} else {
+					held := &pb.MoveRequest{X: mr.X, Y: mr.Y}
+					p.heldMove, p.heldStepOwed = held, held
+				}
+			}
+
 			// Moves made while being ejected are dropped, not queued.
-			if req.MoveRequest != nil && !ejecting {
+			if req.MoveRequest != nil && !req.MoveRequest.Hold && !ejecting {
 				if moved {
 					deferred = append(deferred, &pb.ClientRequests{MoveRequest: req.MoveRequest})
 				} else {
@@ -119,6 +178,20 @@ func (s *serverInterface) processPlayerRequests() {
 		}
 		p.pendingRequests = append(deferred, p.pendingRequests...)
 
+		// A held key takes this frame's step (or the one step a tap owes).
+		if held := p.heldMove; !moved {
+			if held == nil {
+				held = p.heldStepOwed
+			}
+			if held != nil {
+				processMoveRequest(s, p, held)
+				moved = true
+			}
+		}
+		if !ejecting {
+			p.heldStepOwed = nil
+		}
+
 		// A click/tap walk takes this frame's step if nothing else did.
 		if !moved {
 			s.tickWalk(p)
@@ -160,12 +233,51 @@ func (s *serverInterface) sendServerFrameForPlayer(p *RemotePlayer) {
 	s.sendServerFrame(p.currentFrame, p)
 }
 
-func (s *serverInterface) sendServerFrame(frame *pb.ServerUpdate, p *RemotePlayer) {
-	err := wsjson.Write(context.Background(), p.Connection, frame)
+// Frames are written by one goroutine per player (writeFrames), so a slow
+// connection never holds up the frame loop, which runs under the server
+// lock: the frame is encoded here and queued. A client that falls
+// writeQueue frames behind, or whose write fails or takes writeTimeout, is
+// disconnected (its read loop ends and onDisconnected removes it).
+const (
+	writeQueue   = 32 // about two seconds of frames
+	writeTimeout = 5 * time.Second
+)
 
-	if err != nil {
-		log.Errorf("Could not marshal obj to protobuf in sendMessage: %v", err);
+func (s *serverInterface) sendServerFrame(frame *pb.ServerUpdate, p *RemotePlayer) {
+	if p.Connection == nil || p.writeFailed {
 		return
+	}
+	// The same JSON wsjson wrote (client ServerConnection.onMessage).
+	data, err := json.Marshal(frame)
+	if err != nil {
+		log.Errorf("Could not encode frame for %v: %v", p.Username, err)
+		return
+	}
+	if p.out == nil {
+		p.out = make(chan []byte, writeQueue)
+		go writeFrames(p.Connection, p.out, p.Username)
+	}
+	select {
+	case p.out <- data:
+	default:
+		log.WithField("player", p.Username).Warn("Client is not keeping up with frames: disconnecting it")
+		p.writeFailed = true
+		_ = p.Connection.CloseNow()
+	}
+}
+
+// writeFrames sends a player's queued frames until the queue is closed
+// (removePlayer) or a write fails.
+func writeFrames(c *websocket.Conn, out <-chan []byte, player string) {
+	for data := range out {
+		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+		err := c.Write(ctx, websocket.MessageText, data)
+		cancel()
+		if err != nil {
+			log.WithField("player", player).Warnf("Frame write failed: %v", err)
+			_ = c.CloseNow()
+			return
+		}
 	}
 }
 

@@ -59,6 +59,9 @@ message MoveRequest {
 	int32 playerId = 1;
 	int32 x = 2;
 	int32 y = 3;
+	// hold: keep walking (x, y) every server frame until the next hold
+	// request; hold with x = y = 0 stops. Without hold, one step.
+	bool hold = 4;
 }
 
 message ConnectionRequest {
