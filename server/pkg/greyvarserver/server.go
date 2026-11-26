@@ -1,14 +1,20 @@
 package greyvarserver;
 
 import (
+	"fmt"
 	"os"
+	"sync"
 	"net/http"
 	log "github.com/sirupsen/logrus"
 	"time"
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
 	"github.com/jamesread/golure/pkg/dirs"
+	"github.com/jamesread/greyvar/datlib/dialogs"
 	"github.com/jamesread/greyvar/datlib/entdefs"
 	"github.com/jamesread/greyvar/datlib/gridfiles"
+	"github.com/jamesread/greyvar/datlib/itemdefs"
+	"github.com/jamesread/greyvar/datlib/recipes"
+	"github.com/jamesread/greyvar/datlib/rigs"
 	"github.com/jamesread/greyvar/datlib/tiled"
 	"github.com/jamesread/greyvar/server/pkg/worlds"
 	"github.com/fsnotify/fsnotify"
@@ -19,10 +25,30 @@ import (
 )
 
 type serverInterface struct {
+	// mu guards all game state below. The frame loop, websocket connection
+	// goroutines and the grid file watcher all touch it.
+	mu sync.Mutex
+
+	// remotePlayers is keyed by a per-connection id (see playerKey), not by
+	// username, so concurrent or reconnecting clients never overwrite each other.
 	remotePlayers map[string]*RemotePlayer;
 	entityInstances map[int64]*Entity;
 	entityDefinitions map[string]*entdefs.EntityDefinition
+	itemDefinitions map[string]*itemdefs.ItemDefinition
+	recipeDefinitions map[string]*recipes.RecipeDefinition
 	entityVisuals *tiled.EntityVisualCatalog
+	// dialogs are loaded NPC conversations (dat/dialogs), by name.
+	dialogs map[string]*dialogs.Dialog
+
+	// rigs are the layered character rigs by size (adult, child); players and
+	// NPCs are drawn with the one their appearance names. nil if missing.
+	rigs *rigs.Set
+	// crops: planted crop cells per world (see crops.go).
+	crops *cropStore
+	// rifts: generated puzzle worlds (rifts) and progress (see rifts.go).
+	rifts *riftState
+	// accounts: per-player banked items (Herman), see accounts.go.
+	accounts map[string]map[string]int64
 	loadedWorlds map[string]*worlds.World;
 	defaultWorldId string;
 
@@ -86,9 +112,15 @@ func newServer() *serverInterface {
 	s := &serverInterface{};
 	s.entityInstances = make(map[int64]*Entity)
 	s.entityDefinitions = make(map[string]*entdefs.EntityDefinition)
+	s.itemDefinitions = make(map[string]*itemdefs.ItemDefinition)
+	s.recipeDefinitions = make(map[string]*recipes.RecipeDefinition)
 	s.entityVisuals = loadEntityVisuals()
+	s.rigs = loadRigs()
 	blockingTileTextures = loadBlockingTileTextures()
 	s.loadServerEntdefs()
+	s.loadItemCatalog()
+	s.loadCrops()
+	s.loadRifts()
 	s.remotePlayers = make(map[string]*RemotePlayer);
 
 	s.defaultWorldId = defaultWorldId()
@@ -117,6 +149,8 @@ func (s *serverInterface) ensureWorldLoaded(worldId string) (*worlds.World, erro
 
 	for gridId, grid := range world.Grids {
 		s.instantiateGridEntities(worldId, gridId, grid)
+		// Doors start open or closed according to their open_when wiring.
+		s.evaluateOpenWhen(worldId, gridId, 0)
 	}
 
 	return world, nil
@@ -153,6 +187,7 @@ func (s *serverInterface) instantiateGridEntities(worldId string, gridId string,
 			WorldId:    worldId,
 			Spawned:    true,
 		}
+		s.setupNPC(ent, entdef)
 
 		s.entityInstances[ent.ServerId] = ent
 	}
@@ -205,6 +240,9 @@ func (s *serverInterface) watchGridFile(filename string) {
 }
 
 func (s *serverInterface) migrateGridTiles() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	for _, rp := range s.remotePlayers {
 		rp.NeedsGridUpdate = true
 	}
@@ -219,14 +257,34 @@ func (s *serverInterface) gridById(worldId string, gridId string) *gridfiles.Gri
 	return world.Grids[gridId]
 }
 
+// frameInterval is one server frame: a steady 15Hz, matching the client's
+// move rate (webclient MovementInput MOVE_INTERVAL_MS, GridScene
+// MOVE_DURATION_MS), so each frame carries one 6px step and movement is even.
+const frameInterval = time.Second / 15
+
 func (s *serverInterface) mainLoop() {
-	for {
-		time.Sleep(100 * time.Millisecond)
+	ticker := time.NewTicker(frameInterval)
+	defer ticker.Stop()
+	for range ticker.C {
+		s.mu.Lock()
 		s.frame();
+		s.mu.Unlock()
 	}
 }
 
+// playerKey returns the player's remotePlayers key, assigning one from its
+// entity id the first time so later entity changes cannot orphan it.
+func playerKey(rp *RemotePlayer) string {
+	if rp.key == "" {
+		rp.key = fmt.Sprintf("entity-%d", rp.Entity.ServerId)
+	}
+	return rp.key
+}
+
 func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	log.Info("Player connected");
 
 	world, err := s.ensureWorldLoaded(s.defaultWorldId)
@@ -244,22 +302,29 @@ func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
 		log.Fatalf("Spawn grid %v not found in world %v", spawnGridId, s.defaultWorldId)
 	}
 
+	entityId := s.nextEntityId()
+	username := fmt.Sprintf("player%d", entityId)
+
 	playerEntity := Entity {
 		X: spawnX,
 		Y: spawnY,
 		Definition: "player",
 		State: "idle",
 		ServerDebugAlias: "player",
-		ServerId: s.nextEntityId(),
+		ServerId: entityId,
 		GridId: spawnGridId,
 		WorldId: s.defaultWorldId,
+	}
+	if s.rigs != nil {
+		look := s.rigs.DefaultLook(username)
+		playerEntity.Appearance = &look
 	}
 
 	s.entityInstances[playerEntity.ServerId] = &playerEntity
 
 	rp := &RemotePlayer {
 		Connection: c,
-		Username: "bob",
+		Username: username,
 		NeedsGridUpdate: true,
 		Spawned: false,
 		Entity: &playerEntity,
@@ -267,8 +332,11 @@ func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
 		CurrentWorldId: s.defaultWorldId,
 		KnownEntities: make(map[int64]*Entity),
 		KnownEntdefs: make(map[string]bool),
+		KnownItemdefs: make(map[string]bool),
+		KnownRecipes: make(map[string]bool),
 		TimeOfLastMoveRequest: s.frameTime,
 	}
+	s.giveStarterSeeds(rp)
 
 	connectionFrame := &pb.ServerUpdate{
 		ConnectionResponse: &pb.ConnectionResponse {
@@ -280,40 +348,52 @@ func (s *serverInterface) onConnected(c *websocket.Conn) (*RemotePlayer) {
 	rp.NeedsGridUpdate = false
 	rp.currentFrame = connectionFrame
 	frameNewEntdefs(s, rp)
+	frameItemDefinitions(s, rp)
+	frameRecipeDefinitions(s, rp)
+	if len(rp.Inventory) > 0 {
+		rp.PendingInventoryUpdate = true
+		frameInventoryUpdates(s, rp)
+	}
 
 	s.sendServerFrame(rp.currentFrame, rp)
 
-	s.remotePlayers[rp.Username] = rp;
+	s.remotePlayers[playerKey(rp)] = rp;
 
 	return rp
 }
 
-func (s *serverInterface) onDisconnected(c *websocket.Conn) {
-	for username, rp := range s.remotePlayers {
-		if rp.Connection == c {
-			oldGridId := rp.CurrentGridId
-			oldWorldId := rp.CurrentWorldId
+func (s *serverInterface) onDisconnected(rp *RemotePlayer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-			for _, other := range s.remotePlayers {
-				if other == rp {
-					continue
-				}
+	s.removePlayer(rp)
+}
 
-				if other.CurrentWorldId == oldWorldId && other.CurrentGridId == oldGridId {
-					if _, known := other.KnownEntities[rp.Entity.ServerId]; known {
-						other.PendingDespawns = append(other.PendingDespawns, rp.Entity.ServerId)
-						delete(other.KnownEntities, rp.Entity.ServerId)
-					}
-				}
-			}
+// removePlayer drops a player and its entity, and tells every client that can
+// see the entity to despawn it. Caller must hold s.mu.
+func (s *serverInterface) removePlayer(rp *RemotePlayer) {
+	key := playerKey(rp)
+	if s.remotePlayers[key] != rp {
+		log.Warnf("removePlayer: %v (%v) is not connected", rp.Username, key)
+		return
+	}
 
-			delete(s.entityInstances, rp.Entity.ServerId)
-			delete(s.remotePlayers, username)
-			return
+	delete(s.remotePlayers, key)
+	delete(s.entityInstances, rp.Entity.ServerId)
+	s.refreshPlates(rp.CurrentWorldId, rp.CurrentGridId)
+	s.playerLeftWorld(rp.CurrentWorldId)
+
+	for _, other := range s.remotePlayers {
+		if _, known := other.KnownEntities[rp.Entity.ServerId]; known {
+			other.PendingDespawns = append(other.PendingDespawns, rp.Entity.ServerId)
+			delete(other.KnownEntities, rp.Entity.ServerId)
 		}
 	}
 
-	log.Warnf("Could not find remoteplayer to remove in onDisconnected")
+	log.WithFields(log.Fields{
+		"player":   rp.Username,
+		"entityId": rp.Entity.ServerId,
+	}).Info("Player disconnected")
 }
 
 func (server *serverInterface) handleConnection(w http.ResponseWriter, r *http.Request) {
@@ -347,13 +427,15 @@ func (server *serverInterface) handleConnection(w http.ResponseWriter, r *http.R
 				"entityId": rp.Entity.ServerId,
 				"x":        reqs.MoveRequest.X,
 				"y":        reqs.MoveRequest.Y,
-			}).Info("MoveRequest received over websocket")
+			}).Debug("MoveRequest received over websocket")
 		}
 
+		server.mu.Lock()
 		rp.pendingRequests = append(rp.pendingRequests, reqs)
+		server.mu.Unlock()
 	}
 
-	server.onDisconnected(client)
+	server.onDisconnected(rp)
 
 	log.Infof("Closing handler")
 }

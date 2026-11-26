@@ -1,4 +1,12 @@
 import { MENU_THEME } from './MenuTheme.js'
+import {
+  createMenuBorderPanel,
+  drawMenuBorderFallback,
+  layoutMenuBorderPanel,
+  menuBorderReady,
+  preloadMenuBorder
+} from './menuBorder.js'
+import { openCraftingMenu, openInventoryMenu, registerInventoryMenus } from './inventoryMenus.js'
 
 const DEFAULT_MENU_ID = 'main'
 
@@ -30,7 +38,10 @@ export default class MenuSystem {
       id: config.id,
       title: config.title ?? config.id,
       subtitle: config.subtitle ?? '',
-      items: config.items ?? []
+      items: config.items ?? [],
+      // Optional extras drawn with the menu (e.g. a live preview):
+      // decorate({scene, root}) -> {layout(rect), focus(itemId)}
+      decorate: config.decorate ?? null
     })
 
     return this
@@ -111,8 +122,20 @@ export default class MenuSystem {
 
   ensureSceneRunning () {
     const mgr = this.game.scene
-    if (!mgr.getScene(this.sceneKey)) {
+    const menuScene = mgr.getScene(this.sceneKey)
+    if (menuScene == null) {
       return
+    }
+
+    if (!menuBorderReady(menuScene) && !menuScene.load.isLoading()) {
+      menuScene.load.setBaseURL('/res/')
+      preloadMenuBorder(menuScene.load)
+      menuScene.load.once('complete', () => {
+        if (this.isOpen()) {
+          this.render()
+        }
+      })
+      menuScene.load.start()
     }
 
     if (!mgr.isActive(this.sceneKey)) {
@@ -188,8 +211,18 @@ export default class MenuSystem {
       return
     }
 
-    if (code === 'ArrowLeft' || code === 'KeyA' || code === 'Backspace' ||
-        key === 'ArrowLeft' || key === 'a' || key === 'A' || key === 'Backspace') {
+    // Escape and Backspace go back: up a level, or close at the top (an NPC
+    // conversation closes too). The event is marked so the HUD's own Escape
+    // (open the main menu) does not reopen what was just closed.
+    if (code === 'Escape' || code === 'Backspace' || key === 'Escape' || key === 'Backspace') {
+      event.preventDefault?.()
+      event.greyvarMenuHandled = true
+      this.navigateBack()
+      return
+    }
+
+    if (code === 'ArrowLeft' || code === 'KeyA' ||
+        key === 'ArrowLeft' || key === 'a' || key === 'A') {
       if (this.stack.length > 1) {
         event.preventDefault?.()
         this.navigateBack()
@@ -232,6 +265,7 @@ export default class MenuSystem {
     for (const row of rows) {
       this.applyFocusStyle(row, row.index === clamped)
     }
+    this.ui?.decoration?.focus?.(this.focusItemId)
   }
 
   activateFocused () {
@@ -305,7 +339,10 @@ export default class MenuSystem {
     overlay.setInteractive()
     overlay.on('pointerdown', () => this.close())
 
-    const panelGfx = scene.add.graphics()
+    const panelBorder = menuBorderReady(scene)
+      ? createMenuBorderPanel(scene, 0, 0, 10, 10)
+      : null
+    const panelGfx = panelBorder == null ? scene.add.graphics() : null
     const title = scene.add.text(0, 0, menu.title, {
       fontFamily: MENU_THEME.fontFamily,
       fontSize: '28px',
@@ -317,7 +354,8 @@ export default class MenuSystem {
       ? scene.add.text(0, 0, menu.subtitle, {
         fontFamily: MENU_THEME.fontFamily,
         fontSize: '13px',
-        color: MENU_THEME.subtitle
+        color: MENU_THEME.subtitle,
+        align: 'center'
       }).setOrigin(0.5, 0)
       : null
 
@@ -344,7 +382,8 @@ export default class MenuSystem {
       itemRows.push(this.makeItem(scene, item, ctx, itemRows.length))
     }
 
-    root.add([overlay, panelGfx, title])
+    const panelLayer = panelBorder ?? panelGfx
+    root.add([overlay, panelLayer, title])
     if (subtitle != null) {
       root.add(subtitle)
     }
@@ -357,22 +396,22 @@ export default class MenuSystem {
       const pad = 28
       const panelW = Math.min(360, width - 48)
       const rowH = 40
-      const headerH = subtitle != null ? 88 : 64
+      const innerW = panelW - pad * 2
+      // Long subtitles (e.g. an NPC's line) wrap; the header grows to fit.
+      subtitle?.setWordWrapWidth(innerW)
+      const headerH = subtitle != null ? Math.max(88, 36 + subtitle.height + 24) : 64
       const panelH = pad * 2 + headerH + itemRows.length * rowH
       const panelX = (width - panelW) / 2
       const panelY = Math.max(24, (height - panelH) / 2)
-      const innerW = panelW - pad * 2
 
       overlay.setPosition(0, 0)
       overlay.setSize(width, height)
 
-      panelGfx.clear()
-      panelGfx.fillStyle(MENU_THEME.panel, 1)
-      panelGfx.fillRoundedRect(panelX, panelY, panelW, panelH, 8)
-      panelGfx.lineStyle(2, MENU_THEME.panelBorderDark, 1)
-      panelGfx.strokeRoundedRect(panelX, panelY, panelW, panelH, 8)
-      panelGfx.lineStyle(1, MENU_THEME.panelBorder, 0.9)
-      panelGfx.strokeRoundedRect(panelX + 3, panelY + 3, panelW - 6, panelH - 6, 6)
+      if (panelBorder != null) {
+        layoutMenuBorderPanel(panelBorder, panelX, panelY, panelW, panelH)
+      } else if (panelGfx != null) {
+        drawMenuBorderFallback(panelGfx, panelX, panelY, panelW, panelH, MENU_THEME)
+      }
 
       title.setPosition(width / 2, panelY + pad + 4)
       if (subtitle != null) {
@@ -387,14 +426,17 @@ export default class MenuSystem {
         row.label.setWordWrapWidth(innerW - 28)
         rowY += rowH
       }
+      decoration?.layout?.({ panelX, panelY, panelW, panelH, width, height })
     }
 
+    const decoration = menu.decorate?.({ scene, root }) ?? null
     layout()
     this.ui = {
       root,
       layout,
       layoutHandler: layout,
-      itemRows
+      itemRows,
+      decoration
     }
     scene.scale.on('resize', layout)
 
@@ -470,6 +512,8 @@ export default class MenuSystem {
 }
 
 export function registerDefaultMenus (menuSystem) {
+  registerInventoryMenus(menuSystem)
+
   menuSystem.registerMenu({
     id: 'main',
     title: 'Menu',
@@ -479,6 +523,16 @@ export function registerDefaultMenus (menuSystem) {
         id: 'continue',
         label: 'Continue',
         action: ({ menuSystem: ms }) => ms.close()
+      },
+      {
+        id: 'inventory',
+        label: 'Inventory',
+        action: () => openInventoryMenu()
+      },
+      {
+        id: 'crafting',
+        label: 'Crafting',
+        action: () => openCraftingMenu()
       },
       {
         id: 'fullscreen',

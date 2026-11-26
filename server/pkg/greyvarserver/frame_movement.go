@@ -2,6 +2,8 @@ package greyvarserver
 
 import (
 	"math"
+	"strconv"
+	"strings"
 
 	"github.com/jamesread/greyvar/datlib/tiled"
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
@@ -33,13 +35,8 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 		"deltaY":   mr.Y,
 	}
 
-	if (s.frameTime - rp.TimeOfLastMoveRequest) < 67 {
-		log.WithFields(fields).Info("MoveRequest throttled")
-		return
-	}
-
 	if mr.X < -1 || mr.X > 1 || mr.Y < -1 || mr.Y > 1 {
-		log.WithFields(fields).Info("MoveRequest rejected: delta out of range")
+		log.WithFields(fields).Debug("MoveRequest rejected: delta out of range")
 		return
 	}
 
@@ -59,15 +56,19 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 
 	if s.tryEdgeTransition(rp, mr, newX, newY) {
 		rp.TimeOfLastMoveRequest = s.frameTime
-		log.WithFields(fields).Info("MoveRequest triggered grid transition")
+		log.WithFields(fields).Debug("MoveRequest triggered grid transition")
 		s.processEntityInteractions(rp)
 		return
 	}
 
 	destX, destY, ok := s.resolveMoveDestination(rp, newX, newY)
 	if !ok {
-		log.WithFields(fields).Info("MoveRequest blocked")
+		log.WithFields(fields).Debug("MoveRequest blocked")
 		rp.TimeOfLastMoveRequest = s.frameTime
+		if s.tryPush(rp, mr.X, mr.Y) {
+			log.WithFields(fields).Debug("MoveRequest pushed a block")
+		}
+		s.broadcastBump(rp, mr.X, mr.Y)
 		s.processEntityInteractions(rp)
 		return
 	}
@@ -75,15 +76,16 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 	rp.Entity.X = destX
 	rp.Entity.Y = destY
 	rp.TimeOfLastMoveRequest = s.frameTime
+	s.resetPush(rp)
 	fields["toX"] = destX
 	fields["toY"] = destY
 
-	log.WithFields(fields).Info("MoveRequest accepted")
+	log.WithFields(fields).Debug("MoveRequest accepted")
 
 	s.processEntityInteractions(rp)
 
 	if s.tryTeleportTile(rp) {
-		log.WithFields(fields).Info("MoveRequest triggered teleport tile")
+		log.WithFields(fields).Debug("MoveRequest triggered teleport tile")
 	}
 }
 
@@ -109,7 +111,53 @@ func (s *serverInterface) resolveMoveDestination(rp *RemotePlayer, newX, newY in
 		}
 	}
 
+	if (dx == 0) != (dy == 0) {
+		if destX, destY, ok := s.cornerSlide(rp, fromX, fromY, dx, dy); ok {
+			return destX, destY, true
+		}
+	}
+
 	return fromX, fromY, false
+}
+
+// cornerSlidePx is how far to the side a blocked straight move looks for an
+// opening (a doorway the player is slightly misaligned with).
+const cornerSlidePx = 8
+
+// cornerSlide is classic Zelda corner sliding: when a straight move is
+// blocked but stepping forward would work a few pixels to the side, nudge the
+// player sideways toward that spot (at most one step per request), so
+// one-tile doorways do not need pixel-perfect alignment.
+func (s *serverInterface) cornerSlide(rp *RemotePlayer, fromX, fromY, dx, dy int32) (int32, int32, bool) {
+	fwdX, fwdY := sign32(dx), sign32(dy)
+	step := absInt32(dx) + absInt32(dy)
+	for off := int32(1); off <= cornerSlidePx; off++ {
+		for _, side := range []int32{-1, 1} {
+			sideX, sideY := fwdY*side*off, fwdX*side*off // perpendicular to the move
+			if !s.canMoveTo(rp, rp.Entity, fromX+sideX, fromY+sideY) {
+				continue
+			}
+			if !s.canMoveTo(rp, rp.Entity, fromX+sideX+fwdX, fromY+sideY+fwdY) {
+				continue
+			}
+			nudge := off
+			if nudge > step {
+				nudge = step
+			}
+			return s.farthestWalkableAlong(rp, fromX, fromY, fwdY*side*nudge, fwdX*side*nudge)
+		}
+	}
+	return fromX, fromY, false
+}
+
+func sign32(v int32) int32 {
+	switch {
+	case v > 0:
+		return 1
+	case v < 0:
+		return -1
+	}
+	return 0
 }
 
 // farthestWalkableAlong returns the farthest position from (fromX,fromY) toward
@@ -240,13 +288,19 @@ func (s *serverInterface) processEntityInteractions(rp *RemotePlayer) {
 		}
 
 		if contact.ct == tiled.CollisionPressure && entered {
-			if contact.ent.Definition == "teleportPad" {
+			if isRiftPortal(contact.ent) {
+				s.useRiftPortal(rp, contact.ent, contact.vis)
+				skipTouchHud = true
+				continue
+			}
+			// Teleport pads, and anything else with a destination (doors).
+			if contact.ent.Definition == "teleportPad" || entityProp(contact.ent, contact.vis, "teleport_destination") != "" {
 				s.tryTeleportPad(rp, contact.ent, contact.vis)
 				// Keep teleport success/error HUD; updateTouchHud would clear it.
 				skipTouchHud = true
 				continue
 			}
-			s.activateEntity(rp, contact.ent, contact.vis)
+			s.refreshPlate(contact.ent)
 		}
 	}
 
@@ -263,23 +317,25 @@ func (s *serverInterface) entityContactTriggered(player, ent *Entity, vis tiled.
 			return false, math.Inf(1)
 		}
 		ok := playerMajorityOverlaps(player.X, player.Y, rects, ent.X, ent.Y)
-		dist := aabbDistanceToCollisionRects(
-			float64(player.X), float64(player.Y), float64(entitySizePx), float64(entitySizePx),
-			rects, ent.X, ent.Y,
-		)
+		pl, pt, pw, ph := moverBox(player.X, player.Y)
+		dist := aabbDistanceToCollisionRects(pl, pt, pw, ph, rects, ent.X, ent.Y)
 		return ok, dist
 	default: // touch
 		if len(rects) > 0 {
-			dist := aabbDistanceToCollisionRects(
-				float64(player.X), float64(player.Y), float64(entitySizePx), float64(entitySizePx),
-				rects, ent.X, ent.Y,
-			)
+			pl, pt, pw, ph := moverBox(player.X, player.Y)
+			dist := aabbDistanceToCollisionRects(pl, pt, pw, ph, rects, ent.X, ent.Y)
 			return dist <= float64(entityTriggerMarginPx), dist
 		}
 		dX := math.Abs(float64(player.X - ent.X))
 		dY := math.Abs(float64(player.Y - ent.Y))
 		chebyshev := math.Max(dX, dY)
-		return chebyshev < float64(entityTriggerOriginPx), chebyshev
+		// touch_range (px) widens it, e.g. a shop sign above a door whose
+		// name shows while you stand at the door.
+		reach := float64(entityTriggerOriginPx)
+		if r, err := strconv.Atoi(strings.TrimSpace(entityProp(ent, vis, "touch_range"))); err == nil && r > 0 {
+			reach = float64(r)
+		}
+		return chebyshev < reach, chebyshev
 	}
 }
 
@@ -302,13 +358,12 @@ func triggerRectsForVisual(vis tiled.TypedTileVisual) []tiled.CollisionRect {
 }
 
 func playerMajorityOverlaps(playerX, playerY int32, rects []tiled.CollisionRect, originX, originY int32) bool {
-	playerArea := float64(entitySizePx * entitySizePx)
+	px, py, pw, ph := moverBox(playerX, playerY)
+	playerArea := pw * ph
 	if playerArea <= 0 {
 		return false
 	}
 	var overlap float64
-	px, py := float64(playerX), float64(playerY)
-	pw, ph := float64(entitySizePx), float64(entitySizePx)
 	for _, rect := range rects {
 		bx := float64(originX) + rect.X
 		by := float64(originY) + rect.Y
@@ -368,19 +423,17 @@ func (s *serverInterface) activateEntity(rp *RemotePlayer, ent *Entity, vis tile
 	if next == "" {
 		next = "pressed"
 	}
-	if ent.State == next {
-		return
-	}
-	ent.State = next
-	rp.currentFrame.EntityStateChanges = append(rp.currentFrame.EntityStateChanges, &pb.EntityStateChange{
-		EntityId: ent.ServerId,
-		NewState: ent.State,
-	})
+	s.setEntityState(ent, next)
 }
 
 func (s *serverInterface) onEntityContactLeave(rp *RemotePlayer, ent *Entity) {
 	vis, ct, ok := s.entityVisualInfo(ent)
 	if !ok || ct != tiled.CollisionPressure {
+		return
+	}
+	// Plates stay down while another player or a push block holds them.
+	if !isTeleporter(ent, vis) {
+		s.refreshPlate(ent)
 		return
 	}
 	entdef := s.entityDefinitions[ent.Definition]
@@ -395,35 +448,22 @@ func (s *serverInterface) onEntityContactLeave(rp *RemotePlayer, ent *Entity) {
 	if ent.State != transition || ent.State == initial {
 		return
 	}
-	ent.State = initial
-	rp.currentFrame.EntityStateChanges = append(rp.currentFrame.EntityStateChanges, &pb.EntityStateChange{
-		EntityId: ent.ServerId,
-		NewState: ent.State,
-	})
+	s.setEntityState(ent, initial)
 }
 
 func (s *serverInterface) pickupEntity(rp *RemotePlayer, ent *Entity) {
 	log.Infof("Pickup %s id=%d by %s", ent.Definition, ent.ServerId, rp.Username)
 
-	rp.addInventoryItem(ent.Definition, 1)
+	itemID := s.resolvePickupItemID(ent)
+	rp.addInventoryItem(itemID, 1)
 	rp.PendingInventoryUpdate = true
 
-	label := ent.Definition
+	label := itemTitle(s, itemID)
 	text := "Picked up " + label
 	rp.PendingHudMessage = &text
 	rp.PendingHudEntityId = ent.ServerId
 
-	// Despawn for all players who know this entity.
-	delete(s.entityInstances, ent.ServerId)
-	for _, other := range s.remotePlayers {
-		if _, known := other.KnownEntities[ent.ServerId]; known {
-			other.PendingDespawns = append(other.PendingDespawns, ent.ServerId)
-			delete(other.KnownEntities, ent.ServerId)
-		}
-		if other.ActiveEntityIds != nil {
-			delete(other.ActiveEntityIds, ent.ServerId)
-		}
-	}
+	s.despawnEntity(ent.ServerId)
 }
 
 func (s *serverInterface) updateTouchHud(rp *RemotePlayer, nearest *entityContact) {
@@ -443,6 +483,8 @@ func (s *serverInterface) updateTouchHud(rp *RemotePlayer, nearest *entityContac
 	text := msg
 	rp.PendingHudMessage = &text
 	rp.PendingHudEntityId = id
+	// A sign's text stays while you stand there; clearSignHud removes it.
+	rp.pendingHudSticky = &text
 }
 
 func clearSignHud(rp *RemotePlayer) {

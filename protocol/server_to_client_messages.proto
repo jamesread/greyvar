@@ -18,6 +18,39 @@ message ServerUpdate {
 	ConsoleMessage consoleMessage = 12;
 	HudMessage hudMessage = 13;
 	InventoryUpdate inventoryUpdate = 14;
+	repeated ItemDefinition itemDefinitions = 15;
+	repeated RecipeDefinition recipeDefinitions = 16;
+	repeated EntityAppearanceChange entityAppearanceChanges = 17;
+	repeated TileChange tileChanges = 18;
+	Dialog dialog = 19;
+}
+
+// One step of a conversation with an NPC: show text and options; the client
+// answers with a DialogChoiceRequest.
+message Dialog {
+	int64 entityId = 1;
+	string node = 2;
+	string speaker = 3;
+	string text = 4;
+	repeated DialogOption options = 5;
+}
+
+message DialogOption {
+	string label = 1;
+	// Picking it ends the conversation (no next node).
+	bool ends = 2;
+	// Look change it applies (layer -> variant or slot -> palette), so the
+	// client can preview it while the option is focused.
+	map<string, string> wear = 3;
+}
+
+// A live change to a server-owned grid layer (e.g. "crops"). An unset tile
+// clears the cell.
+message TileChange {
+	string layer = 1;
+	uint32 row = 2;
+	uint32 col = 3;
+	Tile tile = 4;
 }
 
 message EntityPosition {
@@ -40,12 +73,44 @@ message EntitySpawn {
 	uint32 primaryColor = 7;
 	string definition = 9;
 	string initialState = 10;
+	// Layered-rig look (players). Unset for entities without a rig.
+	Appearance appearance = 11;
+	// Text shown under the entity in the world (the Tiled object's "label"
+	// property, e.g. where a teleport pad goes). Empty for none.
+	string label = 12;
+}
+
+// Look of a layered sprite rig (res/sprites/<rig>). Keys and values are names
+// from the rig's rig.json; unknown values fall back to the rig defaults.
+message Appearance {
+	// layer -> variant, e.g. hair -> short
+	map<string, string> parts = 1;
+	// colour slot -> palette, e.g. skin -> tan
+	map<string, string> palettes = 2;
+	// itemdef name drawn at the pose's hand anchor; empty for none
+	string heldItem = 3;
+	// character size, i.e. which rig draws it: "adult" or "child"
+	string rig = 4;
+}
+
+message EntityAppearanceChange {
+	int64 entityId = 1;
+	Appearance appearance = 2;
 }
 
 message EntityDefinition {
 	string name = 1;
 	repeated EntityState states = 3;
 	string texture = 4;
+	// Frame size of the entity tileset (most are 15px, newer ones 16px).
+	int32 tileWidth = 5;
+	int32 tileHeight = 6;
+	// Walked onto (doors, teleport pads, pressure buttons): drawn beneath
+	// characters instead of with them.
+	bool floor = 7;
+	// How close (px, Chebyshev) a player must be to interact; 0 = default 24.
+	// Larger for NPCs behind a counter (Herman).
+	int32 interactRange = 8;
 }
 
 message EntityState {
@@ -56,6 +121,9 @@ message EntityState {
 	repeated int32 holds = 3;
 	// Tile-local collision shapes from the entity tileset (same as map tile collision).
 	repeated CollisionRect collision = 4;
+	// Play the animation once and hold its last frame (tile property loop=false),
+	// e.g. a chest opening. Default (false) loops.
+	bool once = 5;
 }
 
 message PlayerQuit {
@@ -93,6 +161,16 @@ message Tile {
 	int32 frameIndex = 8;
 	repeated CollisionRect collision = 9;
 	bool collisionFromTsx = 10;
+	// Draw the tile's still image even if its tileset animates it (e.g. a
+	// see-through sand shore over grass: the tide only plays over water).
+	bool still = 11;
+	// Decor (e.g. flowers) has no collision of its own; an overlay (e.g. a
+	// generated cliff face) adds its collision to the tile beneath. The
+	// client mirrors the server's collision rule for the debug overlay.
+	bool decor = 12;
+	bool overlay = 13;
+	// Draw over characters (e.g. a tree's canopy).
+	bool above = 14;
 }
 
 message Tileset {
@@ -101,6 +179,18 @@ message Tileset {
 	uint32 tileWidth = 3;
 	uint32 tileHeight = 4;
 	uint32 columns = 5;
+	// Tiled <animation>s: tiles in this tileset that animate on the client.
+	repeated TileAnimation animations = 6;
+}
+
+message TileAnimation {
+	// Local tile id that is placed in maps.
+	int32 tileId = 1;
+	// Frames as local tile ids, with a duration per frame (parallel arrays).
+	repeated int32 frames = 2;
+	repeated int32 durationsMs = 3;
+	// Run in step in every cell (water); otherwise each cell starts on its own frame.
+	bool synced = 4;
 }
 
 message GridLayer {
@@ -152,6 +242,10 @@ message ConsoleMessage {
 message HudMessage {
 	string text = 1;
 	int64 entityId = 2;
+	// Sticky messages stay until the server replaces or clears them (a sign
+	// while you stand at it). Others (pickups, harvests, "locked") fade out
+	// on the client after a few seconds.
+	bool sticky = 3;
 }
 
 message InventoryItem {
@@ -161,6 +255,36 @@ message InventoryItem {
 
 message InventoryUpdate {
 	repeated InventoryItem items = 1;
+}
+
+message ItemDefinition {
+	string id = 1;
+	string title = 2;
+	int32 stackMax = 3;
+	string category = 4;
+	// Optional in-hand sprite (path under /res/) and the pixel that sits on the hand.
+	string heldSprite = 5;
+	int32 heldGripX = 6;
+	int32 heldGripY = 7;
+	// Inventory/HUD picture (path under /res/); empty for none.
+	string icon = 8;
+}
+
+message RecipeInput {
+	string item = 1;
+	int32 count = 2;
+}
+
+message RecipeOutput {
+	string item = 1;
+	int32 count = 2;
+}
+
+message RecipeDefinition {
+	string id = 1;
+	string title = 2;
+	repeated RecipeInput inputs = 3;
+	repeated RecipeOutput outputs = 4;
 }
 
 message NoResponse {}

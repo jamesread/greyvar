@@ -20,11 +20,15 @@ func frameSpawnEntities(s *serverInterface, rp* RemotePlayer) {
 			spawn.EntityId = entinst.ServerId
 			spawn.X = entinst.X
 			spawn.Y = entinst.Y
-			spawn.PrimaryColor = 0xff0000ff;
+			spawn.Appearance = appearanceToPB(entinst.Appearance)
+			spawn.Label = entinst.Properties["label"]
 
 			rp.currentFrame.EntitySpawns = append(rp.currentFrame.EntitySpawns, &spawn)
 
 			rp.KnownEntities[entinst.ServerId] = entinst;
+			// Send its position next frame too (the client may be waiting
+			// for an authoritative one, e.g. after a scroll transition).
+			delete(rp.sentPositions, entinst.ServerId)
 		}
 	}
 }
@@ -39,11 +43,8 @@ func frameSpawnPlayer(s *serverInterface, rp *RemotePlayer) {
 		playerJoin.Username = rp.Username
 		playerJoin.EntityId = rp.Entity.ServerId
 
-		for _, player := range s.remotePlayers {
-			if player.CurrentWorldId == rp.CurrentWorldId && player.CurrentGridId == rp.CurrentGridId {
-				player.currentFrame.PlayerJoined = &playerJoin;
-			}
-		}
+		// Only the joining client needs its entity id; others see this player via spawns.
+		rp.currentFrame.PlayerJoined = &playerJoin
 
 		rp.Spawned = true
 	}

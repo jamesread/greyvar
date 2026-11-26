@@ -1,10 +1,18 @@
+import { showDialog } from './dialog.js'
 import { greyvarproto } from './greyvarproto.js'
 import { buildGridFromMessage } from './gridFromMessage.js'
 import { normalizeEntityStateChange } from './entityUtils.js'
 import { logGreyvar } from './sceneDebug.js'
+import { reconnectDelayMs, setDisconnectedBanner } from './reconnect.js'
 
 export default class ServerConnection {
   isOk = false
+  // Reconnect state: attempts since the last good connection, and whether we
+  // have ever connected (a reconnect must reset session state on the client).
+  reconnectAttempt = 0
+  hasConnected = false
+  closedByUser = false
+  reconnectTimer = null
 
   constructor () {
     this.connect()
@@ -26,6 +34,13 @@ export default class ServerConnection {
 
     this.sock.onopen = () => {
       this.isOk = true
+      if (this.hasConnected) {
+        // New server session: fresh entity ids, player and grid follow.
+        window.gameState?.onReconnected?.()
+      }
+      this.hasConnected = true
+      this.reconnectAttempt = 0
+      setDisconnectedBanner(false)
 
       this.sendClientRequest({
         registrationRequest: {
@@ -110,12 +125,24 @@ export default class ServerConnection {
       window.gameConsole?.log(receivedMessage.consoleMessage.text)
     }
 
+    if (receivedMessage.dialog != null) {
+      showDialog(receivedMessage.dialog)
+    }
+
     if (receivedMessage.hudMessage != null) {
       window.hudScene?.setHudMessage?.(receivedMessage.hudMessage)
     }
 
     if (receivedMessage.inventoryUpdate?.items != null) {
       window.gameState.onInventoryUpdate?.(receivedMessage.inventoryUpdate)
+    }
+
+    for (const itemdef of receivedMessage.itemDefinitions ?? []) {
+      window.gameState.onItemDefinition?.(itemdef)
+    }
+
+    for (const recipe of receivedMessage.recipeDefinitions ?? []) {
+      window.gameState.onRecipeDefinition?.(recipe)
     }
 
     if (receivedMessage.playerJoined != null) {
@@ -137,6 +164,42 @@ export default class ServerConnection {
     for (const entchange of receivedMessage.entityStateChanges ?? []) {
       window.gameState.gridScene.onEntityChange(normalizeEntityStateChange(entchange))
     }
+
+    for (const change of receivedMessage.tileChanges ?? []) {
+      window.gameState.gridScene.onTileChange(change)
+    }
+
+    for (const change of receivedMessage.entityAppearanceChanges ?? []) {
+      window.gameState.gridScene.onEntityAppearance(normalizeEntityStateChange(change))
+    }
+  }
+
+  sendInteractRequest (entityId, cell = null, facing = null) {
+    const req = { entityId: Number(entityId ?? 0) }
+    if (cell != null) {
+      req.cell = { row: cell.row, col: cell.col }
+    }
+    if (facing) {
+      req.facing = String(facing)
+    }
+    if (!req.entityId && req.cell == null) {
+      return
+    }
+    this.sendClientRequest({ interactRequest: req })
+  }
+
+  sendDialogChoice (entityId, node, option) {
+    this.sendClientRequest({ dialogChoiceRequest: { entityId: Number(entityId), node: String(node ?? ''), option: Number(option) } })
+  }
+
+  sendCraftRequest (recipeId) {
+    if (recipeId == null || recipeId === '') {
+      return
+    }
+
+    this.sendClientRequest({
+      craftRequest: { recipeId: String(recipeId) }
+    })
   }
 
   sendMoveRequest (vec) {
@@ -164,14 +227,44 @@ export default class ServerConnection {
     })
   }
 
+  /** @param {{level: number, seed: number, mechanics: string[], leave: boolean}} req */
+  sendRiftRequest (req) {
+    this.sendClientRequest({ riftRequest: req })
+  }
+
+  sendWorldReloadRequest (worldId) {
+    const request = { worldReloadRequest: {} }
+    if (worldId != null && worldId !== '') {
+      request.worldReloadRequest.worldId = String(worldId)
+    }
+    this.sendClientRequest(request)
+  }
+
+  /** @param {{parts?: object, palettes?: object, heldItem?: string}} req */
+  sendAppearanceRequest (req) {
+    this.sendClientRequest({ appearanceRequest: req })
+  }
+
   disconnect () {
+    this.closedByUser = true
+    clearTimeout(this.reconnectTimer)
     this.isOk = false
     this.sock?.close()
   }
 
   onClose () {
     this.isOk = false
-    console.error('ServerConnection closed')
+    if (this.closedByUser) {
+      return
+    }
+    // Server restarts (air rebuilds) close the socket; keep trying.
+    const delay = reconnectDelayMs(this.reconnectAttempt++)
+    console.warn(`ServerConnection closed; reconnecting in ${delay}ms`)
+    if (this.hasConnected) {
+      setDisconnectedBanner(true)
+    }
+    clearTimeout(this.reconnectTimer)
+    this.reconnectTimer = setTimeout(() => this.connect(), delay)
   }
 
   onWorldListResponse (response) {

@@ -2,6 +2,7 @@ package greyvarserver
 
 import (
 	"path/filepath"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 
@@ -25,7 +26,8 @@ func frameNewEntdefs(s *serverInterface, p *RemotePlayer) {
 		}
 
 		netEntdef := &pb.EntityDefinition{
-			Name: title,
+			Name:          title,
+			InteractRange: int32(serverEntdef.InteractRange),
 		}
 
 		for stateName := range serverEntdef.States {
@@ -41,12 +43,15 @@ func frameNewEntdefs(s *serverInterface, p *RemotePlayer) {
 
 			if netEntdef.Texture == "" {
 				netEntdef.Texture = vis.Texture
+				netEntdef.TileWidth = int32(vis.TileWidth)
+				netEntdef.TileHeight = int32(vis.TileHeight)
 			}
 
 			netState := &pb.EntityState{
 				Name:   stateName,
 				Frames: append([]int32(nil), vis.Frames...),
 				Holds:  append([]int32(nil), vis.Holds...),
+				Once:   strings.EqualFold(strings.TrimSpace(vis.TileProps["loop"]), "false"),
 			}
 			for _, rect := range vis.Collision {
 				netState.Collision = append(netState.Collision, &pb.CollisionRect{
@@ -58,6 +63,9 @@ func frameNewEntdefs(s *serverInterface, p *RemotePlayer) {
 			}
 
 			netEntdef.States = append(netEntdef.States, netState)
+			if vis.CollisionType.OrDefault() == tiled.CollisionPressure {
+				netEntdef.Floor = true
+			}
 		}
 
 		p.currentFrame.EntityDefinitions = append(p.currentFrame.EntityDefinitions, netEntdef)

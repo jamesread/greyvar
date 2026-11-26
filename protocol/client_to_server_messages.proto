@@ -9,6 +9,31 @@ message ClientRequests {
 	MoveRequest moveRequest = 2;
 	WorldListRequest worldListRequest = 3;
 	WorldLoadRequest worldLoadRequest = 4;
+	InteractRequest interactRequest = 5;
+	CraftRequest craftRequest = 6;
+	WorldReloadRequest worldReloadRequest = 7;
+	AppearanceRequest appearanceRequest = 8;
+	DialogChoiceRequest dialogChoiceRequest = 9;
+	RiftRequest riftRequest = 10;
+}
+
+// Enter a rift, a generated puzzle world (console `rift`), or leave the one
+// you are in. level 0 means one more than your best; seed 0 a random layout;
+// no mechanics means the level's own mix (lever, keyChest, pushBlock,
+// timedSwitch).
+message RiftRequest {
+	int32 level = 1;
+	int64 seed = 2;
+	repeated string mechanics = 3;
+	bool leave = 4;
+}
+
+// The player picked option `option` (0-based) of dialog node `node`, shown
+// for NPC `entityId` (a Dialog from the server).
+message DialogChoiceRequest {
+	int64 entityId = 1;
+	string node = 2;
+	int32 option = 3;
 }
 
 message MoveRequest {
@@ -28,4 +53,40 @@ message WorldListRequest {}
 
 message WorldLoadRequest {
 	string worldId = 1;
+}
+
+// Mine, break, or otherwise harvest a world entity (e.g. pot).
+message InteractRequest {
+	int64 entityId = 1;
+	// The cell the player faces. Used when the entity (if any) has nothing to
+	// do: plant held seeds, harvest a ripe crop.
+	CellTarget cell = 2;
+	// The way the player faces (Up, DownLeft, ...): other players see the
+	// matching use animation (EntityStateChange "use<Facing>").
+	string facing = 3;
+}
+
+message CellTarget {
+	uint32 row = 1;
+	uint32 col = 2;
+}
+
+message CraftRequest {
+	string recipeId = 1;
+}
+
+// Reload a world from disk. Empty worldId reloads the player's current world.
+message WorldReloadRequest {
+	string worldId = 1;
+}
+
+// Change the requesting player's look. Only the given keys change; the server
+// validates names against the player rig and rejects unknown ones.
+message AppearanceRequest {
+	map<string, string> parts = 1;
+	map<string, string> palettes = 2;
+	// Set to change the held item; "-" clears it.
+	string heldItem = 3;
+	// Set to change size ("adult" / "child"); the look is fitted to that rig.
+	string rig = 4;
 }

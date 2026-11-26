@@ -1,9 +1,26 @@
 import Phaser from 'phaser'
 import { initMovementInput, pollMovementInput, isMovementKeyDown } from '../MovementInput.js'
+import { pollInteractInput } from '../InteractInput.js'
+import LayeredSprite from '../sprites/LayeredSprite.js'
+import OcclusionGhost from '../sprites/OcclusionGhost.js'
+import { logGreyvar } from '../sceneDebug.js'
+import { facingFromState } from '../sprites/facing.js'
+import Tile from '../Tile.js'
+import { updateDebugPos } from '../debugPos.js'
+import { saveAppearance } from '../sprites/appearanceStore.js'
+import { indexTileAnimations, phaserTileAnimConfig, tileAnimKey, tileAnimStartFrame, syncedStartFrame } from '../tileAnimations.js'
+import { preloadRigs, getRig, sizeOf } from '../sprites/PlayerRig.js'
+import { loadZoom, saveZoom, clampZoom } from '../camera/zoom.js'
+import { spriteBounds } from '../sprites/spriteBounds.js'
 import { TILE_SIZE, ENTITY_SIZE, isCollisionDebugEnabled, refreshCollisionDebugOverlay, tileCollisionRectsWorld, entityCollisionRectsWorld, isLegacyTileBlocked } from '../collisionDebug.js'
 
 const MOVE_DURATION_MS = 67
-const SCROLL_TRANSITION_MS = 380
+// Warp (teleport / world load) fade through black: quick out, slightly softer in.
+export const WARP_FADE_OUT_MS = 120
+export const WARP_FADE_IN_MS = 160
+// Constant-speed screen scroll (1.5x the ALttP-ish ~1s per screen).
+const SCROLL_TRANSITION_MS_PER_SCREEN = 667
+const SCROLL_TRANSITION_MIN_MS = 267
 
 export default class GridScene extends Phaser.Scene {
   grid = null
@@ -13,6 +30,8 @@ export default class GridScene extends Phaser.Scene {
 
   isScrollTransitioning = false
   pendingTransitionSpawns = []
+  pendingTransitionDespawns = []
+  activeTransition = null
 
   constructor (grid) {
     super({ key: 'grid' })
@@ -28,10 +47,23 @@ export default class GridScene extends Phaser.Scene {
       this.preloadEntdefSprite(entdef[1])
     }
 
-    this.load.atlas('water', 'img/textures/fluids/water.png', 'atlas/water.json')
+    // Players render from the layered rig (res/sprites/player); the entdef's
+    // composite sheet above is only a fallback if the rig fails to load.
+    preloadRigs(this)
+
 
     this.layerGrid = this.add.layer()
+    // Things you walk onto (doors, pads, buttons) draw beneath characters.
+    this.layerFloorEntities = this.add.layer()
     this.layerEntities = this.add.layer()
+    // Tiles marked above (a tree's canopy) draw over characters; behind
+    // them, the local player shows as a shaded outline.
+    this.layerAbove = this.add.layer()
+    // World text under entities (Tiled "label" property), above everything.
+    this.layerLabels = this.add.layer().setDepth(40)
+    this.entityLabels = new Map()
+    this.aboveCells = new Set()
+    this.occlusionGhost = new OcclusionGhost(this, this.layerAbove)
 
     this.preloadTilesets()
     this.preloadAllGridTextures()
@@ -50,10 +82,12 @@ export default class GridScene extends Phaser.Scene {
       return
     }
 
-    const frameSize = entdef.name === 'player' ? 16 : 15
+    // Tile size comes from the entity's tileset; older servers send none,
+    // when the player sheet is 16px and the rest 15px.
+    const legacy = entdef.name === 'player' ? 16 : 15
     this.load.spritesheet(textureKey, 'img/textures/entities/' + entdef.texture, {
-      frameWidth: frameSize,
-      frameHeight: frameSize
+      frameWidth: entdef.tileWidth || legacy,
+      frameHeight: entdef.tileHeight || legacy
     })
   }
 
@@ -61,13 +95,6 @@ export default class GridScene extends Phaser.Scene {
     console.log('[Greyvar] GridScene.create()', {
       tileCount: this.grid?.allTiles?.()?.length,
       entdefCount: window.gameState.entdefs.size
-    })
-
-    this.anims.create({
-      key: 'water',
-      frames: this.anims.generateFrameNames('water', { prefix: '', end: 2}),
-      repeat: -1,
-      duration: 1500,
     })
 
     this.pointer = this.input.activePointer
@@ -80,9 +107,31 @@ export default class GridScene extends Phaser.Scene {
     initMovementInput(this)
     this.input.keyboard.enabled = true
 
+    if (window.gameState?.fadeInNextGrid) {
+      window.gameState.fadeInNextGrid = false
+      this.cameras.main.fadeIn(WARP_FADE_IN_MS, 0, 0, 0)
+    }
+
     if (isCollisionDebugEnabled()) {
       refreshCollisionDebugOverlay()
     }
+  }
+
+  /** Fade this map to black, freeze input, then call done (once). */
+  fadeOutForWarp (done) {
+    this.isWarping = true
+    let finished = false
+    const finish = () => {
+      if (!finished) {
+        finished = true
+        done()
+      }
+    }
+    const cam = this.cameras.main
+    cam.once('camerafadeoutcomplete', finish)
+    cam.fadeOut(WARP_FADE_OUT_MS, 0, 0, 0)
+    // Never strand the player on a black screen if the camera event is lost.
+    setTimeout(finish, WARP_FADE_OUT_MS + 200)
   }
 
   canRenderEntity () {
@@ -130,14 +179,18 @@ export default class GridScene extends Phaser.Scene {
     const viewH = Math.max(2, Math.floor(this.scale.height / 2) * 2)
     cam.setBounds(0, 0, worldW, worldH)
     cam.setSize(viewW, viewH)
-    cam.setZoom(6)
+    cam.setZoom(this.zoomLevel ?? (this.zoomLevel = loadZoom()))
     cam.roundPixels = true
     this.patchCameraScrollSnap(cam)
     this.snapCameraScroll()
   }
 
-  // Camera follow runs inside Camera.preRender (after Scene.update). Snapping in
-  // update() is overwritten before draw — patch so we snap after follow, before render.
+  // Phaser's follow runs inside Camera.preRender, which builds the view matrix
+  // from the unsnapped scroll; snapping afterwards only fed the next frame, so
+  // every frame drew at a fractional screen pixel and layers drawn with and
+  // without pixel rounding shifted against each other (looked like tearing).
+  // Do the follow step here instead, snap it, then let preRender build the
+  // matrix from the snapped scroll (with its own follow switched off).
   patchCameraScrollSnap (cam) {
     if (cam == null || cam._greyvarScrollSnapPatched) {
       return
@@ -145,10 +198,75 @@ export default class GridScene extends Phaser.Scene {
 
     const originalPreRender = cam.preRender.bind(cam)
     cam.preRender = () => {
-      originalPreRender()
+      const follow = cam._follow
+      if (follow != null && !cam.panEffect.isRunning) {
+        const targetX = follow.x - cam.followOffset.x - cam.width * cam.originX
+        const targetY = follow.y - cam.followOffset.y - cam.height * cam.originY
+        cam.scrollX += (targetX - cam.scrollX) * cam.lerp.x
+        cam.scrollY += (targetY - cam.scrollY) * cam.lerp.y
+      }
       this.snapCameraScroll()
+      cam._follow = null
+      try {
+        originalPreRender()
+      } finally {
+        cam._follow = follow
+      }
     }
     cam._greyvarScrollSnapPatched = true
+  }
+
+  /**
+   * Keep each labelled entity's text centred under it (it moves, scrolls in
+   * with transitions, and goes when the entity does). The text is drawn at
+   * the camera zoom so its pixels match the screen's.
+   */
+  syncEntityLabels () {
+    const zoom = this.cameras.main?.zoom || 1
+    for (const [id, text] of this.entityLabels) {
+      const ent = this.entities[id]
+      if (ent?.img == null || !ent.label) {
+        text.destroy()
+        this.entityLabels.delete(id)
+      }
+    }
+    for (const [id, ent] of Object.entries(this.entities)) {
+      if (!ent.label || ent.img == null) {
+        continue
+      }
+      let text = this.entityLabels.get(id)
+      if (text == null || text.text !== ent.label) {
+        text?.destroy()
+        text = this.add.text(0, 0, ent.label, {
+          fontFamily: 'Courier New, Courier, monospace',
+          fontSize: '5px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#151215',
+          strokeThickness: 1.5,
+          resolution: zoom
+        }).setOrigin(0.5, 0)
+        this.layerLabels.add(text)
+        this.entityLabels.set(id, text)
+      } else if (text.style.resolution !== zoom) {
+        text.setResolution(zoom)
+      }
+      // Under the sprite as drawn (characters are offset from their cell).
+      const img = ent.img
+      const b = spriteBounds(img)
+      text.setPosition(Math.round((b.left + b.right) / 2), Math.round(b.bottom + 1))
+      text.setVisible(img.visible !== false)
+    }
+  }
+
+  /** Change the camera zoom (whole art pixels per screen pixel) and keep it. */
+  setZoomLevel (z) {
+    this.zoomLevel = clampZoom(z)
+    saveZoom(this.zoomLevel)
+    if (this.grid != null) {
+      this.configureCamera()
+    }
+    return this.zoomLevel
   }
 
   snapCameraScroll () {
@@ -161,11 +279,23 @@ export default class GridScene extends Phaser.Scene {
     cam.scrollY = Math.round(cam.scrollY * z) / z
   }
 
-  // Cover sub-pixel atlas sampling gaps under camera zoom (1 display pixel).
-  applyTileSeamBleed (img, tileSize) {
-    const zoom = Math.max(1, this.cameras.main?.zoom ?? 1)
-    const size = tileSize + (1 / zoom)
-    img.setDisplaySize(size, size)
+  /** Show the local player's outline while something marked above covers them. */
+  updateOcclusionGhost () {
+    const img = this.entities?.[window.gameState?.localPlayerEntityId]?.img
+    let covered = false
+    if (img != null && this.aboveCells?.size > 0) {
+      // Adults rise above their cell (offset.y < 0): check the rows they reach.
+      const r0 = Math.floor((img.y + Math.min(0, img.offset?.y ?? 0)) / 16)
+      const r1 = Math.floor((img.y + 15) / 16)
+      const c0 = Math.floor(img.x / 16)
+      const c1 = Math.floor((img.x + 15) / 16)
+      for (let r = r0; r <= r1 && !covered; r++) {
+        for (let c = c0; c <= c1 && !covered; c++) {
+          covered = this.aboveCells.has(`${r},${c}`)
+        }
+      }
+    }
+    this.occlusionGhost?.update(img?.playState != null ? img : null, covered)
   }
 
   mnuClicked() {
@@ -173,11 +303,24 @@ export default class GridScene extends Phaser.Scene {
   }
 
   update() {
-    if (this.isScrollTransitioning) {
+    this.updateSyncedTiles()
+    updateDebugPos(this)
+    this.updateOcclusionGhost()
+
+    this.syncEntityLabels()
+
+    if (this.isScrollTransitioning || this.isWarping) {
       return
     }
 
+    // Draw characters nearer the bottom of the screen in front: adults are
+    // taller than a cell, so they overlap whoever stands in the row above.
+    for (const img of this.layerEntities?.list ?? []) {
+      if (img.depth !== img.y) img.setDepth(img.y)
+    }
+
     pollMovementInput()
+    pollInteractInput()
     this.updateLocalPlayerIdleAnimation()
     this.updateGamepad()
 
@@ -191,7 +334,7 @@ export default class GridScene extends Phaser.Scene {
       const localId = window.gameState?.localPlayerEntityId
       const ent = localId != null ? this.entities[localId] : null
       if (ent?.img != null) {
-        this.collisionDebugPlayerOutline.setPosition(ent.img.x, ent.img.y)
+        this.updateCollisionDebugPlayerOutline(ent.img.x, ent.img.y)
       }
     }
   }
@@ -245,6 +388,15 @@ export default class GridScene extends Phaser.Scene {
       return
     }
 
+    // Players and NPCs (anything sent with an appearance) use the layered rig.
+    if (ent.definition === 'player' || ent.appearance != null) {
+      const rig = getRig(this, sizeOf(ent.appearance))
+      if (rig != null) {
+        this.renderLayeredEntity(ent, rig)
+        return
+      }
+    }
+
     const spriteKey = this.spriteKeyForEntity(ent)
     if (!spriteKey || !this.textures.exists(spriteKey)) {
       this.preloadEntdefSprite(entdef)
@@ -257,16 +409,21 @@ export default class GridScene extends Phaser.Scene {
 
     const state = this.stateFramesForEntity(ent, entdef)
     const frame = state?.frames?.[0]
+    const pos = this.entityRenderPosition(ent)
     const img = frame != null
-      ? this.add.sprite(ent.x ?? 0, ent.y ?? 0, spriteKey, frame)
-      : this.add.sprite(ent.x ?? 0, ent.y ?? 0, spriteKey)
+      ? this.add.sprite(pos.x, pos.y, spriteKey, frame)
+      : this.add.sprite(pos.x, pos.y, spriteKey)
 
     this.createEntityAnimations(img, ent.definition)
 
     img.setOrigin(0)
     const stateName = state?.name ?? this.initialStateForEntity(ent)
     const animKey = this.animKeyForEntity(ent.definition, stateName)
-    if (img.anims?.exists(animKey) || this.anims?.exists(animKey)) {
+    if (state?.once && state.frames?.length > 0) {
+      // Spawned already in a one-shot state (chest opened before we arrived):
+      // show where the transition ends instead of replaying it.
+      img.setFrame(state.frames[state.frames.length - 1])
+    } else if (img.anims?.exists(animKey) || this.anims?.exists(animKey)) {
       img.play(animKey)
     } else if (frame != null) {
       img.setFrame(frame)
@@ -274,7 +431,18 @@ export default class GridScene extends Phaser.Scene {
 
     ent.img = img
 
-    this.layerEntities.add(ent.img)
+    const layer = (entdef.floor ? this.layerFloorEntities : null) ?? this.layerEntities
+    layer.add(ent.img)
+    this.ensureCameraFollow(ent)
+  }
+
+  renderLayeredEntity (ent, rig) {
+    const pos = this.entityRenderPosition(ent)
+    const state = ent.state || this.initialStateForEntity(ent)
+    const img = new LayeredSprite(this, pos.x, pos.y, rig, ent.appearance, state,
+      (itemId) => window.gameState?.itemDefinitions?.get(itemId))
+    ent.img = img
+    this.layerEntities.add(img)
     this.ensureCameraFollow(ent)
   }
 
@@ -293,6 +461,8 @@ export default class GridScene extends Phaser.Scene {
       return
     }
 
+    cam.centerOn(ent.img.x, ent.img.y)
+    this.snapCameraScroll()
     cam.startFollow(ent.img, true, 0.15, 0.15)
     this.playerFollowTarget = ent.img
   }
@@ -336,9 +506,9 @@ export default class GridScene extends Phaser.Scene {
       const anim = {
         key: animKey,
         frames,
-        // Walk must loop: moves arrive every ~67ms and would otherwise restart
-        // a one-shot clip on frame 0 forever (looks static).
-        repeat: -1
+        // Loop by default (walk cycles, idles). Transition states from tiles
+        // with loop=false (a chest opening) play once and hold the last frame.
+        repeat: state.once ? 0 : -1
       }
       if (!hasHolds) {
         anim.frameRate = defaultFrameRate
@@ -349,16 +519,64 @@ export default class GridScene extends Phaser.Scene {
   }
 
   renderGrid() {
+    // name -> { layer, cells: Map("row,col" -> GameObject) } so server-owned
+    // layers (crops) can be patched one cell at a time by TileChange messages.
+    this.gridLayers = new Map()
     if (this.grid.layers?.length > 0) {
       for (const layerDef of this.grid.layers) {
-        const phaserLayer = this.add.layer()
-        this.layerGrid.add(phaserLayer)
-        this.renderTiles(layerDef.tiles, { offsetX: 0, offsetY: 0, layer: phaserLayer })
+        const entry = this.ensureGridLayer(layerDef.name)
+        for (const tile of layerDef.tiles ?? []) {
+          this.renderTileInto(entry, tile)
+        }
       }
       return
     }
 
     this.renderGridIntoLayer(this.grid, 0, 0, this.layerGrid)
+  }
+
+  ensureGridLayer (name) {
+    let entry = this.gridLayers.get(name)
+    if (entry == null) {
+      const layer = this.add.layer()
+      this.layerGrid.add(layer)
+      entry = { layer, cells: new Map() }
+      this.gridLayers.set(name, entry)
+    }
+    return entry
+  }
+
+  renderTileInto (entry, tile) {
+    const before = entry.layer.list.length
+    this.renderTile(tile, { offsetX: 0, offsetY: 0, layer: entry.layer })
+    if (entry.layer.list.length > before) {
+      entry.cells.set(`${tile.row},${tile.col}`, entry.layer.list[entry.layer.list.length - 1])
+    }
+  }
+
+  /** Server TileChange: replace (or clear) one cell of a named layer. */
+  onTileChange (change) {
+    if (this.isScrollTransitioning || this.gridLayers == null) {
+      this.pendingTileChanges = [...(this.pendingTileChanges ?? []), change]
+      return
+    }
+    const entry = this.ensureGridLayer(change.layer)
+    const key = `${change.row ?? 0},${change.col ?? 0}`
+    entry.cells.get(key)?.destroy()
+    entry.cells.delete(key)
+    if (change.tile != null) {
+      const tile = new Tile()
+      tile.fromNet({ ...change.tile, row: change.row ?? 0, col: change.col ?? 0 })
+      this.renderTileInto(entry, tile)
+    }
+  }
+
+  flushPendingTileChanges () {
+    const pending = this.pendingTileChanges ?? []
+    this.pendingTileChanges = []
+    for (const change of pending) {
+      this.onTileChange(change)
+    }
   }
 
   renderGridIntoLayer (grid, offsetX, offsetY, layer) {
@@ -375,7 +593,11 @@ export default class GridScene extends Phaser.Scene {
     const tileSize = 16
     const offsetX = opts.offsetX ?? 0
     const offsetY = opts.offsetY ?? 0
-    const layer = opts.layer ?? this.layerGrid
+    let layer = opts.layer ?? this.layerGrid
+    if (tile.above && this.layerAbove != null && layer !== this.incomingLayer) {
+      layer = this.layerAbove
+      this.aboveCells?.add(`${tile.row},${tile.col}`)
+    }
 
     // Integer top-left cell origin. Keep vertex rounding off under camera zoom:
     // 'safe' rounding snaps each tile independently and opens 1px seams.
@@ -385,13 +607,7 @@ export default class GridScene extends Phaser.Scene {
     const flipped = !!(tile.textureHorizontalFlip || tile.textureVerticalFlip)
     const useCenter = rotated || flipped
 
-    if (tile.textureName == 'water.png') {
-      const water = this.add.sprite(cellX, cellY, 'water')
-        .setOrigin(0)
-        .setVertexRoundMode('off')
-        .play('water')
-      this.applyTileSeamBleed(water, tileSize)
-      layer.add(water)
+    if (this.renderAnimatedTile(tile, cellX, cellY, useCenter, layer)) {
       return
     }
 
@@ -408,12 +624,77 @@ export default class GridScene extends Phaser.Scene {
       img = this.add.image(cellX, cellY, tile.textureName).setOrigin(0)
     }
 
+    // Tiles are drawn at exactly 16px on whole pixels: the camera snaps its
+    // scroll to whole screen pixels (patchCameraScrollSnap), so tile edges
+    // meet without gaps and need no oversizing (which stretched a texel).
     img.setVertexRoundMode('off')
-    this.applyTileSeamBleed(img, tileSize)
     img.angle = tile.textureRotation
     img.flipX = tile.textureHorizontalFlip
     img.flipY = tile.textureVerticalFlip
     layer.add(img)
+  }
+
+  // Tiles with a Tiled <animation> become looping sprites. Returns false for
+  // static tiles so renderTile draws a plain image.
+  renderAnimatedTile (tile, cellX, cellY, useCenter, layer) {
+    if (!tile.atlasKey || tile.frameIndex == null || tile.still) {
+      return false
+    }
+    const anim = this.tileAnimations?.get(tileAnimKey(tile.atlasKey, tile.frameIndex))
+    if (anim == null || !this.textures.exists(tile.atlasKey)) {
+      return false
+    }
+    const key = tileAnimKey(tile.atlasKey, tile.frameIndex)
+    if (!this.anims.exists(key)) {
+      this.anims.create(phaserTileAnimConfig(anim))
+    }
+
+    const tileSize = 16
+    const sprite = useCenter
+      ? this.add.sprite(cellX + tileSize / 2, cellY + tileSize / 2, tile.atlasKey, tile.frameIndex)
+      : this.add.sprite(cellX, cellY, tile.atlasKey, tile.frameIndex).setOrigin(0)
+    sprite.setVertexRoundMode('off')
+    sprite.angle = tile.textureRotation
+    sprite.flipX = tile.textureHorizontalFlip
+    sprite.flipY = tile.textureVerticalFlip
+    if (anim.synced) {
+      // Driven by one scene clock (updateSyncedTiles), not per-sprite timers,
+      // so every cell (and every map) shows the same frame: water flows.
+      sprite.setFrame(anim.frames[syncedStartFrame(anim, Date.now())])
+      this.syncedTiles = this.syncedTiles ?? []
+      this.syncedTiles.push({ sprite, anim })
+    } else {
+      sprite.play({ key, startFrame: tileAnimStartFrame(tile.row, tile.col, anim.frames.length) })
+    }
+    layer.add(sprite)
+    return true
+  }
+
+  updateSyncedTiles () {
+    if (!this.syncedTiles?.length) {
+      return
+    }
+    // Runs every frame: avoid allocating unless a tile was destroyed.
+    const now = Date.now()
+    let lastAnim = null
+    let lastFrame = null
+    let destroyed = false
+    for (const { sprite, anim } of this.syncedTiles) {
+      if (!sprite.active) {
+        destroyed = true // destroyed with its layer
+        continue
+      }
+      if (anim !== lastAnim) {
+        lastAnim = anim
+        lastFrame = anim.frames[syncedStartFrame(anim, now)]
+      }
+      if (sprite.frame?.name !== lastFrame) {
+        sprite.setFrame(lastFrame)
+      }
+    }
+    if (destroyed) {
+      this.syncedTiles = this.syncedTiles.filter(({ sprite }) => sprite.active)
+    }
   }
 
   preloadTilesets() {
@@ -425,6 +706,10 @@ export default class GridScene extends Phaser.Scene {
   }
 
   queueGridTextureLoads (grid) {
+    // Animated tiles from every grid seen (incoming scroll grids included);
+    // keys are per atlas, so grids sharing a tileset share animations.
+    this.tileAnimations = indexTileAnimations(grid.tilesets, this.tileAnimations)
+
     for (const tileset of grid.tilesets ?? []) {
       if (!tileset.key || !tileset.image || this.textures.exists(tileset.key)) {
         continue
@@ -453,6 +738,10 @@ export default class GridScene extends Phaser.Scene {
     }
   }
 
+  // ALttP-style screen scroll: the camera pans at a constant speed from where it
+  // is to exactly where it will rest on the new grid (about one screen), while
+  // the local player keeps walking a short way onto the new grid. Linear motion
+  // with no overshoot or end snap keeps it readable and comfortable.
   beginScrollTransition (newGrid, transition) {
     const deltaX = transition?.scrollDeltaX ?? 0
     const deltaY = transition?.scrollDeltaY ?? 0
@@ -467,15 +756,32 @@ export default class GridScene extends Phaser.Scene {
 
     this.isScrollTransitioning = true
     this.pendingTransitionSpawns = []
+    this.pendingTransitionDespawns = []
+
+    const localEnt = this.localPlayerEntity()
+    if (localEnt?.moveTween != null) {
+      localEnt.moveTween.stop()
+      localEnt.moveTween = null
+    }
+
     this.activeTransition = {
       newGrid,
       deltaX,
-      deltaY
+      deltaY,
+      // Old-grid coordinates. Predicted from the server's edge-entry rules and
+      // replaced by the authoritative position when it arrives.
+      playerTarget: this.predictTransitionEntry(localEnt, newGrid, deltaX, deltaY),
+      playerStart: null
     }
+
+    this.cameras.main.stopFollow()
 
     this.queueGridTextureLoads(newGrid)
 
-    if (this.load.isLoading()) {
+    // isLoading() is only true once start() runs, so also check the queue:
+    // a tileset first seen on the incoming grid would otherwise never load
+    // and render as Phaser's missing texture.
+    if (this.load.list.size > 0 || this.load.isLoading()) {
       this.load.once('complete', () => this.runScrollTransition())
       this.load.start()
       return true
@@ -485,22 +791,49 @@ export default class GridScene extends Phaser.Scene {
     return true
   }
 
+  localPlayerEntity () {
+    const localId = window.gameState?.localPlayerEntityId
+    return localId != null ? this.entities[localId] ?? null : null
+  }
+
+  // Mirrors server tryEdgeTransition: the player enters at the facing edge of the
+  // new grid, keeping their position on the other axis.
+  predictTransitionEntry (localEnt, newGrid, deltaX, deltaY) {
+    if (localEnt == null) {
+      return null
+    }
+
+    const newW = newGrid.colCount * TILE_SIZE
+    const newH = newGrid.rowCount * TILE_SIZE
+    let localX = localEnt.x ?? localEnt.img?.x ?? 0
+    let localY = localEnt.y ?? localEnt.img?.y ?? 0
+
+    if (deltaX > 0) {
+      localX = 0
+    } else if (deltaX < 0) {
+      localX = newW - ENTITY_SIZE
+    }
+
+    if (deltaY > 0) {
+      localY = 0
+    } else if (deltaY < 0) {
+      localY = newH - ENTITY_SIZE
+    }
+
+    return { x: localX + deltaX, y: localY + deltaY }
+  }
+
   runScrollTransition () {
-    const { newGrid, deltaX, deltaY } = this.activeTransition
-    const tileSize = 16
-    const currentW = this.grid.colCount * tileSize
-    const currentH = this.grid.rowCount * tileSize
-    const newW = newGrid.colCount * tileSize
-    const newH = newGrid.rowCount * tileSize
+    const t = this.activeTransition
+    const { newGrid, deltaX, deltaY } = t
+    const currentW = this.grid.colCount * TILE_SIZE
+    const currentH = this.grid.rowCount * TILE_SIZE
+    const newW = newGrid.colCount * TILE_SIZE
+    const newH = newGrid.rowCount * TILE_SIZE
     const cam = this.cameras.main
+    const zoom = cam.zoom || 1
 
     cam.stopFollow()
-
-    const minX = Math.min(0, deltaX)
-    const minY = Math.min(0, deltaY)
-    const maxX = Math.max(currentW, deltaX + newW)
-    const maxY = Math.max(currentH, deltaY + newH)
-    cam.setBounds(minX, minY, maxX - minX, maxY - minY)
 
     this.incomingLayer = this.add.layer()
     if (newGrid.layers?.length > 0) {
@@ -514,36 +847,93 @@ export default class GridScene extends Phaser.Scene {
     } else {
       this.renderGridIntoLayer(newGrid, deltaX, deltaY, this.incomingLayer)
     }
+    // Draw the incoming grid beneath entities so the player walks over it.
+    this.children.moveBelow(this.incomingLayer, this.layerFloorEntities ?? this.layerEntities)
 
     this.snapCameraScroll()
     const startScrollX = cam.scrollX
     const startScrollY = cam.scrollY
-    const endScrollX = startScrollX + deltaX
-    const endScrollY = startScrollY + deltaY
-    const zoom = cam.zoom || 1
-    const progress = { t: 0 }
+
+    // Where the camera will rest once the new grid is live: the same
+    // centre-on-player + clamp-to-bounds that finishScrollTransition applies,
+    // expressed in old-grid coordinates. Ending exactly here avoids a snap.
+    const localImg = this.localPlayerEntity()?.img ?? null
+    const target = t.playerTarget ?? (localImg != null ? { x: localImg.x, y: localImg.y } : null)
+    cam.setBounds(deltaX, deltaY, newW, newH)
+    if (target != null) {
+      cam.centerOn(target.x, target.y)
+    } else {
+      cam.centerToBounds()
+    }
+    const endScrollX = Math.round(cam.scrollX * zoom) / zoom
+    const endScrollY = Math.round(cam.scrollY * zoom) / zoom
+
+    const minX = Math.min(0, deltaX)
+    const minY = Math.min(0, deltaY)
+    const maxX = Math.max(currentW, deltaX + newW)
+    const maxY = Math.max(currentH, deltaY + newH)
+    cam.setBounds(minX, minY, maxX - minX, maxY - minY)
+    cam.scrollX = startScrollX
+    cam.scrollY = startScrollY
+
+    if (localImg != null) {
+      t.playerStart = { x: localImg.x, y: localImg.y }
+      this.playWalkAnimation(localImg, 0, 0, Math.sign(deltaX), Math.sign(deltaY))
+      // Keep walking for the whole scroll (the walk otherwise times out to idle).
+      t.walkState = localImg.state
+    }
+
+    // Constant speed, scaled by how far the view actually travels relative to
+    // its own size, so every screen edge takes the same time to cross.
+    const viewW = cam.width / zoom
+    const viewH = cam.height / zoom
+    const screens = Math.max(
+      Math.abs(endScrollX - startScrollX) / viewW,
+      Math.abs(endScrollY - startScrollY) / viewH
+    )
+    const duration = Math.max(SCROLL_TRANSITION_MIN_MS, screens * SCROLL_TRANSITION_MS_PER_SCREEN)
+    const progress = { p: 0 }
 
     this.tweens.add({
       targets: progress,
-      t: 1,
-      duration: SCROLL_TRANSITION_MS,
-      ease: 'Cubic.easeInOut',
+      p: 1,
+      duration,
+      ease: 'Linear',
       onUpdate: () => {
-        const x = startScrollX + (endScrollX - startScrollX) * progress.t
-        const y = startScrollY + (endScrollY - startScrollY) * progress.t
+        const p = progress.p
+        const x = startScrollX + (endScrollX - startScrollX) * p
+        const y = startScrollY + (endScrollY - startScrollY) * p
         cam.scrollX = Math.round(x * zoom) / zoom
         cam.scrollY = Math.round(y * zoom) / zoom
+        this.stepTransitionPlayer(p)
       },
       onComplete: () => {
-        cam.scrollX = Math.round(endScrollX * zoom) / zoom
-        cam.scrollY = Math.round(endScrollY * zoom) / zoom
+        cam.scrollX = endScrollX
+        cam.scrollY = endScrollY
+        this.stepTransitionPlayer(1)
         this.finishScrollTransition()
       }
     })
   }
 
+  // The player walks from where they stood to their entry point on the new grid
+  // over the course of the scroll (typically about one tile).
+  stepTransitionPlayer (p) {
+    const t = this.activeTransition
+    const img = this.localPlayerEntity()?.img
+    if (t == null || img == null || t.playerStart == null || t.playerTarget == null) {
+      return
+    }
+
+    img.x = Math.round(t.playerStart.x + (t.playerTarget.x - t.playerStart.x) * p)
+    img.y = Math.round(t.playerStart.y + (t.playerTarget.y - t.playerStart.y) * p)
+    if (t.walkState != null) {
+      img.playState?.(t.walkState)
+    }
+  }
+
   finishScrollTransition () {
-    const { newGrid, deltaX, deltaY } = this.activeTransition
+    const { newGrid } = this.activeTransition
 
     if (this.incomingLayer != null) {
       this.incomingLayer.destroy(true)
@@ -551,11 +941,21 @@ export default class GridScene extends Phaser.Scene {
     }
 
     this.layerGrid.removeAll(true)
+    this.layerAbove?.removeAll(true)
+    this.aboveCells?.clear()
+
+    // Old-grid entities stay visible while they scroll off screen; drop them
+    // now, before any new-grid spawns that might reuse an id.
+    for (const id of this.pendingTransitionDespawns) {
+      this.onEntityDespawn(id)
+    }
+    this.pendingTransitionDespawns = []
 
     for (const ent of Object.values(this.entities)) {
+      delete ent.transitionIncoming
       if (ent.img != null) {
-        ent.img.x -= deltaX
-        ent.img.y -= deltaY
+        ent.img.x = ent.x
+        ent.img.y = ent.y
       }
     }
 
@@ -563,8 +963,9 @@ export default class GridScene extends Phaser.Scene {
     window.gameState.grid = newGrid
     this.renderGrid()
     this.configureCamera()
-
     this.isScrollTransitioning = false
+    this.flushPendingTileChanges()
+
     this.activeTransition = null
 
     for (const ent of this.pendingTransitionSpawns) {
@@ -572,9 +973,11 @@ export default class GridScene extends Phaser.Scene {
     }
     this.pendingTransitionSpawns = []
 
-    const localId = window.gameState.localPlayerEntityId
-    const localEnt = localId != null ? this.entities[localId] : null
+    const localEnt = this.localPlayerEntity()
     if (localEnt?.img != null) {
+      const cam = this.cameras.main
+      cam.centerOn(localEnt.img.x, localEnt.img.y)
+      this.snapCameraScroll()
       this.ensureCameraFollow(localEnt)
     }
 
@@ -583,8 +986,44 @@ export default class GridScene extends Phaser.Scene {
     }
   }
 
+  // Where an entity's sprite sits right now. New-grid entities spawned during a
+  // scroll are drawn offset into the old grid's frame so they slide in with
+  // their map.
+  entityRenderPosition (ent) {
+    const t = this.activeTransition
+    if (t != null && ent.transitionIncoming) {
+      return { x: (ent.x ?? 0) + t.deltaX, y: (ent.y ?? 0) + t.deltaY }
+    }
+    return { x: ent.x ?? 0, y: ent.y ?? 0 }
+  }
+
   queueTransitionSpawn (ent) {
-    this.pendingTransitionSpawns.push(ent)
+    // Ids already on screen (the local player, or an old-grid entity still
+    // scrolling out) are reconciled once the transition completes.
+    if (this.entities[ent.entityId] != null) {
+      this.pendingTransitionSpawns.push(ent)
+      return
+    }
+
+    if (ent.state == null) {
+      ent.state = this.initialStateForEntity(ent)
+    }
+    ent.transitionIncoming = true
+    this.entities[ent.entityId] = ent
+
+    if (this.canRenderEntity()) {
+      this.renderEntity(ent)
+    } else {
+      this.load.once('complete', () => this.renderEntity(ent))
+    }
+  }
+
+  queueTransitionDespawn (entityId) {
+    if (this.entities[entityId]?.transitionIncoming) {
+      this.onEntityDespawn(entityId)
+      return
+    }
+    this.pendingTransitionDespawns.push(entityId)
   }
 
   handleTransitionEntityPosition (entpos) {
@@ -593,8 +1032,23 @@ export default class GridScene extends Phaser.Scene {
     }
 
     const localId = window.gameState.localPlayerEntityId
-    if (localId == null || entpos.entityId !== localId) {
+    if (localId == null) {
       return false
+    }
+
+    if (entpos.entityId !== localId) {
+      const other = this.entities[entpos.entityId]
+      if (!other?.transitionIncoming) {
+        return false
+      }
+
+      other.x = entpos.x
+      other.y = entpos.y
+      if (other.img != null) {
+        const pos = this.entityRenderPosition(other)
+        other.img.setPosition(pos.x, pos.y)
+      }
+      return true
     }
 
     const ent = this.entities[localId]
@@ -602,27 +1056,52 @@ export default class GridScene extends Phaser.Scene {
       return false
     }
 
-    const { deltaX, deltaY } = this.activeTransition
+    // Server position is in new-grid coordinates; the walk-in target is in the
+    // old grid's frame until the transition completes.
     ent.x = entpos.x
     ent.y = entpos.y
+    this.activeTransition.playerTarget = {
+      x: entpos.x + this.activeTransition.deltaX,
+      y: entpos.y + this.activeTransition.deltaY
+    }
 
     if (ent.moveTween != null) {
       ent.moveTween.stop()
       ent.moveTween = null
     }
 
-    ent.moveTween = this.tweens.add({
-      targets: ent.img,
-      x: entpos.x + deltaX,
-      y: entpos.y + deltaY,
-      duration: SCROLL_TRANSITION_MS,
-      ease: 'Cubic.easeInOut',
-      onComplete: () => {
-        ent.moveTween = null
-      }
-    })
-
     return true
+  }
+
+  onEntityAppearance ({ entityId, appearance }) {
+    if (entityId === window.gameState?.localPlayerEntityId) {
+      saveAppearance(appearance)
+    }
+    const ent = this.entities[entityId]
+    if (ent == null) {
+      return
+    }
+    this.applyEntityAppearance(ent, appearance)
+  }
+
+  /**
+   * Show a new look; a change of size (adult/child) needs the other rig, so
+   * the sprite is made again.
+   */
+  applyEntityAppearance (ent, appearance) {
+    ent.appearance = appearance
+    if (ent.img?.rig != null && ent.img.rig.size !== sizeOf(appearance)) {
+      const wasFollowed = this.playerFollowTarget === ent.img
+      ent.img.destroy()
+      ent.img = null
+      if (wasFollowed) {
+        this.cameras.main.stopFollow()
+        this.playerFollowTarget = null
+      }
+      this.renderEntity(ent)
+      return
+    }
+    ent.img?.setAppearance?.(appearance)
   }
 
   renderConnectionResponse(r) {
@@ -633,6 +1112,26 @@ export default class GridScene extends Phaser.Scene {
     if (ent.state == null) {
       ent.state = this.initialStateForEntity(ent)
     }
+
+    const existing = this.entities[ent.entityId]
+    if (existing != null) {
+      existing.definition = ent.definition ?? existing.definition
+      existing.state = ent.state ?? existing.state
+      if (ent.appearance != null) {
+        this.applyEntityAppearance(existing, ent.appearance)
+      }
+      existing.x = ent.x ?? existing.x
+      existing.y = ent.y ?? existing.y
+      existing.label = ent.label ?? existing.label
+      if (existing.img != null) {
+        existing.img.x = existing.x
+        existing.img.y = existing.y
+        return
+      }
+      this.renderEntity(existing)
+      return
+    }
+
     this.entities[ent.entityId] = ent
     this.renderEntity(ent)
     if (isCollisionDebugEnabled()) {
@@ -672,6 +1171,11 @@ export default class GridScene extends Phaser.Scene {
       state = 'walkUp'
     }
 
+    if (state != null && img.playState != null) {
+      img.playState(state)
+      return
+    }
+
     if (state != null) {
       const animKey = this.animKeyForEntity('player', state)
       // Don't restart mid-stride on every MoveRequest (~67ms) or the clip
@@ -696,6 +1200,11 @@ export default class GridScene extends Phaser.Scene {
       return
     }
 
+    if (img.playState != null) {
+      img.playState('idle')
+      return
+    }
+
     const idleKey = this.animKeyForEntity('player', 'idle')
     const animKey = img.anims?.currentAnim?.key
     if (animKey != null && animKey !== idleKey) {
@@ -712,11 +1221,17 @@ export default class GridScene extends Phaser.Scene {
     if (img.x === x && img.y === y) {
       return
     }
+    // Positions are re-sent every frame: one we are already sliding to is not
+    // a new step (it would restart the walk over e.g. an NPC turning to talk).
+    if (ent.moveTween != null && ent.moveTarget?.x === x && ent.moveTarget?.y === y) {
+      return
+    }
+    ent.moveTarget = { x, y }
 
     const fromX = img.x
     const fromY = img.y
 
-    if (ent.definition === 'player') {
+    if (ent.definition === 'player' || img.playState != null) {
       this.playWalkAnimation(img, fromX, fromY, x, y)
     }
 
@@ -765,19 +1280,34 @@ export default class GridScene extends Phaser.Scene {
   }
 
   onEntityChange(ec) {
-    console.log('entchange', ec)
-
-    let ent = this.entities[ec.entityId]
+    const ent = this.entities[ec.entityId]
 
     if (ent == null) {
-      console.log('cannot find ent to change', ec.entityId)
+      logGreyvar('entity change for unknown entity', ec)
+      return
+    }
+
+    // An NPC turns to face someone talking to it, and stays idle.
+    if (String(ec.newState).startsWith('face') && ent.img?.playState != null) {
+      ent.img.faceTo(facingFromState(ec.newState) ?? 'Down')
+      return
+    }
+
+    // Another player pressed the action key: a one-off use animation.
+    if (String(ec.newState).startsWith('use') && ent.img?.playUse != null) {
+      ent.img.playUse(facingFromState(ec.newState) ?? 'Down')
       return
     }
 
     if (ec.newState) {
-      ent.state = ec.newState
+      // Bumps are momentary events; keep the entity's real state for re-renders.
+      if (!String(ec.newState).startsWith('bump')) {
+        ent.state = ec.newState
+      }
       const animKey = this.animKeyForEntity(ent.definition, ec.newState)
-      if (ent.img?.anims?.exists(animKey)) {
+      if (ent.img?.playState != null) {
+        ent.img.playState(ec.newState)
+      } else if (ent.img?.anims?.exists(animKey)) {
         ent.img.play(animKey)
       } else {
         const entdef = window.gameState.entdefs.get(ent.definition)
@@ -801,7 +1331,9 @@ export default class GridScene extends Phaser.Scene {
 
     for (let row = 0; row < this.grid.rowCount; row++) {
       for (let col = 0; col < this.grid.colCount; col++) {
-        const tile = this.grid.topTileAt(row, col)
+        // What the server collides with, not just the top tile drawn
+        // (generated cliff faces and flowers sit above the real terrain).
+        const tile = this.grid.collisionTileAt(row, col)
         if (tile == null) {
           continue
         }
@@ -856,11 +1388,12 @@ export default class GridScene extends Phaser.Scene {
     const localId = window.gameState?.localPlayerEntityId
     const localEnt = localId != null ? this.entities[localId] : null
     if (localEnt?.img != null) {
+      const [hx, hy, hw, hh] = this.playerHitbox()
       this.collisionDebugPlayerOutline = this.add.rectangle(
-        localEnt.img.x,
-        localEnt.img.y,
-        ENTITY_SIZE,
-        ENTITY_SIZE
+        localEnt.img.x + hx,
+        localEnt.img.y + hy,
+        hw,
+        hh
       ).setOrigin(0).setStrokeStyle(1, 0x3399ff, 1).setFillStyle(0x3399ff, 0.12)
       this.layerCollisionDebug.add(this.collisionDebugPlayerOutline)
     }
@@ -868,6 +1401,8 @@ export default class GridScene extends Phaser.Scene {
     if (this.layerEntities) {
       this.layerEntities.setDepth(30)
     }
+    this.layerAbove?.setDepth(31)
+    this.occlusionGhost?.root.setDepth(32)
   }
 
   hideCollisionDebugOverlay () {
@@ -880,7 +1415,14 @@ export default class GridScene extends Phaser.Scene {
 
   updateCollisionDebugPlayerOutline (x, y) {
     if (this.collisionDebugPlayerOutline != null) {
-      this.collisionDebugPlayerOutline.setPosition(x, y)
+      const [hx, hy] = this.playerHitbox()
+      this.collisionDebugPlayerOutline.setPosition(x + hx, y + hy)
     }
+  }
+
+  /** Player collision box [x, y, w, h] within its cell (rig.yml `hitbox`). */
+  playerHitbox () {
+    const hb = getRig(this)?.hitbox
+    return Array.isArray(hb) && hb.length === 4 ? hb : [0, 0, ENTITY_SIZE, ENTITY_SIZE]
   }
 }

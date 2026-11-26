@@ -1,20 +1,16 @@
 package gridfiles
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/jamesread/greyvar/datlib/tiled"
 )
 
-func TestReadGridTMJ(t *testing.T) {
-	datDir := os.Getenv("GREYVAR_DAT_DIR")
-	if datDir == "" {
-		datDir = filepath.Clean("../../server/dat")
-	}
+// Fixtures live in worldfiles/testdata so the tests don't depend on live
+// world content under server/dat, which designers edit freely.
+const fixtureWorldDir = "../worldfiles/testdata/dat/worlds/tiledWorld_dev"
 
-	path := filepath.Join(datDir, "worlds/startWorldTmj/ow-p01-n01-o0000.tmj")
+func TestReadGridTMJ(t *testing.T) {
+	path := filepath.Join(fixtureWorldDir, "0.0.tmj")
 	grid, err := ReadGridTMJ(path)
 	if err != nil {
 		t.Fatalf("ReadGridTMJ: %v", err)
@@ -26,23 +22,6 @@ func TestReadGridTMJ(t *testing.T) {
 
 	if grid.Tiles[0][0] == nil || grid.Tiles[0][0].Texture == "" {
 		t.Fatalf("expected populated tile at 0,0")
-	}
-
-	grassTSX := filepath.Clean(filepath.Join(filepath.Dir(path), "../../../../res/img/textures/tilesets/grass.tsx"))
-	if _, err := os.Stat(grassTSX); err != nil {
-		// Missing external tilesets must not hard-fail the map load.
-		foundFallback := false
-		for _, pos := range grid.CellIterator() {
-			tile := grid.Tiles[pos.Row][pos.Col]
-			if tile != nil && tile.Texture == tiled.DefaultTexture {
-				foundFallback = true
-				break
-			}
-		}
-		if !foundFallback {
-			t.Fatalf("expected some tiles to use fallback texture %q when grass.tsx is missing", tiled.DefaultTexture)
-		}
-		return
 	}
 
 	if len(grid.Entities) == 0 {
@@ -91,24 +70,21 @@ func TestReadGridTMJ(t *testing.T) {
 	for _, ent := range grid.Entities {
 		if ent.Definition == "tv" {
 			foundTV = true
-			if ent.Row != 6 || ent.Col != 6 {
-				t.Fatalf("expected tv at row 6 col 6, got row %d col %d", ent.Row, ent.Col)
+			// A tile object at y=96 is drawn by Tiled from y=80 (its
+			// bottom-left is the anchor): row 5.
+			if ent.Row != 5 || ent.Col != 6 {
+				t.Fatalf("expected tv at row 5 col 6, got row %d col %d", ent.Row, ent.Col)
 			}
 		}
 	}
 
 	if !foundTV {
-		t.Fatalf("expected tv entity from gid 403")
+		t.Fatalf("expected tv entity from tile object gid")
 	}
 }
 
 func TestReadGridTMJSpawnPoints(t *testing.T) {
-	datDir := os.Getenv("GREYVAR_DAT_DIR")
-	if datDir == "" {
-		datDir = filepath.Clean("../../server/dat")
-	}
-
-	path := filepath.Join(datDir, "worlds/isleOfStarting_dev_tiled/1.1.tmj")
+	path := filepath.Join(fixtureWorldDir, "0.1.tmj")
 	grid, err := ReadGridTMJ(path)
 	if err != nil {
 		t.Fatalf("ReadGridTMJ: %v", err)
@@ -136,13 +112,17 @@ func TestReadGridTMJSpawnPoints(t *testing.T) {
 			}
 		}
 	}
-	if hiddenSpawn != nil && !hiddenSpawn.Hidden {
+	if hiddenSpawn == nil {
+		t.Fatalf("expected gameplay spawn tile on the markers layer")
+	}
+	if !hiddenSpawn.Hidden {
 		t.Fatalf("expected gameplay spawn tile to be hidden when placed on a layer")
 	}
 
 	sp := grid.SpawnPoints[0]
-	if sp.X != 112 || sp.Y != 128 || sp.Col != 7 || sp.Row != 8 {
-		t.Fatalf("spawn point = (%d,%d) row/col (%d,%d), want (112,128) (8,7)", sp.X, sp.Y, sp.Row, sp.Col)
+	// The spawn tile object at y=128 shows in Tiled at y 112..128: row 7.
+	if sp.X != 112 || sp.Y != 112 || sp.Col != 7 || sp.Row != 7 {
+		t.Fatalf("spawn point = (%d,%d) row/col (%d,%d), want (112,112) (7,7)", sp.X, sp.Y, sp.Row, sp.Col)
 	}
 
 	foundChest := false
@@ -172,12 +152,7 @@ func TestObjectVisibleDefaultsTrue(t *testing.T) {
 }
 
 func TestReadGridDispatch(t *testing.T) {
-	datDir := os.Getenv("GREYVAR_DAT_DIR")
-	if datDir == "" {
-		datDir = filepath.Clean("../../server/dat")
-	}
-
-	tmjPath := filepath.Join(datDir, "worlds/startWorldTmj/ow-p01-n01-o0000.tmj")
+	tmjPath := filepath.Join(fixtureWorldDir, "0.0.tmj")
 	if _, err := ReadGrid(tmjPath); err != nil {
 		t.Fatalf("ReadGrid tmj dispatch: %v", err)
 	}
@@ -185,5 +160,30 @@ func TestReadGridDispatch(t *testing.T) {
 	yamlPath := "../worldfiles/testdata/dat/worlds/yamlWorld_dev/grids/0.0.grid"
 	if _, err := ReadGrid(yamlPath); err != nil {
 		t.Fatalf("ReadGrid yaml dispatch: %v", err)
+	}
+}
+
+// Objects land in the cell Tiled shows them in: tile objects are anchored
+// bottom-left, others top-left, and off-grid positions go to the nearest
+// cell (never a negative one).
+func TestObjectCellMatchesTiled(t *testing.T) {
+	cases := []struct {
+		x, y, w, h float64
+		tile       bool
+		col, row   uint32
+	}{
+		{32, 64, 16, 16, true, 2, 3},     // tile object: drawn y 48..64
+		{33.25, 66, 16, 16, true, 2, 3},  // dragged a little off the grid
+		{11, 86.25, 16, 16, true, 1, 4},  // nearer col 1 than col 0
+		{137.5, 111.25, 15, 15, true, 9, 6},
+		{15.5, -0.25, 16, 32, false, 1, 0}, // rectangle just above the map's top edge
+		{48, 0, 16, 32, false, 3, 0},
+		{-3, -3, 16, 16, false, 0, 0},
+	}
+	for _, c := range cases {
+		col, row := objectCell(tmjMapObject{X: c.x, Y: c.y, Width: c.w, Height: c.h}, c.tile, 16, 16)
+		if col != c.col || row != c.row {
+			t.Errorf("object at (%v,%v) tile=%v: cell (%d,%d), want (%d,%d)", c.x, c.y, c.tile, col, row, c.col, c.row)
+		}
 	}
 }
