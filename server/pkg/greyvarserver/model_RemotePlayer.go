@@ -19,6 +19,10 @@ type RemotePlayer struct {
 	dialog *activeDialog
 
 	Connection      *websocket.Conn
+	// out queues encoded frames for this player's writer (frame.go
+	// sendServerFrame); writeFailed: it fell behind or a write failed.
+	out         chan []byte
+	writeFailed bool
 	Username        string
 	// key identifies this connection in serverInterface.remotePlayers.
 	key string
@@ -59,6 +63,11 @@ type RemotePlayer struct {
 	walk *autoWalk
 	// faceX, faceY: the way they last moved (-1..1 each; 0,0 = down).
 	faceX, faceY int32
+	// heldMove: the direction a held move key walks them every frame
+	// (MoveRequest.hold; nil when released). heldStepOwed: a press gets at
+	// least one step even if released within the same frame (a tap).
+	heldMove     *pb.MoveRequest
+	heldStepOwed *pb.MoveRequest
 	// useHint: the last use hint sent (use_hint.go).
 	useHint *pb.UseHint
 	// gatheredAt: when they last gathered from each deposit, by entity id (ms).

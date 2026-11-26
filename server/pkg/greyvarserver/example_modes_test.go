@@ -15,6 +15,7 @@ func exampleModeServer(t *testing.T, name string) *serverInterface {
 	t.Setenv("GREYVAR_MODES_DIR", dir)
 	t.Setenv("GREYVAR_GAME_MODE", name)
 	s := tailorServer(t)
+	t.Cleanup(s.stopEndlessWorkers) // before the state dir is removed
 	if s.mode == nil || s.mode.errors != 0 {
 		t.Fatalf("mode %s should load cleanly", name)
 	}

@@ -69,12 +69,15 @@ const (
 	perlinIterations = int32(3)
 )
 
-func fillFromNoise(f *cornerField, cfg *GenerationConfig) {
+// fillFromNoise sets each corner from noise sampled at its absolute corner
+// position: corner (r, c) of f is world corner (row0+r, col0+c), so fields
+// for different parts of the world agree where they overlap.
+func fillFromNoise(f *cornerField, cfg *GenerationConfig, row0, col0 int) {
 	noise := perlin.NewPerlin(perlinAlpha, perlinBeta, perlinIterations, cfg.Seed)
 
 	for r := 0; r < f.rows; r++ {
 		for c := 0; c < f.cols; c++ {
-			v := noise.Noise2D(float64(c)/cfg.NoiseScale, float64(r)/cfg.NoiseScale)
+			v := noise.Noise2D(float64(col0+c)/cfg.NoiseScale, float64(row0+r)/cfg.NoiseScale)
 			f.set(r, c, levelForNoise(v, cfg.Thresholds))
 		}
 	}

@@ -1,0 +1,8 @@
+title: Exploration
+description: >
+  An endless meadow, generated as you walk. Head off in any direction and
+  new land appears; there is no goal and no end, only somewhere you haven't
+  been yet. Shows endless worlds (biomes) and map_generated.
+endless:
+  biome: meadow
+  seed: 0    # 0: a new world the first time, kept after that

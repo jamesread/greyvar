@@ -9,6 +9,7 @@ import { setUseHint } from './HudShortcutButtons.js'
 import { onQuestLog } from './menu/questsMenu.js'
 import { plainText } from './ui/richText.js'
 import { setCameraMode } from './cameraMode.js'
+import { noteServerMessage } from './debugFps.js'
 
 export default class ServerConnection {
   isOk = false
@@ -69,12 +70,14 @@ export default class ServerConnection {
   onMessage (m) {
     let receivedMessage
 
+    const parseStart = performance.now()
     try {
       receivedMessage = JSON.parse(m.data)
     } catch (e) {
       console.error('ServerConnection failed to parse message', e, m.data)
       return
     }
+    noteServerMessage(m.data?.length ?? 0, performance.now() - parseStart)
 
     if (receivedMessage.connectionResponse != null) {
       setCameraMode(receivedMessage.connectionResponse.cameraMode)
@@ -224,17 +227,21 @@ export default class ServerConnection {
     })
   }
 
+  /**
+   * One step (x, y), or with hold: walk that way every server frame until
+   * the next hold request; hold with x = y = 0 stops (MovementInput.js).
+   */
   sendMoveRequest (vec) {
     const x = Math.trunc(vec.x ?? 0)
     const y = Math.trunc(vec.y ?? 0)
+    const hold = vec.hold === true
 
-    if (x === 0 && y === 0) {
+    if (x === 0 && y === 0 && !hold) {
       return
     }
 
-    this.sendClientRequest({
-      moveRequest: greyvarproto.MoveRequest.create({ x, y })
-    })
+    // Plain JSON (see sendClientRequest): hold is newer than greyvarproto.js.
+    this.sendClientRequest({ moveRequest: hold ? { x, y, hold } : { x, y } })
   }
 
   sendWorldListRequest () {

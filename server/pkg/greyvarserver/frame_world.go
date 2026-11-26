@@ -68,6 +68,9 @@ func (s *serverInterface) reloadWorld(worldId string) error {
 	if inst := s.riftFor(worldId); inst != nil {
 		return s.regenerateRift(inst)
 	}
+	if s.endless[worldId] != nil {
+		return errEndlessReload
+	}
 
 	s.purgeWorldEntities(worldId)
 	delete(s.loadedWorlds, worldId)

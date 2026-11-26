@@ -102,7 +102,7 @@ func TestShoreAnimatesOverWaterOnly(t *testing.T) {
 		mem := s.gridById(world, grid)
 		out := map[[2]uint32]bool{}
 		for li, l := range g.Layers {
-			for _, tl := range l.Tiles {
+			for _, tl := range messageLayerTiles(g, l) {
 				if mt := mem.Layers[li].TileAt(tl.Row, tl.Col); mt != nil && mt.NeedsWaterBelow {
 					out[[2]uint32{tl.Row, tl.Col}] = tl.Still
 				}

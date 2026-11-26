@@ -2,6 +2,7 @@ import { dumpMovementDebug, dumpGameStatus } from '../movementDebug.js'
 import { sceneSnapshot } from '../sceneDebug.js'
 import { toggleCollisionDebug } from '../collisionDebug.js'
 import { toggleDebugPos } from '../debugPos.js'
+import { toggleDebugFps } from '../debugFps.js'
 import { getRig, sizeOf, RIG_URLS } from '../sprites/PlayerRig.js'
 import { parseAppearanceArgs, describeAppearanceOptions } from '../sprites/appearance.js'
 import { parseRiftArgs } from './riftArgs.js'
@@ -228,6 +229,10 @@ export function registerDefaultCommands (gameConsole) {
     })
     .registerCommand('debug pos', () => toggleDebugPos(), {
       description: "Toggle the player's position (pixels, tile, map) in the bottom-left corner",
+      usage: ''
+    })
+    .registerCommand('debug fps', () => toggleDebugFps(), {
+      description: 'Toggle the frame rate counter in the bottom-left corner',
       usage: ''
     })
     .registerCommand('music', (args) => {

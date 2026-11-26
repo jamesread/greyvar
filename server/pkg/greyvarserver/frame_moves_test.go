@@ -61,3 +61,42 @@ func TestMovesOnePerFrameNoneDropped(t *testing.T) {
 		t.Fatalf("queued moves should be capped at %d, have %d", maxDeferredMoves, len(rp.pendingRequests))
 	}
 }
+
+// A held key walks one step every frame, whenever (and however rarely) the
+// client sends; release stops it; a tap within one frame still steps once.
+func TestHeldMoveStepsEveryFrame(t *testing.T) {
+	s := tailorServer(t)
+	const world, grid = "isleOfStarting_dev_tiled", "1.2.tmj"
+	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", X: 112, Y: 128, WorldId: world, GridId: grid}
+	s.entityInstances[player.ServerId] = player
+	rp := &RemotePlayer{Username: "holder", Entity: player, CurrentWorldId: world, CurrentGridId: grid,
+		KnownEntities: map[int64]*Entity{}, KnownEntdefs: map[string]bool{}}
+	s.remotePlayers = map[string]*RemotePlayer{"holder": rp}
+	hold := func(x int32) {
+		rp.pendingRequests = append(rp.pendingRequests, &pb.ClientRequests{MoveRequest: &pb.MoveRequest{X: x, Hold: true}})
+	}
+
+	hold(1)
+	for i := 1; i <= 8; i++ {
+		s.processPlayerRequests()
+		if want := 112 + int32(i)*DISTANCE_PER_REQUEST; player.X != want {
+			t.Fatalf("frame %d: x %d, want %d (one step a frame while held)", i, player.X, want)
+		}
+	}
+	hold(0)
+	s.processPlayerRequests()
+	s.processPlayerRequests()
+	if player.X != 112+8*DISTANCE_PER_REQUEST {
+		t.Fatalf("released: x %d", player.X)
+	}
+
+	// Pressed and released before the frame: one step, then none.
+	x := player.X
+	hold(-1)
+	hold(0)
+	s.processPlayerRequests()
+	s.processPlayerRequests()
+	if player.X != x-DISTANCE_PER_REQUEST {
+		t.Fatalf("a tap is one step: x %d, want %d", player.X, x-DISTANCE_PER_REQUEST)
+	}
+}

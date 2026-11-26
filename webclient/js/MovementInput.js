@@ -4,9 +4,17 @@ import { getTouchMovementDirection, isTouchMovementActive } from './TouchControl
 let keyboard = null
 let cursors = null
 let wasd = null
-let lastMoveAt = 0
+// The direction the server was last told to walk ("x,y"; "0,0" = standing).
+// Moves are held (MoveRequest.hold): the server walks one step every frame
+// until told otherwise, so this only sends when the direction changes.
+let lastSent = '0,0'
+let gamepad = { x: 0, y: 0 }
+let focused = true
 
-const MOVE_INTERVAL_MS = 67
+if (typeof window !== 'undefined') {
+  window.addEventListener?.('blur', () => { focused = false })
+  window.addEventListener?.('focus', () => { focused = true })
+}
 
 function bindKeys (scene) {
   if (scene?.input?.keyboard == null) {
@@ -33,37 +41,23 @@ export function initMovementInput (scene) {
   bindKeys(scene)
 }
 
-export function pollMovementInput () {
-  if (keyboard == null || cursors == null || wasd == null || !window.serverConnection?.isOk) {
-    const grid = window.phaser?.scene?.getScene?.('grid')
-    if (grid != null) {
-      bindKeys(grid)
-    }
-    if (keyboard == null || cursors == null || wasd == null || !window.serverConnection?.isOk) {
-      return
-    }
-  }
+/** The gamepad's d-pad this frame (GridScene.updateGamepad). */
+export function setGamepadDirection (x, y) {
+  gamepad = { x: Math.sign(Math.trunc(x)), y: Math.sign(Math.trunc(y)) }
+}
 
-  if (!window.phaser?.scene?.isActive('grid')) {
-    return
-  }
+/**
+ * The hold request to send for wanted direction want ({x, y}) when last
+ * was sent ("x,y"), or null when nothing changed.
+ */
+export function holdChange (last, want) {
+  const key = `${want.x},${want.y}`
+  return key === last ? null : { x: want.x, y: want.y, key }
+}
 
-  if (window.menuSystem?.isOpen()) {
-    return
-  }
-
-  if (window.gameConsole?.isOpen()) {
-    return
-  }
-
-  // Grid scene owns gameplay input after teleports / scene restarts.
-  if (keyboard.enabled === false) {
-    keyboard.enabled = true
-  }
-
+function keyDirection () {
   let x = 0
   let y = 0
-
   if (cursors.left.isDown || wasd.A.isDown) {
     x -= 1
   }
@@ -76,24 +70,47 @@ export function pollMovementInput () {
   if (cursors.down.isDown || wasd.S.isDown) {
     y += 1
   }
-
   if (x === 0 && y === 0) {
-    const touch = getTouchMovementDirection()
-    x = touch.x
-    y = touch.y
+    ({ x, y } = getTouchMovementDirection())
   }
-
   if (x === 0 && y === 0) {
+    ({ x, y } = gamepad)
+  }
+  return { x, y }
+}
+
+/**
+ * Called every frame by GridScene. blocked: the scene isn't taking moves
+ * (a scroll transition or warp is running), so the player stands.
+ */
+export function pollMovementInput ({ blocked = false } = {}) {
+  const conn = window.serverConnection
+  if (!conn?.isOk) {
+    lastSent = '0,0' // a new connection starts standing
     return
   }
+  if (keyboard == null || cursors == null || wasd == null) {
+    bindKeys(window.phaser?.scene?.getScene?.('grid'))
+  }
 
-  const now = performance.now()
-  if (now - lastMoveAt < MOVE_INTERVAL_MS) {
+  // Grid scene owns gameplay input after teleports / scene restarts.
+  if (keyboard != null && keyboard.enabled === false) {
+    keyboard.enabled = true
+  }
+
+  const active = !blocked && focused &&
+    keyboard != null && cursors != null && wasd != null &&
+    window.phaser?.scene?.isActive('grid') &&
+    !window.menuSystem?.isOpen() &&
+    !window.gameConsole?.isOpen()
+  const want = active ? keyDirection() : { x: 0, y: 0 }
+
+  const change = holdChange(lastSent, want)
+  if (change == null) {
     return
   }
-  lastMoveAt = now
-
-  window.serverConnection.sendMoveRequest({ x, y })
+  lastSent = change.key
+  conn.sendMoveRequest({ x: change.x, y: change.y, hold: true })
 }
 
 export function isMovementKeyDown () {

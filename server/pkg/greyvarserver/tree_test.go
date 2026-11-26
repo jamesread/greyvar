@@ -23,11 +23,19 @@ func TestTreeRootBlocksCanopyDoesNot(t *testing.T) {
 	const world, grid = "isleOfStarting_dev_tiled", "1.1.tmj"
 	rp := &RemotePlayer{CurrentWorldId: world, CurrentGridId: grid, KnownEntities: map[int64]*Entity{}, currentFrame: &pb.ServerUpdate{}}
 
-	// Top-left cell of each tree (canopy row, then root row below it).
-	trees := [][2]int32{{4, 1}, {3, 2}, {2, 4}}
+	// Top-left cell of each tree (canopy row, then root row below it), as
+	// the server snaps them. The two trees overlap in Tiled but snap to
+	// separate cells; stacking trees that share a cell is covered by
+	// gridfiles.TestOverlappingTileObjectsStackInDrawOrder. The (1,2) tree's
+	// canopy hangs over the cliff face under the north wall, which blocks
+	// on its own, so only the (3,1) tree has open ground under its canopy.
+	trees := []struct {
+		r, c       int32
+		openCanopy bool
+	}{{3, 1, true}, {1, 2, false}}
 	want := map[[2]uint32]bool{}
 	for _, tr := range trees {
-		r, c := tr[0], tr[1]
+		r, c := tr.r, tr.c
 		for dr := uint32(0); dr < 2; dr++ {
 			for dc := uint32(0); dc < 2; dc++ {
 				want[[2]uint32{uint32(r) + dr, uint32(c) + dc}] = true
@@ -39,16 +47,16 @@ func TestTreeRootBlocksCanopyDoesNot(t *testing.T) {
 		if s.isTraversableAt(rp, x+8, y+16) {
 			t.Errorf("tree at (%d,%d): walking into the trunk should be blocked", r, c)
 		}
-		if !s.isTraversableAt(rp, x+8, y+8) {
+		if tr.openCanopy && !s.isTraversableAt(rp, x+8, y+8) {
 			t.Errorf("tree at (%d,%d): standing just behind the trunk, under the canopy, should be allowed", r, c)
 		}
 	}
 
-	// Their tiles reach the client marked to draw over characters (trees
-	// that overlap share a cell).
+	// Their tiles reach the client marked to draw over characters.
 	got := map[[2]uint32]bool{}
-	for _, l := range generateGridUpdate(s, rp).Layers {
-		for _, tl := range l.Tiles {
+	g := generateGridUpdate(s, rp)
+	for _, l := range g.Layers {
+		for _, tl := range messageLayerTiles(g, l) {
 			if tl.Above {
 				got[[2]uint32{tl.Row, tl.Col}] = true
 				if !want[[2]uint32{tl.Row, tl.Col}] {
@@ -61,20 +69,5 @@ func TestTreeRootBlocksCanopyDoesNot(t *testing.T) {
 		if !got[cell] {
 			t.Errorf("tree tile at (%d,%d) is not marked to draw over characters", cell[0], cell[1])
 		}
-	}
-
-	// Where two trees overlap (row 4, col 2) both keep their tile, stacked as
-	// Tiled draws them: the back tree's root first, then the front tree's
-	// canopy over it (grass_terrains tiles 218 and 199).
-	var stack []int32
-	for _, l := range generateGridUpdate(s, rp).Layers {
-		for _, tl := range l.Tiles {
-			if tl.Row == 4 && tl.Col == 2 && tl.Above {
-				stack = append(stack, tl.FrameIndex)
-			}
-		}
-	}
-	if len(stack) != 2 || stack[0] != 218 || stack[1] != 199 {
-		t.Fatalf("overlapping trees at (4,2): tiles bottom to top %v, want [218 199]", stack)
 	}
 }

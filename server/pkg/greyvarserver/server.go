@@ -4,6 +4,7 @@ import (
 	"net"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"net/http"
 	log "github.com/sirupsen/logrus"
@@ -58,6 +59,8 @@ type serverInterface struct {
 	sources map[string]string
 	// mode: the active game mode's Lua scripts (modes.go), nil for none.
 	mode *gameMode
+	// endless: worlds whose maps are generated as they are explored (endless.go).
+	endless map[string]*endlessWorld
 	// cameraMode: CAMERA_MODE, map-pan or continuous-pan (camera.go).
 	cameraMode string
 	// events: the core event bus (events.go); lastTickNs: when tick last ran.
@@ -81,6 +84,9 @@ type serverInterface struct {
 	lastEntityId int64;
 
 	frameTime int64;
+	// Slow-frame warnings (frame.go noteSlowFrame).
+	slowFrames        int
+	slowFrameLoggedAt time.Time
 }
 
 func (s *serverInterface) nextEntityId() int64 {
@@ -161,6 +167,7 @@ func newServer() *serverInterface {
 	if s.mode != nil && s.mode.manifest.World != "" {
 		s.defaultWorldId = s.mode.manifest.World
 	}
+	s.endlessMode() // a mode's endless world is the start world (endless.go)
 
 	if _, err := s.ensureWorldLoaded(s.defaultWorldId); err != nil {
 		log.Fatalf("Cannot load world %v: %v", s.defaultWorldId, err)
@@ -304,9 +311,9 @@ func (s *serverInterface) gridById(worldId string, gridId string) *gridfiles.Gri
 	return world.Grids[gridId]
 }
 
-// frameInterval is one server frame: a steady 15Hz, matching the client's
-// move rate (webclient MovementInput MOVE_INTERVAL_MS, GridScene
-// MOVE_DURATION_MS), so each frame carries one 6px step and movement is even.
+// frameInterval is one server frame: a steady 15Hz. A held move key walks
+// one 6px step every frame (MoveRequest.hold, frame.go), so the walking
+// pace is the server's and doesn't depend on how often the client sends.
 const frameInterval = time.Second / 15
 
 func (s *serverInterface) mainLoop() {
@@ -434,6 +441,10 @@ func (s *serverInterface) removePlayer(rp *RemotePlayer) {
 
 	s.publish(&Event{Name: "player_leave", Player: rp, World: rp.CurrentWorldId, Grid: rp.CurrentGridId})
 	s.saveProfile(rp)
+	if rp.out != nil {
+		close(rp.out) // its writer sends what's queued, then stops
+		rp.out = nil
+	}
 	delete(s.remotePlayers, key)
 	delete(s.entityInstances, rp.Entity.ServerId)
 	s.refreshPlates(rp.CurrentWorldId, rp.CurrentGridId)
@@ -452,11 +463,28 @@ func (s *serverInterface) removePlayer(rp *RemotePlayer) {
 	}).Info("Player disconnected")
 }
 
+// wsCompression is the websocket compression (permessage-deflate) offered
+// to clients; browsers accept it on their own. Frames are JSON and very
+// repetitive (a map's tiles repeat the same texture names): a seam
+// crossing's 276KB frame goes out as about 19KB. Context takeover keeps a
+// 32KB window per connection, so small position frames compress against
+// the ones before them; its cost is about 1.2MB per connection.
+// Compression runs in each player's writer goroutine (frame.go), not the
+// frame loop. GREYVAR_WS_COMPRESSION=off turns it off (e.g. to read frames
+// in a packet capture).
+func wsCompression() websocket.CompressionMode {
+	if strings.EqualFold(os.Getenv("GREYVAR_WS_COMPRESSION"), "off") {
+		return websocket.CompressionDisabled
+	}
+	return websocket.CompressionContextTakeover
+}
+
 func (server *serverInterface) handleConnection(w http.ResponseWriter, r *http.Request) {
 	log.Infof("New connection from %s", r.RemoteAddr)
 
 	client, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		OriginPatterns: []string{"*"},
+		OriginPatterns:  []string{"*"},
+		CompressionMode: wsCompression(),
 	})
 	if err != nil {
 		log.Warnf("websocket accept failed: %v", err)

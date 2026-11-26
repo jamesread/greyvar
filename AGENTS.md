@@ -21,8 +21,8 @@ Recipes and safe-editing rules: [res/sprites/README.md](res/sprites/README.md).
 
 ## Design
 
-New levels, puzzles, NPCs and systems follow the core design rules in [GDD.md](GDD.md) section 2
-(show the goal, problems not puzzles, no forced failure, multiple solutions, connected maps, ...).
+New levels, puzzles, NPCs and systems follow the core design rules in the [GDD](_bmad-output/planning-artifacts/gdds/gdd-Greyvar-2026-11-21/gdd.md) section
+"Core Design Rules" (show the goal, problems not puzzles, no forced failure, multiple solutions, connected maps, ...).
 Check a design against them and note any rule it breaks on purpose.
 
 ## Art

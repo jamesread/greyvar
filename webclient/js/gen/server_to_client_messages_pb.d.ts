@@ -930,9 +930,21 @@ export declare type GridLayer = Message<"greyvarproto.GridLayer"> & {
   kind: string;
 
   /**
+   * Sparse layers (crops) list their tiles.
+   *
    * @generated from field: repeated greyvarproto.Tile tiles = 3;
    */
   tiles: Tile[];
+
+  /**
+   * Map layers come as cells instead: rowCount * colCount numbers, row by
+   * row; 0 is an empty cell, n is Grid.palette[n - 1] at that cell. A map's
+   * tiles repeat a few looks hundreds of times, so this is a fraction of
+   * the size of listing them.
+   *
+   * @generated from field: repeated uint32 cells = 4;
+   */
+  cells: number[];
 };
 
 /**
@@ -977,6 +989,9 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
   title: string;
 
   /**
+   * The top tile of each cell, only for maps without layers (layers carry
+   * the tiles otherwise).
+   *
    * @generated from field: repeated greyvarproto.Tile tiles = 2;
    */
   tiles: Tile[];
@@ -1052,6 +1067,14 @@ export declare type Grid = Message<"greyvarproto.Grid"> & {
    * @generated from field: int32 originY = 14;
    */
   originY: number;
+
+  /**
+   * The distinct tiles of this map's layers (row and col unset), which
+   * GridLayer.cells refer to.
+   *
+   * @generated from field: repeated greyvarproto.Tile palette = 15;
+   */
+  palette: Tile[];
 };
 
 /**

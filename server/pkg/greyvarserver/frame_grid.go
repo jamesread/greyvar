@@ -3,9 +3,10 @@ package greyvarserver
 import (
 	"sort"
 
+	"github.com/jamesread/greyvar/datlib/gridfiles"
 	"github.com/jamesread/greyvar/datlib/tiled"
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
-	"github.com/jamesread/greyvar/datlib/gridfiles"
+	"google.golang.org/protobuf/proto"
 )
 
 func frameGridUpdates(s *serverInterface, p *RemotePlayer) {
@@ -23,7 +24,10 @@ func frameGridUpdates(s *serverInterface, p *RemotePlayer) {
 	}
 }
 
-func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
+func generateGridUpdate(s *serverInterface, p *RemotePlayer) *pb.Grid {
+	// Endless worlds: the maps around this one exist before it is sent
+	// (every path that sends a map, joining included, comes through here).
+	s.growEndless(p.CurrentWorldId, p.CurrentGridId)
 	g := gridMessage(s, p, p.CurrentWorldId, p.CurrentGridId)
 	if g == nil {
 		return nil
@@ -91,14 +95,18 @@ func gridMessage(s *serverInterface, p *RemotePlayer, worldId, gridId string) *p
 
 	defer s.addCropsToGridUpdate(gridToSend, worldId, gridId)
 
+	// Layers go as cells into a palette of the map's distinct tiles.
+	palette := newTilePalette()
+	cols := memGrid.ColCount
 	for li, layer := range memGrid.Layers {
 		netLayer := &pb.GridLayer{
-			Name: layer.Name,
-			Kind: string(layer.Kind),
+			Name:  layer.Name,
+			Kind:  string(layer.Kind),
+			Cells: make([]uint32, memGrid.RowCount*cols),
 		}
-		for row, cols := range layer.Tiles {
-			for col, tile := range cols {
-				if !tileVisibleToClient(tile) {
+		for row, rowTiles := range layer.Tiles {
+			for col, tile := range rowTiles {
+				if !tileVisibleToClient(tile) || row >= memGrid.RowCount || col >= cols {
 					continue
 				}
 				netTile := netTileFromMem(tile)
@@ -107,11 +115,12 @@ func gridMessage(s *serverInterface, p *RemotePlayer, worldId, gridId string) *p
 				if tile.NeedsWaterBelow && !memGrid.WaterBelow(li, row, col) {
 					netTile.Still = true
 				}
-				netLayer.Tiles = append(netLayer.Tiles, netTile)
+				netLayer.Cells[row*cols+col] = palette.index(netTile)
 			}
 		}
 		gridToSend.Layers = append(gridToSend.Layers, netLayer)
 	}
+	gridToSend.Palette = palette.tiles
 
 	for _, p := range memGrid.Props {
 		gridToSend.Props = append(gridToSend.Props, &pb.Prop{
@@ -135,15 +144,41 @@ func gridMessage(s *serverInterface, p *RemotePlayer, worldId, gridId string) *p
 		}
 	}
 
-	for _, pos := range memGrid.CellIterator() {
-		memTile := memGrid.TopTileAt(pos.Row, pos.Col)
-		if memTile == nil || !tileVisibleToClient(memTile) {
-			continue
+	// Maps without layers (old .grid maps) list their top tiles instead.
+	if len(memGrid.Layers) == 0 {
+		for _, pos := range memGrid.CellIterator() {
+			memTile := memGrid.TopTileAt(pos.Row, pos.Col)
+			if memTile == nil || !tileVisibleToClient(memTile) {
+				continue
+			}
+			gridToSend.Tiles = append(gridToSend.Tiles, netTileFromMem(memTile))
 		}
-		gridToSend.Tiles = append(gridToSend.Tiles, netTileFromMem(memTile))
 	}
 
 	return gridToSend
+}
+
+// tilePalette numbers a map's distinct tiles for GridLayer.cells.
+type tilePalette struct {
+	tiles []*pb.Tile
+	byKey map[string]uint32
+}
+
+func newTilePalette() *tilePalette { return &tilePalette{byKey: map[string]uint32{}} }
+
+// index is t's cell value (1-based) in the palette, adding it if new. The
+// cell's row and col are not part of the tile's look.
+func (p *tilePalette) index(t *pb.Tile) uint32 {
+	t.Row, t.Col = 0, 0
+	data, _ := proto.MarshalOptions{Deterministic: true}.Marshal(t)
+	key := string(data)
+	if n, ok := p.byKey[key]; ok {
+		return n
+	}
+	p.tiles = append(p.tiles, t)
+	n := uint32(len(p.tiles))
+	p.byKey[key] = n
+	return n
 }
 
 func netTileFromMem(memTile *gridfiles.Tile) *pb.Tile {

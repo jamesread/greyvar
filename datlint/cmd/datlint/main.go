@@ -28,6 +28,7 @@ func main() {
 	checks := lint.LintAll(lint.Options{DatDir: datDir, ResDir: resDir})
 	checks = append(checks, spriteChecks(resDir)...)
 	checks = append(checks, modeChecks(datDir)...)
+	checks = append(checks, biomeChecks(datDir, resDir)...)
 	errorCount, warnCount := 0, 0
 	for _, check := range checks {
 		errs, warns := printCheck(check)

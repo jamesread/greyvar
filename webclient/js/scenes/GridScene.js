@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { continuousPan } from '../cameraMode.js'
-import { initMovementInput, pollMovementInput, isMovementKeyDown } from '../MovementInput.js'
+import { initMovementInput, pollMovementInput, isMovementKeyDown, setGamepadDirection } from '../MovementInput.js'
 import { pollInteractInput } from '../InteractInput.js'
 import LayeredSprite from '../sprites/LayeredSprite.js'
 import OcclusionGhost from '../sprites/OcclusionGhost.js'
@@ -8,6 +8,9 @@ import { logGreyvar } from '../sceneDebug.js'
 import { facingFromState } from '../sprites/facing.js'
 import Tile from '../Tile.js'
 import { updateDebugPos } from '../debugPos.js'
+import { updateDebugFps } from '../debugFps.js'
+import { followStep } from '../follower.js'
+
 import { saveAppearance } from '../sprites/appearanceStore.js'
 import { indexTileAnimations, phaserTileAnimConfig, tileAnimKey, tileAnimStartFrame, syncedStartFrame } from '../tileAnimations.js'
 import { preloadRigs, getRig, sizeOf } from '../sprites/PlayerRig.js'
@@ -18,7 +21,37 @@ import { initClickToWalk } from '../ClickToWalk.js'
 import { darknessCells, lightRadius, DARK_CELL } from '../darkness.js'
 import { TILE_SIZE, ENTITY_SIZE, isCollisionDebugEnabled, refreshCollisionDebugOverlay, tileCollisionRectsWorld, entityCollisionRectsWorld, isLegacyTileBlocked } from '../collisionDebug.js'
 
-const MOVE_DURATION_MS = 67
+// Tiles a map-view job draws between checks of its frame budget.
+const VIEW_STEP_TILES = 48
+
+/** Run a map-view generator to the end and return its view. */
+function runSteps (steps) {
+  let r = steps.next()
+  while (!r.done) {
+    r = steps.next()
+  }
+  r.value.building = false
+  return r.value
+}
+
+/** A layer's tiles by "row,col". */
+function cellsByKey (layer) {
+  const out = new Map()
+  for (const t of layer?.tiles ?? []) {
+    out.set(`${t.row},${t.col}`, t)
+  }
+  return out
+}
+
+/** What a tile looks like (two tiles with the same identity draw the same). */
+function tileIdentity (t) {
+  if (t == null) {
+    return ''
+  }
+  return [t.textureName, t.atlasKey, t.frameIndex, t.textureHorizontalFlip, t.textureVerticalFlip,
+    t.textureRotation, t.above, t.noDraw, t.still].join('|')
+}
+
 // Warp (teleport / world load) fade through black: quick out, slightly softer in.
 export const WARP_FADE_OUT_MS = 120
 export const WARP_FADE_IN_MS = 160
@@ -320,9 +353,17 @@ export default class GridScene extends Phaser.Scene {
     this.updateSyncedTiles()
     this.cullMapViews()
     updateDebugPos(this)
+    updateDebugFps(this)
     this.updateOcclusionGhost()
 
     this.syncEntityLabels()
+
+    this.updateFollowers()
+    this.runViewJobs()
+
+    // Moves are held on the server: poll every frame so a transition (no
+    // moves taken) or a released key always tells it to stop.
+    pollMovementInput({ blocked: this.isScrollTransitioning || this.isWarping })
 
     if (this.isScrollTransitioning || this.isWarping) {
       return
@@ -336,7 +377,6 @@ export default class GridScene extends Phaser.Scene {
     }
 
     this.updateDarkness()
-    pollMovementInput()
     pollInteractInput()
     this.updateLocalPlayerIdleAnimation()
     this.updateGamepad()
@@ -371,18 +411,15 @@ export default class GridScene extends Phaser.Scene {
   updateGamepad() {
     // While a menu or dialog is open the gamepad drives it (ui/controller.js).
     if (this.input.gamepad.total === 0 || window.menuSystem?.isOpen?.()) {
+      setGamepadDirection(0, 0)
       return
     }
 
-    var pad = this.input.gamepad.getPad(0)
+    const pad = this.input.gamepad.getPad(0)
 
-    if (pad.axes.length) {
-      var x = pad.axes[6].getValue()
-      var y = pad.axes[7].getValue()
-
-      console.log(x, y)
-
-      window.serverConnection.sendMoveRequest({x: x, y: y})
+    // The d-pad joins the held direction (MovementInput.js).
+    if (pad?.axes?.length > 7) {
+      setGamepadDirection(pad.axes[6].getValue(), pad.axes[7].getValue())
     }
   }
 
@@ -553,10 +590,19 @@ export default class GridScene extends Phaser.Scene {
    * (server CAMERA_MODE) the maps around it, each at its place in the world.
    * Views are kept while they stay in the 3x3 around the player and
    * removed when they leave it; views off screen are hidden (cullMapViews).
-   * Crossing a seam only syncs the views: nothing already drawn moves.
+   *
+   * The current map is drawn live (tile changes patch it); neighbours are
+   * baked into one image each, unless they were live already (the map you
+   * just left stays as it is). Crossing a seam (sliced) must not cost a
+   * frame: nothing already drawn is rebuilt, a map you come back to is
+   * patched where its data changed, and new work (a live view for the map
+   * you walked onto, new neighbours to bake) is spread over frames
+   * (runViewJobs). Otherwise (a new scene, a scroll transition's end)
+   * everything is drawn at once.
    */
-  renderGrid () {
+  renderGrid ({ sliced = false } = {}) {
     this.mapViews = this.mapViews ?? new Map()
+    this.viewJobs = this.viewJobs ?? new Map()
     const want = this.wantedMapViews()
     const ids = new Set(want.map((w) => w.id))
     for (const [id, view] of this.mapViews) {
@@ -565,24 +611,158 @@ export default class GridScene extends Phaser.Scene {
         this.mapViews.delete(id)
       }
     }
-    for (const w of want) {
-      const view = this.mapViews.get(w.id)
-      // The current map is redrawn from its fresh data (crops may have
-      // grown); baked neighbours drawn before stay as they are.
-      if (view != null && !w.current && view.bakedKey != null && view.x === w.x && view.y === w.y) {
-        continue
+    for (const id of [...this.viewJobs.keys()]) {
+      if (!ids.has(id)) {
+        this.cancelViewJob(id)
       }
-      if (view != null) {
-        this.destroyMapView(view)
-      }
-      this.mapViews.set(w.id, this.buildMapView(w))
     }
+    for (const w of want) {
+      let view = this.mapViews.get(w.id)
+      const samePlace = view != null && view.x === w.x && view.y === w.y
+      if (samePlace && !w.current) {
+        continue // a neighbour, live or baked: kept as it is
+      }
+      if (samePlace && view.live && this.patchMapView(view, w.grid)) {
+        continue // the current map, live already: patched to its fresh data
+      }
+      if (view != null && !samePlace) {
+        this.destroyMapView(view)
+        this.mapViews.delete(w.id)
+        view = null
+      }
+      this.cancelViewJob(w.id)
+      const steps = w.current ? this.liveMapViewSteps(w) : this.bakedMapViewSteps(w)
+      if (sliced) {
+        // The baked view (if any) stands in until the live one is ready.
+        this.viewJobs.set(w.id, { steps, current: w.current, w, view: null })
+      } else {
+        if (view != null) {
+          this.destroyMapView(view)
+        }
+        const built = runSteps(steps)
+        this.setMapViewVisible(built, true)
+        this.mapViews.set(w.id, built)
+      }
+    }
+    this.syncMapViewState()
+  }
+
+  /** currentMapView, gridLayers, prop and above lists from the views now shown. */
+  syncMapViewState () {
+    const want = this.wantedMapViews()
     const current = this.mapViews.get(want[0].id)
     this.currentMapView = current
-    this.gridLayers = current.layers
+    // Tile changes wait (onTileChange queues them) while the current map is
+    // still being drawn live.
+    this.gridLayers = current?.live ? current.layers : null
     this.propImages = [...this.mapViews.values()].flatMap((v) => v.props)
     this.aboveCells = new Set([...this.mapViews.values()].flatMap((v) => [...v.aboveKeys]))
     this.cullMapViews(true)
+  }
+
+  /**
+   * Each frame: advance the pending map-view jobs (renderGrid sliced) for a
+   * few milliseconds, the current map's first, then the nearest neighbour.
+   */
+  runViewJobs (budgetMs = 4) {
+    if (this.viewJobs == null || this.viewJobs.size === 0) {
+      return
+    }
+    const until = performance.now() + budgetMs
+    while (this.viewJobs.size > 0 && performance.now() < until) {
+      const [id, job] = this.nextViewJob()
+      const r = job.steps.next()
+      job.view = r.value ?? job.view
+      if (!r.done) {
+        continue
+      }
+      this.viewJobs.delete(id)
+      const old = this.mapViews.get(id)
+      if (old != null && old !== job.view) {
+        this.destroyMapView(old)
+      }
+      job.view.building = false
+      this.setMapViewVisible(job.view, true) // the cull below hides it if off screen
+      this.mapViews.set(id, job.view)
+      this.syncMapViewState()
+      if (job.current) {
+        this.flushPendingTileChanges()
+      }
+    }
+  }
+
+  nextViewJob () {
+    let best = null
+    let bestD = Infinity
+    const cam = this.cameras.main
+    const cx = cam.midPoint?.x ?? 0
+    const cy = cam.midPoint?.y ?? 0
+    for (const entry of this.viewJobs) {
+      const job = entry[1]
+      if (job.current) {
+        return entry
+      }
+      const d = Math.hypot(job.w.x + 128 - cx, job.w.y + 128 - cy)
+      if (d < bestD) {
+        best = entry
+        bestD = d
+      }
+    }
+    return best
+  }
+
+  cancelViewJob (id) {
+    const job = this.viewJobs?.get(id)
+    if (job == null) {
+      return
+    }
+    this.viewJobs.delete(id)
+    job.steps.return()
+    if (job.view != null) {
+      this.destroyMapView(job.view)
+    }
+  }
+
+  /**
+   * Bring a live view up to date with fresh map data by redrawing only the
+   * cells that differ. False when it can't (layers or props changed, or a
+   * tile drawn over characters is involved): the view is then rebuilt.
+   */
+  patchMapView (view, grid) {
+    const before = view.grid
+    if (before == null || !(before.layers?.length > 0) || !(grid.layers?.length > 0)) {
+      return false
+    }
+    if (before.layers.map((l) => l.name).join('\n') !== grid.layers.map((l) => l.name).join('\n') ||
+      JSON.stringify(before.props ?? []) !== JSON.stringify(grid.props ?? [])) {
+      return false
+    }
+    const changes = []
+    for (let i = 0; i < grid.layers.length; i++) {
+      const was = cellsByKey(before.layers[i])
+      const now = cellsByKey(grid.layers[i])
+      for (const key of new Set([...was.keys(), ...now.keys()])) {
+        const a = was.get(key)
+        const b = now.get(key)
+        if (tileIdentity(a) === tileIdentity(b)) {
+          continue
+        }
+        if (a?.above || b?.above) {
+          return false
+        }
+        changes.push({ name: grid.layers[i].name, key, tile: b })
+      }
+    }
+    for (const c of changes) {
+      const entry = this.viewLayer(view, c.name)
+      entry.cells.get(c.key)?.destroy()
+      entry.cells.delete(c.key)
+      if (c.tile != null) {
+        this.renderTileInto(entry, c.tile, view)
+      }
+    }
+    view.grid = grid
+    return true
   }
 
   /** The maps to show: [{id, grid, x, y, current}], current first. */
@@ -601,11 +781,8 @@ export default class GridScene extends Phaser.Scene {
     return out
   }
 
-  buildMapView ({ id, grid, x, y, current }) {
-    if (!current) {
-      return this.buildBakedMapView({ id, grid, x, y })
-    }
-    const view = {
+  newMapView ({ id, grid, x, y }, live) {
+    return {
       id,
       x,
       y,
@@ -616,24 +793,53 @@ export default class GridScene extends Phaser.Scene {
       above: [],
       aboveKeys: new Set(),
       props: [],
-      visible: true
+      visible: true,
+      live,
+      grid,
+      // While a job draws it (renderGrid sliced), nothing it makes shows.
+      building: true
     }
+  }
+
+  /** The current map drawn tile by tile, as steps (yields the view as it goes). */
+  * liveMapViewSteps (w) {
+    const { grid, x, y } = w
+    const view = this.newMapView(w, true)
+    yield view
+    let n = 0
     if (grid.layers?.length > 0) {
       for (const layerDef of grid.layers) {
         const entry = this.viewLayer(view, layerDef.name)
         for (const tile of layerDef.tiles ?? []) {
           this.renderTileInto(entry, tile, view)
+          this.hideWhileBuilding(view)
+          if (++n % VIEW_STEP_TILES === 0) {
+            yield view
+          }
         }
       }
     } else {
       view.base = this.add.layer()
+      view.base.setVisible(false)
       this.layerGrid.add(view.base)
       this.renderTiles(grid.allTiles(), this.viewTileOpts(view, view.base))
+      this.hideWhileBuilding(view)
     }
     for (const prop of grid.props ?? []) {
       this.addPropImage(prop, x, y, view.props)
     }
+    this.hideWhileBuilding(view)
     return view
+  }
+
+  // Objects a building view has made so far stay hidden until it is shown.
+  hideWhileBuilding (view) {
+    for (const o of view.above) {
+      o.setVisible(false)
+    }
+    for (const o of view.props) {
+      o.setVisible(false)
+    }
   }
 
   viewTileOpts (view, layer) {
@@ -644,6 +850,9 @@ export default class GridScene extends Phaser.Scene {
     let entry = view.layers.get(name)
     if (entry == null) {
       const layer = this.add.layer()
+      if (view.building) {
+        layer.setVisible(false)
+      }
       this.layerGrid.add(layer)
       entry = { layer, cells: new Map() }
       view.layers.set(name, entry)
@@ -655,46 +864,46 @@ export default class GridScene extends Phaser.Scene {
    * A neighbouring map, baked: its still tiles are drawn once into a
    * texture and shown as one image (hundreds of tile objects become one).
    * Animated tiles (water), tiles drawn over characters and props stay
-   * live. Neighbours only change by being redrawn when you cross to them.
+   * live. As steps (yields the view as it goes), like liveMapViewSteps.
    */
-  buildBakedMapView ({ id, grid, x, y }) {
-    const view = {
-      id,
-      x,
-      y,
-      w: (grid.colCount ?? 16) * 16,
-      h: (grid.rowCount ?? 16) * 16,
-      layers: new Map(),
-      base: null,
-      above: [],
-      aboveKeys: new Set(),
-      props: [],
-      visible: true
-    }
+  * bakedMapViewSteps (w) {
+    const { id, grid, x, y } = w
+    const view = this.newMapView(w, false)
     const still = this.make.container({ x: 0, y: 0 }, false)
     view.base = this.add.layer() // animated tiles
+    view.base.setVisible(false)
     this.layerGrid.add(view.base)
-    const opts = { ...this.viewTileOpts(view, still), animLayer: view.base }
-    const tiles = grid.layers?.length > 0 ? grid.layers.flatMap((l) => l.tiles ?? []) : grid.allTiles()
-    this.renderTiles(tiles, opts)
-    this.bakeCount = (this.bakeCount ?? 0) + 1
-    const key = `mapbake:${id}:${this.bakeCount}`
-    const dt = this.textures.addDynamicTexture(key, view.w, view.h)
-    if (dt != null) {
-      dt.draw(still, -x, -y)
-      // (No setFilter here: on a dynamic texture it clears what was drawn;
-      // the game's pixelArt setting already filters NEAREST.)
-      dt.render()
-      const img = this.add.image(x, y, key).setOrigin(0)
-      img.setVertexRoundMode('off')
-      this.layerGrid.addAt(img, 0)
-      view.bakedImage = img
-      view.bakedKey = key
+    yield view
+    try {
+      const opts = { ...this.viewTileOpts(view, still), animLayer: view.base }
+      const tiles = grid.layers?.length > 0 ? grid.layers.flatMap((l) => l.tiles ?? []) : grid.allTiles()
+      for (let i = 0; i < tiles.length; i += VIEW_STEP_TILES) {
+        this.renderTiles(tiles.slice(i, i + VIEW_STEP_TILES), opts)
+        this.hideWhileBuilding(view)
+        yield view
+      }
+      this.bakeCount = (this.bakeCount ?? 0) + 1
+      const key = `mapbake:${id}:${this.bakeCount}`
+      const dt = this.textures.addDynamicTexture(key, view.w, view.h)
+      if (dt != null) {
+        dt.draw(still, -x, -y)
+        // (No setFilter here: on a dynamic texture it clears what was drawn;
+        // the game's pixelArt setting already filters NEAREST.)
+        dt.render()
+        const img = this.add.image(x, y, key).setOrigin(0)
+        img.setVertexRoundMode('off')
+        img.setVisible(false)
+        this.layerGrid.addAt(img, 0)
+        view.bakedImage = img
+        view.bakedKey = key
+      }
+    } finally {
+      still.destroy(true)
     }
-    still.destroy(true)
     for (const prop of grid.props ?? []) {
       this.addPropImage(prop, x, y, view.props)
     }
+    this.hideWhileBuilding(view)
     return view
   }
 
@@ -714,6 +923,9 @@ export default class GridScene extends Phaser.Scene {
 
   /** Drop every map view (a scroll transition or a new scene redraws). */
   clearMapViews () {
+    for (const id of [...(this.viewJobs?.keys() ?? [])]) {
+      this.cancelViewJob(id)
+    }
     for (const view of this.mapViews?.values() ?? []) {
       this.destroyMapView(view)
     }
@@ -743,18 +955,22 @@ export default class GridScene extends Phaser.Scene {
       if (visible === view.visible && !force) {
         continue
       }
-      view.visible = visible
-      for (const { layer } of view.layers.values()) {
-        layer.setVisible(visible)
-      }
-      view.base?.setVisible(visible)
-      view.bakedImage?.setVisible(visible)
-      for (const o of view.above) {
-        o.setVisible(visible)
-      }
-      for (const o of view.props) {
-        o.setVisible(visible)
-      }
+      this.setMapViewVisible(view, visible)
+    }
+  }
+
+  setMapViewVisible (view, visible) {
+    view.visible = visible
+    for (const { layer } of view.layers.values()) {
+      layer.setVisible(visible)
+    }
+    view.base?.setVisible(visible)
+    view.bakedImage?.setVisible(visible)
+    for (const o of view.above) {
+      o.setVisible(visible)
+    }
+    for (const o of view.props) {
+      o.setVisible(visible)
     }
   }
 
@@ -1043,13 +1259,13 @@ export default class GridScene extends Phaser.Scene {
       this.awaitingMapTextures = true
       this.load.once('complete', () => {
         this.awaitingMapTextures = false
-        this.renderGrid()
+        this.renderGrid({ sliced: true })
         this.flushPendingTileChanges()
       })
       this.load.start()
       return true
     }
-    this.renderGrid()
+    this.renderGrid({ sliced: true })
     this.flushPendingTileChanges()
     if (isCollisionDebugEnabled()) {
       refreshCollisionDebugOverlay()
@@ -1078,10 +1294,7 @@ export default class GridScene extends Phaser.Scene {
     this.pendingTransitionDespawns = []
 
     const localEnt = this.localPlayerEntity()
-    if (localEnt?.moveTween != null) {
-      localEnt.moveTween.stop()
-      localEnt.moveTween = null
-    }
+    this.stopFollowing(localEnt)
 
     this.activeTransition = {
       newGrid,
@@ -1390,10 +1603,7 @@ export default class GridScene extends Phaser.Scene {
       y: entpos.y + this.activeTransition.deltaY
     }
 
-    if (ent.moveTween != null) {
-      ent.moveTween.stop()
-      ent.moveTween = null
-    }
+    this.stopFollowing(ent)
 
     return true
   }
@@ -1531,7 +1741,7 @@ export default class GridScene extends Phaser.Scene {
     }
     // Moved by the server (click-to-walk, a portal's pull or push): keep
     // walking until the moves stop.
-    if (ent.moveTween != null || this.time.now - (ent.lastMovedAt ?? -Infinity) < 150) {
+    if (ent.following || this.time.now - (ent.lastMovedAt ?? -Infinity) < 150) {
       return
     }
     // Seated (server sit.go): stay in the sit pose until the server says.
@@ -1561,36 +1771,51 @@ export default class GridScene extends Phaser.Scene {
     if (img.x === x && img.y === y) {
       return
     }
-    // Positions are re-sent every frame: one we are already sliding to is not
+    // Positions are re-sent every frame: one we are already walking to is not
     // a new step (it would restart the walk over e.g. an NPC turning to talk).
-    if (ent.moveTween != null && ent.moveTarget?.x === x && ent.moveTarget?.y === y) {
+    if (ent.following && ent.moveTarget?.x === x && ent.moveTarget?.y === y) {
       return
     }
     ent.moveTarget = { x, y }
     ent.lastMovedAt = this.time.now
 
-    const fromX = img.x
-    const fromY = img.y
-
     if (ent.definition === 'player' || img.playState != null) {
-      this.playWalkAnimation(img, fromX, fromY, x, y)
+      this.playWalkAnimation(img, img.x, img.y, x, y)
     }
 
-    if (ent.moveTween != null) {
-      ent.moveTween.stop()
-      ent.moveTween = null
-    }
+    // The sprite walks there at the server's pace (updateFollowers).
+    ent.following = true
+    this.followers = this.followers ?? new Set()
+    this.followers.add(ent)
+  }
 
-    ent.moveTween = this.tweens.add({
-      targets: img,
-      x,
-      y,
-      duration: MOVE_DURATION_MS,
-      ease: 'Linear',
-      onComplete: () => {
-        ent.moveTween = null
+  /** Each frame: move every following sprite towards its server position (follower.js). */
+  updateFollowers () {
+    if (this.followers == null || this.followers.size === 0) {
+      return
+    }
+    const dt = this.game?.loop?.delta ?? 16.7
+    for (const ent of this.followers) {
+      const img = ent.img
+      if (img == null || !img.active || ent.moveTarget == null) {
+        this.stopFollowing(ent)
+        continue
       }
-    })
+      const next = followStep(img, ent.moveTarget, dt)
+      img.setPosition(next.x, next.y)
+      if (next.done) {
+        this.stopFollowing(ent)
+      }
+    }
+  }
+
+  /** Stop an entity's sprite where it is (transitions take it over). */
+  stopFollowing (ent) {
+    if (ent == null) {
+      return
+    }
+    ent.following = false
+    this.followers?.delete(ent)
   }
 
   onEntityPosition (entpos) {

@@ -9,7 +9,7 @@ A game mode is a directory of Lua scripts the server runs with the core game
 With no mode the game runs as usual. A mode directory holds:
 
 - `mode.yml`: `title`, `description`, and optionally `world` (the world
-  players start in).
+  players start in) or `endless` (start in an endless world, below).
 - `main.lua`: run once the world is loaded; then `mode_start` is raised.
 - other `<name>.lua` files, loaded with `require("<name>")`.
 
@@ -44,6 +44,7 @@ with `name` and whichever of these the event has: `player` and `entity`
 | `entity_state` | an entity changes state (lever, door, chest) | `entity`, `state`, `old` |
 | `dialog_choice` | a player picks a dialog option | `player`, `entity`, `choice`, `speaker`, `node` |
 | `rift_entered` / `rift_cleared` / `rift_left` | the rift lifecycle | `player`, `world`, `level` |
+| `map_generated` | a map of an endless world joins the live world | `world`, `grid`, `state` (`"new"` the first time ever, `"saved"` when read back from disk after a restart) |
 
 `ev.player`: `id`, `name`, `world`, `grid`, `x`, `y` (cells).
 `ev.entity`: `id` (its map `id` property, else a number), `type`, `state`,
@@ -157,6 +158,43 @@ it; if it has closed, `r:enter` generates it again from the same seed. The
 table also has `world`, `level`, `seed`, `rooms`, `mechanics` and `steps`
 (the length of the solution).
 
+### Endless worlds
+
+A world with no edge: maps are generated from a **biome** as players come
+near them. Ask for one in `mode.yml`; it becomes the start world:
+
+```yaml
+endless:
+  biome: meadow   # server/dat/biomes/meadow.yml
+  seed: 0         # 0: random the first time, then kept
+```
+
+Arriving on a map makes sure all eight maps around it exist, so every edge
+leads somewhere (in `continuous-pan` too). Maps are `row.col.tmj` at any
+coordinates, negative included; `0.0.tmj` holds the spawn. The world is
+`endless_<mode>`, saved in `$GREYVAR_STATE_DIR/endless/endless_<mode>/` with
+its biome and seed, so the land is the same after a restart (delete that
+directory for a new world). It can't be reloaded with `world-reload`.
+
+Use `map_generated` to furnish maps, e.g. `greyvar.spawn{world = ev.world,
+grid = ev.grid, ...}`. Spawned entities aren't saved, so do it for `"saved"`
+maps too.
+
+A biome (`server/dat/biomes/<name>.yml`) is the world generator's terrain
+settings:
+
+| Key | Is |
+|---|---|
+| `title` | the world's title |
+| `tileset`, `wangset` | a `.tsx` in `res/img/textures/tilesets` and its corner wangset (default `terrains`) |
+| `terrains` | wangset colours, bottom first (e.g. `[water, sand, grass]`) |
+| `thresholds` | one fewer than `terrains`, ascending: noise (about -0.5..0.5) cut-offs between them |
+| `scale` | tiles per noise unit; larger gives broader land and water |
+| `map_size` | tiles per map side (default 16) |
+| `spawn_terrain` | terrain the spawn goes on (default: the top one) |
+| `decor` | `{tileset, terrain, density}`: flowers scattered on a terrain |
+| `entities` | `[{type, terrain, per_map}]`: entdefs scattered on each map |
+
 ### Quests
 
 `require("quests")` loads the quest library that ships with the server
@@ -212,14 +250,17 @@ track their own goals.
 |---|---|
 | `island_tour` | a quest chain across the hub's maps: talk, area, collect, take, rewards, follow-on quests, a rift step |
 | `rift_trials` | a ladder of fixed-seed generated rifts offered by a marker beside the portal: areas, dialogs, `greyvar.generate`, player state |
+| `exploration` | an endless meadow generated as you walk, with no win condition: `endless`, a biome, `map_generated`, a hand-kept Quests entry |
 
-Run one with `GREYVAR_GAME_MODE=island_tour` (or `rift_trials`) when
-starting the server. Their markers (`beach` on 1.0, `trials` on 1.1) are in
+Run one with `GREYVAR_GAME_MODE=island_tour` (or `rift_trials`,
+`exploration`) when starting the server. Their markers (`beach` on 1.0, `trials` on 1.1) are in
 the isleOfStarting maps.
 
 ## Checking a mode
 
 `make datlint` checks each mode: `mode.yml` parses and has a title, the
-start world exists, `main.lua` exists and every `.lua` file parses. Design
+start world (or endless biome) exists, `main.lua` exists and every `.lua`
+file parses. It checks biomes too: thresholds match terrains, the tilesets
+and scattered entdefs exist. Design
 checks are by hand: hold a mode's quests and puzzles to GDD section 2, and
 note any rule a mode breaks on purpose at the top of its `main.lua`.
