@@ -24,7 +24,10 @@ func frameGridUpdates(s *serverInterface, p *RemotePlayer) {
 	}
 }
 
-func generateGridUpdate(s *serverInterface, p *RemotePlayer) (*pb.Grid) {
+func generateGridUpdate(s *serverInterface, p *RemotePlayer) *pb.Grid {
+	// Endless worlds: the maps around this one exist before it is sent
+	// (every path that sends a map, joining included, comes through here).
+	s.growEndless(p.CurrentWorldId, p.CurrentGridId)
 	g := gridMessage(s, p, p.CurrentWorldId, p.CurrentGridId)
 	if g == nil {
 		return nil

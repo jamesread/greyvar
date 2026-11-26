@@ -1,0 +1,23 @@
+# Meadow: rolling grass with sandy-shored ponds. An endless world's terrain
+# (server/pkg/greyvarserver/endless.go); used by the exploration mode.
+#
+# Terrains are wangset colours in the tileset, bottom first. Noise runs
+# roughly -0.5..0.5: below -0.3 is water, then sand to -0.2, then grass, so
+# water is ponds and lakes rather than seas and the land stays connected
+# (GDD rule: connected maps, no forced failure).
+title: Meadow
+tileset: grass_terrains.tsx
+wangset: terrains
+terrains: [water, sand, grass]
+thresholds: [-0.3, -0.2]
+scale: 12          # tiles per noise unit: larger gives broader features
+map_size: 16       # tiles per side, like the hand-made maps
+spawn_terrain: grass
+decor:
+  tileset: flora.tsx
+  terrain: grass
+  density: 0.08
+# Scattered on whole cells of a terrain, per map (fewer if there's no room).
+entities:
+  - {type: deposit_wood, terrain: grass, per_map: 1}
+  - {type: deposit_stone, terrain: grass, per_map: 1}

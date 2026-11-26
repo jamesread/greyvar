@@ -41,6 +41,15 @@ type modeManifest struct {
 	Description string `yaml:"description"`
 	// World is the world players start in ("" keeps the server's default).
 	World string `yaml:"world"`
+	// Endless, if set, starts players in an endless world of this biome
+	// instead (endless.go).
+	Endless *endlessSpec `yaml:"endless"`
+}
+
+// endlessSpec is mode.yml's endless block.
+type endlessSpec struct {
+	Biome string `yaml:"biome"`
+	Seed  int64  `yaml:"seed"` // 0: random the first time, then kept
 }
 
 type gameMode struct {
@@ -61,6 +70,8 @@ type gameMode struct {
 	nextRift int
 	// callDepth: script calls in progress (nested through events).
 	callDepth int
+	// started: main.lua has run and mode_start was raised.
+	started bool
 }
 
 func modesDir() string {
@@ -107,7 +118,14 @@ func (s *serverInterface) startGameMode() {
 		return
 	}
 	s.callLua("main.lua", fn)
+	m.started = true
 	s.publish(&Event{Name: "mode_start"})
+	// Maps of endless worlds made before the scripts were listening.
+	for id := range s.endless {
+		for gridId := range s.loadedWorlds[id].Grids {
+			s.publish(&Event{Name: "map_generated", World: id, Grid: gridId, State: "new"})
+		}
+	}
 }
 
 // newLuaState builds the sandboxed state with the greyvar API.

@@ -30,6 +30,15 @@ How it works:
 
 Run `./world-generator -h` for all flags.
 
+## Endless worlds
+
+`gridgen.NewEndless(cfg)` loads a config once and `Map(dir, row, col, spawn)`
+writes any one map, at any coordinates (negative too). Noise is sampled at
+absolute positions and each map's corners are fixed up with 8 tiles of
+padding round it, so maps made separately meet seamlessly. The server uses
+this for game modes' endless worlds (`server/dat/modes/README.md`, biomes in
+`server/dat/biomes`).
+
 ## Puzzles
 
 `world-generator puzzle` writes a one-map puzzle world: two to four stone

@@ -59,6 +59,8 @@ type serverInterface struct {
 	sources map[string]string
 	// mode: the active game mode's Lua scripts (modes.go), nil for none.
 	mode *gameMode
+	// endless: worlds whose maps are generated as they are explored (endless.go).
+	endless map[string]*endlessWorld
 	// cameraMode: CAMERA_MODE, map-pan or continuous-pan (camera.go).
 	cameraMode string
 	// events: the core event bus (events.go); lastTickNs: when tick last ran.
@@ -165,6 +167,7 @@ func newServer() *serverInterface {
 	if s.mode != nil && s.mode.manifest.World != "" {
 		s.defaultWorldId = s.mode.manifest.World
 	}
+	s.endlessMode() // a mode's endless world is the start world (endless.go)
 
 	if _, err := s.ensureWorldLoaded(s.defaultWorldId); err != nil {
 		log.Fatalf("Cannot load world %v: %v", s.defaultWorldId, err)

@@ -28,6 +28,7 @@ func (s *serverInterface) frame() {
 	s.tickTimers(nowMs())
 
 	s.sweepSavedRifts(time.Unix(0, s.frameTime))
+	s.mountEndlessMaps() // maps prepared in the background (endless.go)
 	tTicks := time.Now()
 
 	s.createServerUpdates();

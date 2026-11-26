@@ -26,9 +26,24 @@ type cellPos struct {
 	row, col int
 }
 
-// Generate builds a Tiled world (.world + one .tmj per map) from noise, using
-// the tiles a .tsx wangset declares for each configured terrain.
-func Generate(cfg *GenerationConfig) (*Result, error) {
+// prepared is everything a config needs loaded once (tileset palette, faces,
+// decor) before maps are built, whether a bounded world (Generate) or one
+// map at a time (Endless).
+type prepared struct {
+	cfg          *GenerationConfig
+	palette      *Palette
+	faces        map[int]tiled.FaceBelow
+	spawnLevel   int
+	entityLevels []int
+	decor        *decorTileset
+	decorLevel   int
+	decorFirst   int
+	// quiet: endless worlds make maps forever; a map short of cells for its
+	// scattered entities is normal there, not worth a warning.
+	quiet bool
+}
+
+func prepare(cfg *GenerationConfig) (*prepared, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
@@ -43,68 +58,126 @@ func Generate(cfg *GenerationConfig) (*Result, error) {
 		log.Warnf("cannot check tileset image for blank tiles: %v", err)
 	}
 
-	palette, err := LoadPalette(ws, cfg.Terrains, blank)
-	if err != nil {
+	p := &prepared{cfg: cfg}
+	if p.palette, err = LoadPalette(ws, cfg.Terrains, blank); err != nil {
 		return nil, err
 	}
-	faces, err := tiled.FacesBelow(cfg.TilesetPath)
-	if err != nil {
+	if p.faces, err = tiled.FacesBelow(cfg.TilesetPath); err != nil {
 		return nil, err
 	}
-	if len(palette.Stale) > 0 {
+	if len(p.palette.Stale) > 0 {
 		log.Warnf("%s: wangset %q tags tiles %v but they are blank in the image; ignoring them (stale terrain data in the .tsx)",
-			filepath.Base(cfg.TilesetPath), cfg.WangSet, palette.Stale)
+			filepath.Base(cfg.TilesetPath), cfg.WangSet, p.palette.Stale)
 	}
-	for level := 1; level < palette.Levels(); level++ {
-		if missing := palette.MissingMasks(level); len(missing) > 0 {
+	for level := 1; level < p.palette.Levels(); level++ {
+		if missing := p.palette.MissingMasks(level); len(missing) > 0 {
 			log.Infof("terrain %q has no tile for corners %v; those patterns will be filled in", cfg.Terrains[level], missing)
 		}
 	}
 
-	spawnLevel, ok := palette.LevelOf(cfg.SpawnTerrain)
-	if !ok {
+	var ok bool
+	if p.spawnLevel, ok = p.palette.LevelOf(cfg.SpawnTerrain); !ok {
 		return nil, fmt.Errorf("spawn terrain %q is not one of %v", cfg.SpawnTerrain, cfg.Terrains)
 	}
 
-	entityLevels := make([]int, len(cfg.Entities))
+	p.entityLevels = make([]int, len(cfg.Entities))
 	for i, ep := range cfg.Entities {
-		level, ok := palette.LevelOf(ep.Terrain)
+		level, ok := p.palette.LevelOf(ep.Terrain)
 		if !ok {
 			return nil, fmt.Errorf("entity %q terrain %q is not one of %v", ep.Definition, ep.Terrain, cfg.Terrains)
 		}
-		entityLevels[i] = level
+		p.entityLevels[i] = level
 		warnUnknownEntdef(cfg.EntdefsDir, ep.Definition)
 	}
 
-	tilesetSource, err := relativeSlashPath(cfg.OutDir, cfg.TilesetPath)
-	if err != nil {
-		return nil, err
-	}
-
-	var decor *decorTileset
-	var decorSource string
-	decorLevel, decorFirst := 0, 0
 	if cfg.DecorTilesetPath != "" && cfg.DecorDensity > 0 {
-		if decor, err = loadDecorTileset(cfg.DecorTilesetPath); err != nil {
+		if p.decor, err = loadDecorTileset(cfg.DecorTilesetPath); err != nil {
 			return nil, err
 		}
 		terrain := cfg.DecorTerrain
 		if terrain == "" {
 			terrain = cfg.SpawnTerrain
 		}
-		var ok bool
-		if decorLevel, ok = palette.LevelOf(terrain); !ok {
+		if p.decorLevel, ok = p.palette.LevelOf(terrain); !ok {
 			return nil, fmt.Errorf("decor terrain %q is not one of %v", terrain, cfg.Terrains)
 		}
 		count, err := tsxTileCount(cfg.TilesetPath)
 		if err != nil {
 			return nil, err
 		}
-		decorFirst = 1 + count
-		if decorSource, err = relativeSlashPath(cfg.OutDir, cfg.DecorTilesetPath); err != nil {
-			return nil, err
+		p.decorFirst = 1 + count
+	}
+	return p, nil
+}
+
+// writeMap builds one map from m (field, offset, rng set), adds objects,
+// the spawn marker (if spawn), scattered entities and decor, and writes it
+// to outDir/name. It returns the cells each level fills fully.
+func (p *prepared) writeMap(m *mapBuilder, outDir, name string, objects []Object, spawn bool, cellsByLevel []int) error {
+	cfg := p.cfg
+	tilesetSource, err := relativeSlashPath(outDir, cfg.TilesetPath)
+	if err != nil {
+		return err
+	}
+	m.cfg, m.palette, m.faces = cfg, p.palette, p.faces
+
+	doc := m.build(tilesetSource, cellsByLevel)
+	used := map[cellPos]bool{}
+
+	for _, o := range objects {
+		pos := cellPos{o.Row, o.Col}
+		used[pos] = true
+		m.addObjectWithProps(o.Type, o.Name, pos, o.Props)
+	}
+
+	if spawn {
+		if pos, ok := m.spawnCell(p.spawnLevel); ok {
+			used[pos] = true
+			m.addObject("spawn", "spawn", pos)
+		} else {
+			log.Warnf("%s has no all-%s cell for a spawn marker; the server will use the map centre", name, cfg.SpawnTerrain)
 		}
 	}
+
+	for i, ep := range cfg.Entities {
+		placed := m.scatter(ep.Definition, p.entityLevels[i], ep.PerMap, used)
+		if placed < ep.PerMap && !p.quiet {
+			log.Warnf("%s: placed %d/%d %s (not enough all-%s cells)", name, placed, ep.PerMap, ep.Definition, ep.Terrain)
+		}
+	}
+
+	if p.decor != nil {
+		if data := m.decorLayer(p.decorLevel, cfg.DecorDensity, p.decor, p.decorFirst, used); data != nil {
+			decorSource, err := relativeSlashPath(outDir, cfg.DecorTilesetPath)
+			if err != nil {
+				return err
+			}
+			doc.Layers = append(doc.Layers, tmjLayer{
+				ID: len(doc.Layers) + 1, Type: "tilelayer", Name: "decor",
+				Width: cfg.MapCols, Height: cfg.MapRows, Data: data, Opacity: 1, Visible: true,
+			})
+			doc.Tilesets = append(doc.Tilesets, tmjTileset{FirstGID: p.decorFirst, Source: decorSource})
+		}
+	}
+
+	doc.Layers = append(doc.Layers, m.objectLayer(len(doc.Layers)+1))
+	doc.NextLayerID = len(doc.Layers) + 1
+	doc.NextObjectID = len(m.objects) + 1
+
+	if err := writeJSON(filepath.Join(outDir, name), doc); err != nil {
+		return fmt.Errorf("write %s: %w", name, err)
+	}
+	return nil
+}
+
+// Generate builds a Tiled world (.world + one .tmj per map) from noise, using
+// the tiles a .tsx wangset declares for each configured terrain.
+func Generate(cfg *GenerationConfig) (*Result, error) {
+	p, err := prepare(cfg)
+	if err != nil {
+		return nil, err
+	}
+	palette := p.palette
 
 	var field *cornerField
 	if cfg.Field != nil {
@@ -116,7 +189,7 @@ func Generate(cfg *GenerationConfig) (*Result, error) {
 		}
 	} else {
 		field = newCornerField(cfg.WorldRows*cfg.MapRows, cfg.WorldCols*cfg.MapCols)
-		fillFromNoise(field, cfg)
+		fillFromNoise(field, cfg, 0, 0)
 	}
 
 	res := &Result{CellsByLevel: make([]int, palette.Levels())}
@@ -132,56 +205,14 @@ func Generate(cfg *GenerationConfig) (*Result, error) {
 		for wc := 0; wc < cfg.WorldCols; wc++ {
 			name := mapFilename(wr, wc)
 			m := &mapBuilder{
-				cfg:     cfg,
-				field:   field,
-				palette: palette,
-				rng:     rng,
-				row0:    wr * cfg.MapRows,
-				col0:    wc * cfg.MapCols,
-				faces:   faces,
+				field: field,
+				rng:   rng,
+				row0:  wr * cfg.MapRows,
+				col0:  wc * cfg.MapCols,
 			}
-
-			doc := m.build(tilesetSource, res.CellsByLevel)
-			used := map[cellPos]bool{}
-
-			for _, o := range cfg.Objects[name] {
-				p := cellPos{o.Row, o.Col}
-				used[p] = true
-				m.addObjectWithProps(o.Type, o.Name, p, o.Props)
-			}
-
-			if wr == spawnMapRow && wc == spawnMapCol && !cfg.NoAutoSpawn {
-				if pos, ok := m.spawnCell(spawnLevel); ok {
-					used[pos] = true
-					m.addObject("spawn", "spawn", pos)
-				} else {
-					log.Warnf("%s has no all-%s cell for a spawn marker; the server will use the map centre", name, cfg.SpawnTerrain)
-				}
-			}
-
-			for i, ep := range cfg.Entities {
-				placed := m.scatter(ep.Definition, entityLevels[i], ep.PerMap, used)
-				if placed < ep.PerMap {
-					log.Warnf("%s: placed %d/%d %s (not enough all-%s cells)", name, placed, ep.PerMap, ep.Definition, ep.Terrain)
-				}
-			}
-
-			if decor != nil {
-				if data := m.decorLayer(decorLevel, cfg.DecorDensity, decor, decorFirst, used); data != nil {
-					doc.Layers = append(doc.Layers, tmjLayer{
-						ID: len(doc.Layers) + 1, Type: "tilelayer", Name: "decor",
-						Width: cfg.MapCols, Height: cfg.MapRows, Data: data, Opacity: 1, Visible: true,
-					})
-					doc.Tilesets = append(doc.Tilesets, tmjTileset{FirstGID: decorFirst, Source: decorSource})
-				}
-			}
-
-			doc.Layers = append(doc.Layers, m.objectLayer(len(doc.Layers)+1))
-			doc.NextLayerID = len(doc.Layers) + 1
-			doc.NextObjectID = len(m.objects) + 1
-
-			if err := writeJSON(filepath.Join(cfg.OutDir, name), doc); err != nil {
-				return nil, fmt.Errorf("write %s: %w", name, err)
+			spawn := wr == spawnMapRow && wc == spawnMapCol && !cfg.NoAutoSpawn
+			if err := p.writeMap(m, cfg.OutDir, name, cfg.Objects[name], spawn, res.CellsByLevel); err != nil {
+				return nil, err
 			}
 
 			res.Maps = append(res.Maps, name)
