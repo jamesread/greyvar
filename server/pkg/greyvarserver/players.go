@@ -29,6 +29,8 @@ type playerProfile struct {
 	Inventory []InventoryItem `json:"inventory"`
 	Requests  *requestState   `json:"requests,omitempty"`
 	Studied   map[string]int  `json:"studied,omitempty"`
+	// StarterTools: the starter pickaxe and axe were handed out.
+	StarterTools bool `json:"starterTools,omitempty"`
 }
 
 func playersDir() string { return filepath.Join(stateDir(), "players") }
@@ -74,6 +76,7 @@ func (s *serverInterface) loadProfile(rp *RemotePlayer) bool {
 	}
 	rp.requests = p.Requests
 	rp.studied = p.Studied
+	rp.hadStarterTools = p.StarterTools
 	rp.PendingInventoryUpdate = true
 	return true
 }
@@ -83,7 +86,7 @@ func (s *serverInterface) saveProfile(rp *RemotePlayer) {
 	if !rp.persistent {
 		return
 	}
-	data, err := json.MarshalIndent(playerProfile{Inventory: rp.Inventory, Requests: rp.requests, Studied: rp.studied}, "", "  ")
+	data, err := json.MarshalIndent(playerProfile{Inventory: rp.Inventory, Requests: rp.requests, Studied: rp.studied, StarterTools: rp.hadStarterTools}, "", "  ")
 	if err == nil {
 		err = os.MkdirAll(playersDir(), 0o755)
 	}

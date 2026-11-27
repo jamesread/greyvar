@@ -1,0 +1,13 @@
+id: craft_pickaxe
+title: Pickaxe
+# At a workbench (GDD section 6). Smashes rocks; new players start with one.
+# Needs nothing a pickaxe makes: wood from a stump and loose stones, by hand.
+station: workbench
+inputs:
+  - item: wood
+    count: 2
+  - item: stone
+    count: 2
+outputs:
+  - item: pickaxe
+    count: 1

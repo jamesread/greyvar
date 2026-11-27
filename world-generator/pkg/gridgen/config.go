@@ -52,6 +52,9 @@ type GenerationConfig struct {
 	Objects map[string][]Object
 	// NoAutoSpawn skips the automatic spawn marker (supply one in Objects).
 	NoAutoSpawn bool
+	// KeepClear are cells (row, col) that Entities must not be placed on,
+	// keyed by map file name, e.g. around an arrival point.
+	KeepClear map[string][][2]int
 	// WorldProperties are extra string properties on the .world file.
 	WorldProperties map[string]string
 }
@@ -64,11 +67,86 @@ type Object struct {
 	Props      map[string]string
 }
 
-// EntityPlacement scatters an entity definition over cells of one terrain.
+// EntityPlacement places entities on whole cells of one terrain, per map.
+// By default PerMap items are scattered at random. Optional:
+//
+//   - Choices: each item picks one of these definitions by weight (instead
+//     of Definition), e.g. rocks of mixed sizes.
+//   - Chance: only this share of maps (0..1) get the entry at all; 0 means
+//     every map.
+//   - Cluster [min, max]: PerMap is a number of clusters, each of min..max
+//     items in touching cells (rocks in little heaps).
+//   - Spacing [min, max]: the PerMap items form one group (a grove), each
+//     min..max empty cells from another and at least min from all of them.
+//   - Near and NearChance: each item is put next to (touching) an entity of
+//     one of the Near types already placed, NearChance of the time (0 means
+//     always when there is room), else anywhere.
+//
+// Clusters, groves and near placements keep off the map's edge cells, so
+// they don't block the way between maps.
 type EntityPlacement struct {
 	Definition string
+	Choices    []EntityChoice
 	Terrain    string
 	PerMap     int
+	Chance     float64
+	Cluster    [2]int
+	Spacing    [2]int
+	Near       []string
+	NearChance float64
+}
+
+// EntityChoice is one weighted definition of an EntityPlacement.
+type EntityChoice struct {
+	Definition string
+	Weight     float64
+}
+
+// Name is the placement's definition, or its choices joined, for messages.
+func (e EntityPlacement) Name() string {
+	if len(e.Choices) == 0 {
+		return e.Definition
+	}
+	names := make([]string, len(e.Choices))
+	for i, c := range e.Choices {
+		names[i] = c.Definition
+	}
+	return strings.Join(names, "|")
+}
+
+// Definitions are every definition the placement can place.
+func (e EntityPlacement) Definitions() []string {
+	if len(e.Choices) == 0 {
+		return []string{e.Definition}
+	}
+	out := make([]string, len(e.Choices))
+	for i, c := range e.Choices {
+		out[i] = c.Definition
+	}
+	return out
+}
+
+func (e EntityPlacement) validate() error {
+	if e.Definition == "" && len(e.Choices) == 0 {
+		return fmt.Errorf("entity on %q: no definition", e.Terrain)
+	}
+	for _, c := range e.Choices {
+		if c.Definition == "" || c.Weight <= 0 {
+			return fmt.Errorf("entity %s: choices need a definition and a positive weight", e.Name())
+		}
+	}
+	if e.Chance < 0 || e.Chance > 1 || e.NearChance < 0 || e.NearChance > 1 {
+		return fmt.Errorf("entity %s: chances must be between 0 and 1", e.Name())
+	}
+	for _, r := range [][2]int{e.Cluster, e.Spacing} {
+		if r != [2]int{} && (r[0] < 0 || r[1] < r[0] || r[1] < 1) {
+			return fmt.Errorf("entity %s: ranges are [min, max] with 0 <= min <= max, max >= 1: %v", e.Name(), r)
+		}
+	}
+	if e.Cluster != [2]int{} && e.Spacing != [2]int{} {
+		return fmt.Errorf("entity %s: use cluster or spacing, not both", e.Name())
+	}
+	return nil
 }
 
 func (c *GenerationConfig) Validate() error {
@@ -94,6 +172,11 @@ func (c *GenerationConfig) Validate() error {
 	}
 	if c.Field != nil && (c.Field.rows != c.WorldRows*c.MapRows+1 || c.Field.cols != c.WorldCols*c.MapCols+1) {
 		return fmt.Errorf("field is %dx%d corners, want %dx%d", c.Field.rows, c.Field.cols, c.WorldRows*c.MapRows+1, c.WorldCols*c.MapCols+1)
+	}
+	for _, e := range c.Entities {
+		if err := e.validate(); err != nil {
+			return err
+		}
 	}
 	if c.DecorDensity < 0 || c.DecorDensity > 1 {
 		return fmt.Errorf("decor density must be between 0 and 1, got %v", c.DecorDensity)

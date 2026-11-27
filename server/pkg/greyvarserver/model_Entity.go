@@ -31,6 +31,9 @@ type Entity struct {
 
 	// Appearance is the layered-rig look (players and NPCs); nil otherwise.
 	Appearance *rigs.Appearance
+	// damage: tool hits a rock has taken (deposits.go; not saved, so a
+	// restart heals a half-cracked rock).
+	damage int
 
 	// npc is the wander state of an NPC (entdef wander); nil otherwise.
 	npc *npcState

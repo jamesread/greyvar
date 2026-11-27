@@ -1,0 +1,24 @@
+# An oak: cut it down with an axe (three hits; it is notched, crack1 and
+# crack2, until it falls) for wood, leaving the wide ringed stump
+# (deposit_wood, drawn like the oak's trunk and roots) to gather wood from by
+# hand, or dig out with a shovel. Felled for good: state/broken.json (server
+# deposits.go). Only the trunk's cell blocks; you walk under the leaves.
+# Art: res/sprites/trees/tree_gen.py (entdefs/tree_oak.tsx, 48x48 drawn
+# bottom-centred on the trunk's cell).
+title: tree_oak
+solid: true
+initialState: idle
+states:
+  idle: {}
+  crack1: {}
+  crack2: {}
+deposit:
+  item: wood
+  amount: 5
+  tier: 1
+  tool: axe
+  breaks: true
+  hits: 3
+  # and its seeds, to plant new trees (cropdefs: oak.yml)
+  drops: {acorn: 2}
+  becomes: deposit_wood

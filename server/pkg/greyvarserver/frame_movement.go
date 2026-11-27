@@ -76,6 +76,10 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 	if !ok {
 		log.WithFields(fields).Debug("MoveRequest blocked")
 		rp.TimeOfLastMoveRequest = s.frameTime
+		if s.continuousPan() {
+			s.lockedSeamMessage(rp, newX, newY)
+		}
+		s.brokenBridgeBump(rp)
 		if s.tryPush(rp, mr.X, mr.Y) {
 			log.WithFields(fields).Debug("MoveRequest pushed a block")
 		}
@@ -96,6 +100,8 @@ func processMoveRequest(s *serverInterface, rp *RemotePlayer, mr *pb.MoveRequest
 	if s.continuousPan() && s.crossSeam(rp) {
 		log.WithFields(fields).Debug("MoveRequest crossed a map seam")
 	}
+	// On a ladder: centred on it, climbing (ladder.go).
+	s.updateClimbing(rp)
 
 	s.processEntityInteractions(rp)
 

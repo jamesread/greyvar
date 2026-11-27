@@ -93,3 +93,16 @@ func TestPropAboveTheMapTopRounds(t *testing.T) {
 		t.Fatalf("prop at (%d,%d), want (128,-32)", p.X, p.Y)
 	}
 }
+
+// use_msg: the tile's (every one of that prop), unless the placed object
+// has its own.
+func TestPropUseMsg(t *testing.T) {
+	info := tiled.PropInfo{Kind: PropStand, TileW: 32, TileH: 32, UseMsg: "A fire crackles."}
+	if p := propFromObject(tmjMapObject{X: 0, Y: 32}, info); p.UseMsg != "A fire crackles." {
+		t.Fatalf("the tile's message: %q", p.UseMsg)
+	}
+	own := tmjMapObject{X: 0, Y: 32, Properties: []tmjProperty{{Name: tiled.UseMsgProperty, Type: "string", Value: "The smith's hearth."}}}
+	if p := propFromObject(own, info); p.UseMsg != "The smith's hearth." {
+		t.Fatalf("the placed object's own message wins: %q", p.UseMsg)
+	}
+}

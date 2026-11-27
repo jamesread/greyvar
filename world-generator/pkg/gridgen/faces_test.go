@@ -35,13 +35,13 @@ func TestWallFacesGetTheirLowerHalf(t *testing.T) {
 		}
 		var wall, lower []uint32
 		for i, l := range doc.Layers {
-			if l.Name == "wall faces (generated)" {
-				if i+1 >= len(doc.Layers) || doc.Layers[i+1].Name != "wall" {
+			if l.Name == "3_wall faces (generated)" {
+				if i+1 >= len(doc.Layers) || doc.Layers[i+1].Name != "3_wall" {
 					t.Fatalf("%s: the faces layer must sit directly under the wall layer", name)
 				}
 				lower = l.Data
 			}
-			if l.Name == "wall" {
+			if l.Name == "3_wall" {
 				wall = l.Data
 			}
 		}

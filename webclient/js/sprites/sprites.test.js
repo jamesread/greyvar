@@ -283,3 +283,38 @@ describe('appearanceStore', () => {
     expect(() => saveAppearance({}, { setItem: () => { throw new Error('quota') } })).not.toThrow()
   })
 })
+
+const adultRig = JSON.parse(readFileSync(join(resDir, 'img/textures/entities/adult/adult.rig.json'), 'utf8'))
+
+describe('swing and climb animations (adult rig)', () => {
+  it('picks swing<Facing> like use, and reads the facing from swing states', async () => {
+    const { clipForFacing, facingFromState } = await import('./facing.js')
+    const clips = { swingLeft: [{}], swingRight: [{}], swingUp: [{}], swingDown: [{}] }
+    expect(clipForFacing(clips, 'swing', 'UpRight')).toBe('swingRight')
+    expect(clipForFacing(clips, 'swing', 'Up')).toBe('swingUp')
+    expect(clipForFacing({}, 'swing', 'Up')).toBe(null)
+    expect(facingFromState('swingLeft')).toBe('Left')
+  })
+
+  it.each(['swing', 'chop', 'dig'])('has a quick %s (pickaxe, axe, spade) for every facing', async (tool) => {
+    const { clipForFacing, facingFromState } = await import('./facing.js')
+    const toolLayer = adultRig.layers.find((l) => l.name === 'tool')
+    expect(toolLayer, 'a tool layer').toBeTruthy()
+    expect(facingFromState(`${tool}Left`)).toBe('Left')
+    for (const f of ['Up', 'Down', 'Left', 'Right', 'UpLeft', 'DownRight']) {
+      const clip = clipForFacing(adultRig.clips, tool, f)
+      expect(clip, f).not.toBe(null)
+      const total = adultRig.clips[clip].reduce((ms, step) => ms + step.ms, 0)
+      expect(total, `${clip} should be quick`).toBeLessThan(800)
+    }
+  })
+
+  it('climbs a ladder from behind: a loop and a held frame, state climb', () => {
+    expect(adultRig.clips.climb.length).toBeGreaterThan(2)
+    expect(adultRig.clips.climbIdle.length).toBe(1)
+    expect(adultRig.states.climb).toBe('climbIdle')
+    for (const step of [...adultRig.clips.climb, ...adultRig.clips.climbIdle]) {
+      expect(step.pose, 'climbing is seen from behind').toMatch(/^climb_north_/)
+    }
+  })
+})

@@ -29,7 +29,19 @@ images made with PixelLab `create_image_pro` at 96x80 and 112x96, Claire's
 salon as the style reference) and `buildings.yml` (each house's door x and
 wall extent: the footprint is the house below its roof's top 16 px, except
 the door cell). `python3 build_props.py buildings.yml` writes
-`res/img/textures/tilesets/buildings.{png,tsx}`. In the maps (isleOfStarting
+`res/img/textures/tilesets/buildings.{png,tsx}`. The craft quarter on 2.2
+adds the carpentry, pottery and smithy (made the same way, the salon as the
+style image), each with an interior (`2.2.<name>.tmj`) holding its station.
+
+Tile ids are stable: `build_props.py` keeps every prop's id and adds new
+props after them, so maps never need remapping.
+
+**Animated parts**: a building (any prop) can list `anim` parts in its spec,
+drawn into extra frames and played as the tile's animation (in the game and
+in Tiled): `smoke` from a chimney top, `fire` in a kiln or forge mouth,
+`glow` on warm lights, `light` on a window's glass (lit from inside). See
+`build_props.py`; the farmhouse, professor's house, pottery and smithy use
+them. In the maps (isleOfStarting
 0.0, 0.1, 1.2) each house is a tile object on the `buildings` layer, placed
 so its painted door is on the `houseDoor` entity's cell; the door and shop
 sign entities keep working but draw nothing (the façade has them). Spare
@@ -50,6 +62,11 @@ plaza` checks sprites against it.
 the props are on 1.1's `plaza` layer (floor props draw in layer order, so
 the paving comes before the dais).
 
+**Use messages**: a prop with `use_msg: "..."` in its spec says it when
+any of them is used (the tile property `use_msg`); a placed prop can have
+its own `use_msg` object property in Tiled instead, which wins (server
+`use_msg.go`, `server/dat/worlds/PUZZLES.md`).
+
 **Seats**: a prop with `seats: N` in its spec (chairs, stools, armchairs
 1; benches, sofas 2) can be sat on with the use key (server `sit.go`): the
 player takes the nearest free place within 24 px (places spread evenly
@@ -59,7 +76,8 @@ move or the use key stands them up where they were.
 
 Rebuild: `python3 build_props.py`, `python3 build_props.py buildings.yml`, `python3 build_props.py plaza.yml`, `python3 build_tileset.py /tmp/idx`,
 `python3 build_maps.py ../../../server/dat/worlds/isleOfStarting_dev_tiled
-/tmp/idx/house_index.json`; check with `python3 res/tools/artcheck.py
+/tmp/idx/house_index.json [house.tmj ...]` (only those houses when named; a
+new house gets its `entities`, e.g. its station and way out); check with `python3 res/tools/artcheck.py
 --props`, `make datlint` and the server's `TestInteriorPropsLeaveRoomForNPCs`
 (NPCs clear of furniture, their strolls free, the door reaches them).
 

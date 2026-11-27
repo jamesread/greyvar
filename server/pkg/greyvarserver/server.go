@@ -45,6 +45,14 @@ type serverInterface struct {
 	requestBook *requestBook
 	// machinesData: built machines and their rules (machines.go).
 	machinesData *machineStore
+	// broken: deposits smashed for good, by brokenKey; breaking: rocks
+	// mid-swing, which break on its last frame (deposits.go).
+	broken   map[string]bool
+	breaking []pendingBreak
+	// offerings: what rift totems accept; totems: the item on each
+	// (rift_totem.go).
+	offerings map[string]riftOffering
+	totems    map[string]string
 	// shops: what each shop sells (shops.go).
 	shops map[string]*shopDef
 	// depots: each world's shared stockpile (depot.go).
@@ -63,6 +71,23 @@ type serverInterface struct {
 	endless map[string]*endlessWorld
 	// cameraMode: CAMERA_MODE, map-pan or continuous-pan (camera.go).
 	cameraMode string
+	// clock: the frame loop's timing (frame_stats.go).
+	clock frameClock
+	// planted: trees grown from seeds and their stumps (planted.go);
+	// terrains: the terrain tiles' corner colours, for where seeds take.
+	planted  map[string]map[string]plantedEntity
+	terrains map[int32][4]string
+	// riftGens: rifts being generated in the background (rift_async.go),
+	// by portal key; riftsDone brings them back to the frame loop.
+	// riftGenSync generates them at once instead (tests).
+	riftGens    map[string]*riftGen
+	riftsDone   chan *riftGen
+	riftGenSync bool
+	// endlessUnloadedAt: when far endless maps were last looked for
+	// (endless_unload.go).
+	endlessUnloadedAt time.Time
+	// gridVersions: changes to each map's tiles ("world/grid"), frame_grid.go.
+	gridVersions map[string]uint64
 	// events: the core event bus (events.go); lastTickNs: when tick last ran.
 	events     *eventBus
 	lastTickNs int64
@@ -74,6 +99,10 @@ type serverInterface struct {
 	rigs *rigs.Set
 	// crops: planted crop cells per world (see crops.go).
 	crops *cropStore
+	// sandHoles: dug sand filling back in (sand_holes.go); digging: spade
+	// swings waiting to land.
+	sandHoles *sandHoleStore
+	digging   []pendingDig
 	// rifts: generated puzzle worlds (rifts) and progress (see rifts.go).
 	rifts *riftState
 	// accounts: per-player banked items (Herman), see accounts.go.
@@ -152,6 +181,7 @@ func newServer() *serverInterface {
 	s.loadServerEntdefs()
 	s.loadItemCatalog()
 	s.loadCrops()
+	s.loadSandHoles()
 	s.loadRifts()
 	s.remotePlayers = make(map[string]*RemotePlayer);
 
@@ -196,6 +226,8 @@ func (s *serverInterface) ensureWorldLoaded(worldId string) (*worlds.World, erro
 		// Doors start open or closed according to their open_when wiring.
 		s.evaluateOpenWhen(worldId, gridId, 0)
 	}
+	// Bridges repaired by projects already done stay whole (bridges.go).
+	s.applyDoneRepairs(worldId)
 
 	return world, nil
 }
@@ -236,6 +268,12 @@ func (s *serverInterface) instantiateGridEntities(worldId string, gridId string,
 
 		s.entityInstances[ent.ServerId] = ent
 	}
+	// Rocks smashed for good (deposits.go).
+	s.removeBrokenDeposits(worldId, gridId)
+	// Trees grown from seeds, and their stumps (planted.go).
+	s.restorePlanted(worldId, gridId)
+	// Rift totems show the offering placed on them (rift_totem.go).
+	s.showTotemOfferings(worldId, gridId)
 	// Machines built on this grid's deposits (machines.go).
 	s.restoreMachines(worldId, gridId)
 	// Finished projects' sites show as built (unlocks.go).
@@ -294,8 +332,7 @@ func (s *serverInterface) watchGridFile(filename string) {
 }
 
 func (s *serverInterface) migrateGridTiles() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.lockFor("map watcher")()
 
 	for _, rp := range s.remotePlayers {
 		rp.NeedsGridUpdate = true
@@ -319,9 +356,12 @@ const frameInterval = time.Second / 15
 func (s *serverInterface) mainLoop() {
 	ticker := time.NewTicker(frameInterval)
 	defer ticker.Stop()
-	for range ticker.C {
+	for due := range ticker.C {
+		// Ticks are dropped while a frame runs long; each frame knows how
+		// late it started, and how long it waited for the lock.
+		waitFrom := time.Now()
 		s.mu.Lock()
-		s.frame();
+		s.frameAt(due, time.Since(waitFrom))
 		s.mu.Unlock()
 	}
 }
@@ -336,8 +376,7 @@ func playerKey(rp *RemotePlayer) string {
 }
 
 func (s *serverInterface) onConnected(c *websocket.Conn, pid string) (*RemotePlayer) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.lockFor("player join")()
 
 	log.Info("Player connected");
 
@@ -393,8 +432,10 @@ func (s *serverInterface) onConnected(c *websocket.Conn, pid string) (*RemotePla
 	}
 	if !persistent || !s.loadProfile(rp) {
 		s.giveStarterSeeds(rp)
-		s.saveProfile(rp)
 	}
+	// Once per profile, including players from before there were tools.
+	s.giveStarterTools(rp)
+	s.saveProfile(rp)
 
 	connectionFrame := &pb.ServerUpdate{
 		ConnectionResponse: &pb.ConnectionResponse {
@@ -424,8 +465,7 @@ func (s *serverInterface) onConnected(c *websocket.Conn, pid string) (*RemotePla
 }
 
 func (s *serverInterface) onDisconnected(rp *RemotePlayer) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.lockFor("player leave")()
 
 	s.removePlayer(rp)
 }
@@ -514,9 +554,9 @@ func (server *serverInterface) handleConnection(w http.ResponseWriter, r *http.R
 			}).Debug("MoveRequest received over websocket")
 		}
 
-		server.mu.Lock()
+		unlock := server.lockFor("client request")
 		rp.pendingRequests = append(rp.pendingRequests, reqs)
-		server.mu.Unlock()
+		unlock()
 	}
 
 	server.onDisconnected(rp)

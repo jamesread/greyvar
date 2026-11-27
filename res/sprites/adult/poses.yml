@@ -10,6 +10,7 @@ poses:
         pants: idle_south_0
         shirt: idle_south_0
         shoes: idle_south_0
+        tool: idle_south_0
     - name: idle_east_0
       parts:
         beard: idle_east_0
@@ -20,6 +21,7 @@ poses:
         pants: idle_east_0
         shirt: idle_east_0
         shoes: idle_east_0
+        tool: idle_east_0
     - name: idle_north_0
       parts:
         beard: idle_north_0
@@ -30,6 +32,7 @@ poses:
         pants: idle_north_0
         shirt: idle_north_0
         shoes: idle_north_0
+        tool: idle_north_0
     - name: idle_west_0
       parts:
         beard: idle_west_0
@@ -40,6 +43,7 @@ poses:
         pants: idle_west_0
         shirt: idle_west_0
         shoes: idle_west_0
+        tool: idle_west_0
     - name: breathe_south_0
       parts:
         beard: breathe_south_0
@@ -50,6 +54,7 @@ poses:
         pants: breathe_south_0
         shirt: breathe_south_0
         shoes: breathe_south_0
+        tool: breathe_south_0
     - name: breathe_south_1
       parts:
         beard: breathe_south_1
@@ -60,6 +65,7 @@ poses:
         pants: breathe_south_1
         shirt: breathe_south_1
         shoes: breathe_south_1
+        tool: breathe_south_1
     - name: breathe_south_2
       parts:
         beard: breathe_south_2
@@ -70,6 +76,7 @@ poses:
         pants: breathe_south_2
         shirt: breathe_south_2
         shoes: breathe_south_2
+        tool: breathe_south_2
     - name: breathe_south_3
       parts:
         beard: breathe_south_3
@@ -80,6 +87,7 @@ poses:
         pants: breathe_south_3
         shirt: breathe_south_3
         shoes: breathe_south_3
+        tool: breathe_south_3
     - name: breathe_east_0
       parts:
         beard: breathe_east_0
@@ -90,6 +98,7 @@ poses:
         pants: breathe_east_0
         shirt: breathe_east_0
         shoes: breathe_east_0
+        tool: breathe_east_0
     - name: breathe_east_1
       parts:
         beard: breathe_east_1
@@ -100,6 +109,7 @@ poses:
         pants: breathe_east_1
         shirt: breathe_east_1
         shoes: breathe_east_1
+        tool: breathe_east_1
     - name: breathe_east_2
       parts:
         beard: breathe_east_2
@@ -110,6 +120,7 @@ poses:
         pants: breathe_east_2
         shirt: breathe_east_2
         shoes: breathe_east_2
+        tool: breathe_east_2
     - name: breathe_east_3
       parts:
         beard: breathe_east_3
@@ -120,6 +131,7 @@ poses:
         pants: breathe_east_3
         shirt: breathe_east_3
         shoes: breathe_east_3
+        tool: breathe_east_3
     - name: breathe_north_0
       parts:
         beard: breathe_north_0
@@ -130,6 +142,7 @@ poses:
         pants: breathe_north_0
         shirt: breathe_north_0
         shoes: breathe_north_0
+        tool: breathe_north_0
     - name: breathe_north_1
       parts:
         beard: breathe_north_1
@@ -140,6 +153,7 @@ poses:
         pants: breathe_north_1
         shirt: breathe_north_1
         shoes: breathe_north_1
+        tool: breathe_north_1
     - name: breathe_north_2
       parts:
         beard: breathe_north_2
@@ -150,6 +164,7 @@ poses:
         pants: breathe_north_2
         shirt: breathe_north_2
         shoes: breathe_north_2
+        tool: breathe_north_2
     - name: breathe_north_3
       parts:
         beard: breathe_north_3
@@ -160,6 +175,7 @@ poses:
         pants: breathe_north_3
         shirt: breathe_north_3
         shoes: breathe_north_3
+        tool: breathe_north_3
     - name: breathe_west_0
       parts:
         beard: breathe_west_0
@@ -170,6 +186,7 @@ poses:
         pants: breathe_west_0
         shirt: breathe_west_0
         shoes: breathe_west_0
+        tool: breathe_west_0
     - name: breathe_west_1
       parts:
         beard: breathe_west_1
@@ -180,6 +197,7 @@ poses:
         pants: breathe_west_1
         shirt: breathe_west_1
         shoes: breathe_west_1
+        tool: breathe_west_1
     - name: breathe_west_2
       parts:
         beard: breathe_west_2
@@ -190,6 +208,7 @@ poses:
         pants: breathe_west_2
         shirt: breathe_west_2
         shoes: breathe_west_2
+        tool: breathe_west_2
     - name: breathe_west_3
       parts:
         beard: breathe_west_3
@@ -200,6 +219,7 @@ poses:
         pants: breathe_west_3
         shirt: breathe_west_3
         shoes: breathe_west_3
+        tool: breathe_west_3
     - name: pockets_south_0
       parts:
         beard: pockets_south_0
@@ -210,6 +230,7 @@ poses:
         pants: pockets_south_0
         shirt: pockets_south_0
         shoes: pockets_south_0
+        tool: pockets_south_0
     - name: pockets_south_1
       parts:
         beard: pockets_south_1
@@ -220,6 +241,7 @@ poses:
         pants: pockets_south_1
         shirt: pockets_south_1
         shoes: pockets_south_1
+        tool: pockets_south_1
     - name: pockets_south_2
       parts:
         beard: pockets_south_2
@@ -230,6 +252,7 @@ poses:
         pants: pockets_south_2
         shirt: pockets_south_2
         shoes: pockets_south_2
+        tool: pockets_south_2
     - name: pockets_south_3
       parts:
         beard: pockets_south_3
@@ -240,6 +263,7 @@ poses:
         pants: pockets_south_3
         shirt: pockets_south_3
         shoes: pockets_south_3
+        tool: pockets_south_3
     - name: pockets_east_0
       parts:
         beard: pockets_east_0
@@ -250,6 +274,7 @@ poses:
         pants: pockets_east_0
         shirt: pockets_east_0
         shoes: pockets_east_0
+        tool: pockets_east_0
     - name: pockets_east_1
       parts:
         beard: pockets_east_1
@@ -260,6 +285,7 @@ poses:
         pants: pockets_east_1
         shirt: pockets_east_1
         shoes: pockets_east_1
+        tool: pockets_east_1
     - name: pockets_east_2
       parts:
         beard: pockets_east_2
@@ -270,6 +296,7 @@ poses:
         pants: pockets_east_2
         shirt: pockets_east_2
         shoes: pockets_east_2
+        tool: pockets_east_2
     - name: pockets_east_3
       parts:
         beard: pockets_east_3
@@ -280,6 +307,7 @@ poses:
         pants: pockets_east_3
         shirt: pockets_east_3
         shoes: pockets_east_3
+        tool: pockets_east_3
     - name: pockets_north_0
       parts:
         beard: pockets_north_0
@@ -290,6 +318,7 @@ poses:
         pants: pockets_north_0
         shirt: pockets_north_0
         shoes: pockets_north_0
+        tool: pockets_north_0
     - name: pockets_north_1
       parts:
         beard: pockets_north_1
@@ -300,6 +329,7 @@ poses:
         pants: pockets_north_1
         shirt: pockets_north_1
         shoes: pockets_north_1
+        tool: pockets_north_1
     - name: pockets_north_2
       parts:
         beard: pockets_north_2
@@ -310,6 +340,7 @@ poses:
         pants: pockets_north_2
         shirt: pockets_north_2
         shoes: pockets_north_2
+        tool: pockets_north_2
     - name: pockets_north_3
       parts:
         beard: pockets_north_3
@@ -320,6 +351,7 @@ poses:
         pants: pockets_north_3
         shirt: pockets_north_3
         shoes: pockets_north_3
+        tool: pockets_north_3
     - name: pockets_west_0
       parts:
         beard: pockets_west_0
@@ -330,6 +362,7 @@ poses:
         pants: pockets_west_0
         shirt: pockets_west_0
         shoes: pockets_west_0
+        tool: pockets_west_0
     - name: pockets_west_1
       parts:
         beard: pockets_west_1
@@ -340,6 +373,7 @@ poses:
         pants: pockets_west_1
         shirt: pockets_west_1
         shoes: pockets_west_1
+        tool: pockets_west_1
     - name: pockets_west_2
       parts:
         beard: pockets_west_2
@@ -350,6 +384,7 @@ poses:
         pants: pockets_west_2
         shirt: pockets_west_2
         shoes: pockets_west_2
+        tool: pockets_west_2
     - name: pockets_west_3
       parts:
         beard: pockets_west_3
@@ -360,6 +395,7 @@ poses:
         pants: pockets_west_3
         shirt: pockets_west_3
         shoes: pockets_west_3
+        tool: pockets_west_3
     - name: sit_south_0
       parts:
         beard: sit_south_0
@@ -370,6 +406,7 @@ poses:
         pants: sit_south_0
         shirt: sit_south_0
         shoes: sit_south_0
+        tool: sit_south_0
     - name: walk_south_0
       parts:
         beard: walk_south_0
@@ -380,6 +417,7 @@ poses:
         pants: walk_south_0
         shirt: walk_south_0
         shoes: walk_south_0
+        tool: walk_south_0
     - name: walk_south_1
       parts:
         beard: walk_south_1
@@ -390,6 +428,7 @@ poses:
         pants: walk_south_1
         shirt: walk_south_1
         shoes: walk_south_1
+        tool: walk_south_1
     - name: walk_south_2
       parts:
         beard: walk_south_2
@@ -400,6 +439,7 @@ poses:
         pants: walk_south_2
         shirt: walk_south_2
         shoes: walk_south_2
+        tool: walk_south_2
     - name: walk_south_3
       parts:
         beard: walk_south_3
@@ -410,6 +450,7 @@ poses:
         pants: walk_south_3
         shirt: walk_south_3
         shoes: walk_south_3
+        tool: walk_south_3
     - name: walk_south_4
       parts:
         beard: walk_south_4
@@ -420,6 +461,7 @@ poses:
         pants: walk_south_4
         shirt: walk_south_4
         shoes: walk_south_4
+        tool: walk_south_4
     - name: walk_south_5
       parts:
         beard: walk_south_5
@@ -430,6 +472,7 @@ poses:
         pants: walk_south_5
         shirt: walk_south_5
         shoes: walk_south_5
+        tool: walk_south_5
     - name: walk_south_6
       parts:
         beard: walk_south_6
@@ -440,6 +483,7 @@ poses:
         pants: walk_south_6
         shirt: walk_south_6
         shoes: walk_south_6
+        tool: walk_south_6
     - name: walk_south_7
       parts:
         beard: walk_south_7
@@ -450,6 +494,7 @@ poses:
         pants: walk_south_7
         shirt: walk_south_7
         shoes: walk_south_7
+        tool: walk_south_7
     - name: walk_east_0
       parts:
         beard: walk_east_0
@@ -460,6 +505,7 @@ poses:
         pants: walk_east_0
         shirt: walk_east_0
         shoes: walk_east_0
+        tool: walk_east_0
     - name: walk_east_1
       parts:
         beard: walk_east_1
@@ -470,6 +516,7 @@ poses:
         pants: walk_east_1
         shirt: walk_east_1
         shoes: walk_east_1
+        tool: walk_east_1
     - name: walk_east_2
       parts:
         beard: walk_east_2
@@ -480,6 +527,7 @@ poses:
         pants: walk_east_2
         shirt: walk_east_2
         shoes: walk_east_2
+        tool: walk_east_2
     - name: walk_east_3
       parts:
         beard: walk_east_3
@@ -490,6 +538,7 @@ poses:
         pants: walk_east_3
         shirt: walk_east_3
         shoes: walk_east_3
+        tool: walk_east_3
     - name: walk_east_4
       parts:
         beard: walk_east_4
@@ -500,6 +549,7 @@ poses:
         pants: walk_east_4
         shirt: walk_east_4
         shoes: walk_east_4
+        tool: walk_east_4
     - name: walk_east_5
       parts:
         beard: walk_east_5
@@ -510,6 +560,7 @@ poses:
         pants: walk_east_5
         shirt: walk_east_5
         shoes: walk_east_5
+        tool: walk_east_5
     - name: walk_east_6
       parts:
         beard: walk_east_6
@@ -520,6 +571,7 @@ poses:
         pants: walk_east_6
         shirt: walk_east_6
         shoes: walk_east_6
+        tool: walk_east_6
     - name: walk_east_7
       parts:
         beard: walk_east_7
@@ -530,6 +582,7 @@ poses:
         pants: walk_east_7
         shirt: walk_east_7
         shoes: walk_east_7
+        tool: walk_east_7
     - name: walk_north_0
       parts:
         beard: walk_north_0
@@ -540,6 +593,7 @@ poses:
         pants: walk_north_0
         shirt: walk_north_0
         shoes: walk_north_0
+        tool: walk_north_0
     - name: walk_north_1
       parts:
         beard: walk_north_1
@@ -550,6 +604,7 @@ poses:
         pants: walk_north_1
         shirt: walk_north_1
         shoes: walk_north_1
+        tool: walk_north_1
     - name: walk_north_2
       parts:
         beard: walk_north_2
@@ -560,6 +615,7 @@ poses:
         pants: walk_north_2
         shirt: walk_north_2
         shoes: walk_north_2
+        tool: walk_north_2
     - name: walk_north_3
       parts:
         beard: walk_north_3
@@ -570,6 +626,7 @@ poses:
         pants: walk_north_3
         shirt: walk_north_3
         shoes: walk_north_3
+        tool: walk_north_3
     - name: walk_north_4
       parts:
         beard: walk_north_4
@@ -580,6 +637,7 @@ poses:
         pants: walk_north_4
         shirt: walk_north_4
         shoes: walk_north_4
+        tool: walk_north_4
     - name: walk_north_5
       parts:
         beard: walk_north_5
@@ -590,6 +648,7 @@ poses:
         pants: walk_north_5
         shirt: walk_north_5
         shoes: walk_north_5
+        tool: walk_north_5
     - name: walk_north_6
       parts:
         beard: walk_north_6
@@ -600,6 +659,7 @@ poses:
         pants: walk_north_6
         shirt: walk_north_6
         shoes: walk_north_6
+        tool: walk_north_6
     - name: walk_north_7
       parts:
         beard: walk_north_7
@@ -610,6 +670,7 @@ poses:
         pants: walk_north_7
         shirt: walk_north_7
         shoes: walk_north_7
+        tool: walk_north_7
     - name: walk_west_0
       parts:
         beard: walk_west_0
@@ -620,6 +681,7 @@ poses:
         pants: walk_west_0
         shirt: walk_west_0
         shoes: walk_west_0
+        tool: walk_west_0
     - name: walk_west_1
       parts:
         beard: walk_west_1
@@ -630,6 +692,7 @@ poses:
         pants: walk_west_1
         shirt: walk_west_1
         shoes: walk_west_1
+        tool: walk_west_1
     - name: walk_west_2
       parts:
         beard: walk_west_2
@@ -640,6 +703,7 @@ poses:
         pants: walk_west_2
         shirt: walk_west_2
         shoes: walk_west_2
+        tool: walk_west_2
     - name: walk_west_3
       parts:
         beard: walk_west_3
@@ -650,6 +714,7 @@ poses:
         pants: walk_west_3
         shirt: walk_west_3
         shoes: walk_west_3
+        tool: walk_west_3
     - name: walk_west_4
       parts:
         beard: walk_west_4
@@ -660,6 +725,7 @@ poses:
         pants: walk_west_4
         shirt: walk_west_4
         shoes: walk_west_4
+        tool: walk_west_4
     - name: walk_west_5
       parts:
         beard: walk_west_5
@@ -670,6 +736,7 @@ poses:
         pants: walk_west_5
         shirt: walk_west_5
         shoes: walk_west_5
+        tool: walk_west_5
     - name: walk_west_6
       parts:
         beard: walk_west_6
@@ -680,6 +747,7 @@ poses:
         pants: walk_west_6
         shirt: walk_west_6
         shoes: walk_west_6
+        tool: walk_west_6
     - name: walk_west_7
       parts:
         beard: walk_west_7
@@ -690,6 +758,546 @@ poses:
         pants: walk_west_7
         shirt: walk_west_7
         shoes: walk_west_7
+        tool: walk_west_7
+    - name: swing_south_0
+      parts:
+        beard: swing_south_0
+        body: swing_south_0
+        form: swing_south_0
+        hair: swing_south_0
+        outfit: swing_south_0
+        pants: swing_south_0
+        shirt: swing_south_0
+        shoes: swing_south_0
+        tool: swing_south_0
+    - name: swing_south_1
+      parts:
+        beard: swing_south_1
+        body: swing_south_1
+        form: swing_south_1
+        hair: swing_south_1
+        outfit: swing_south_1
+        pants: swing_south_1
+        shirt: swing_south_1
+        shoes: swing_south_1
+        tool: swing_south_1
+    - name: swing_south_2
+      parts:
+        beard: swing_south_2
+        body: swing_south_2
+        form: swing_south_2
+        hair: swing_south_2
+        outfit: swing_south_2
+        pants: swing_south_2
+        shirt: swing_south_2
+        shoes: swing_south_2
+        tool: swing_south_2
+    - name: swing_south_3
+      parts:
+        beard: swing_south_3
+        body: swing_south_3
+        form: swing_south_3
+        hair: swing_south_3
+        outfit: swing_south_3
+        pants: swing_south_3
+        shirt: swing_south_3
+        shoes: swing_south_3
+        tool: swing_south_3
+    - name: swing_east_0
+      parts:
+        beard: swing_east_0
+        body: swing_east_0
+        form: swing_east_0
+        hair: swing_east_0
+        outfit: swing_east_0
+        pants: swing_east_0
+        shirt: swing_east_0
+        shoes: swing_east_0
+        tool: swing_east_0
+    - name: swing_east_1
+      parts:
+        beard: swing_east_1
+        body: swing_east_1
+        form: swing_east_1
+        hair: swing_east_1
+        outfit: swing_east_1
+        pants: swing_east_1
+        shirt: swing_east_1
+        shoes: swing_east_1
+        tool: swing_east_1
+    - name: swing_east_2
+      parts:
+        beard: swing_east_2
+        body: swing_east_2
+        form: swing_east_2
+        hair: swing_east_2
+        outfit: swing_east_2
+        pants: swing_east_2
+        shirt: swing_east_2
+        shoes: swing_east_2
+        tool: swing_east_2
+    - name: swing_east_3
+      parts:
+        beard: swing_east_3
+        body: swing_east_3
+        form: swing_east_3
+        hair: swing_east_3
+        outfit: swing_east_3
+        pants: swing_east_3
+        shirt: swing_east_3
+        shoes: swing_east_3
+        tool: swing_east_3
+    - name: swing_north_0
+      parts:
+        beard: swing_north_0
+        body: swing_north_0
+        form: swing_north_0
+        hair: swing_north_0
+        outfit: swing_north_0
+        pants: swing_north_0
+        shirt: swing_north_0
+        shoes: swing_north_0
+        tool: swing_north_0
+    - name: swing_north_1
+      parts:
+        beard: swing_north_1
+        body: swing_north_1
+        form: swing_north_1
+        hair: swing_north_1
+        outfit: swing_north_1
+        pants: swing_north_1
+        shirt: swing_north_1
+        shoes: swing_north_1
+        tool: swing_north_1
+    - name: swing_north_2
+      parts:
+        beard: swing_north_2
+        body: swing_north_2
+        form: swing_north_2
+        hair: swing_north_2
+        outfit: swing_north_2
+        pants: swing_north_2
+        shirt: swing_north_2
+        shoes: swing_north_2
+        tool: swing_north_2
+    - name: swing_west_0
+      parts:
+        beard: swing_west_0
+        body: swing_west_0
+        form: swing_west_0
+        hair: swing_west_0
+        outfit: swing_west_0
+        pants: swing_west_0
+        shirt: swing_west_0
+        shoes: swing_west_0
+        tool: swing_west_0
+    - name: swing_west_1
+      parts:
+        beard: swing_west_1
+        body: swing_west_1
+        form: swing_west_1
+        hair: swing_west_1
+        outfit: swing_west_1
+        pants: swing_west_1
+        shirt: swing_west_1
+        shoes: swing_west_1
+        tool: swing_west_1
+    - name: swing_west_2
+      parts:
+        beard: swing_west_2
+        body: swing_west_2
+        form: swing_west_2
+        hair: swing_west_2
+        outfit: swing_west_2
+        pants: swing_west_2
+        shirt: swing_west_2
+        shoes: swing_west_2
+        tool: swing_west_2
+    - name: swing_west_3
+      parts:
+        beard: swing_west_3
+        body: swing_west_3
+        form: swing_west_3
+        hair: swing_west_3
+        outfit: swing_west_3
+        pants: swing_west_3
+        shirt: swing_west_3
+        shoes: swing_west_3
+        tool: swing_west_3
+    - name: chop_south_0
+      parts:
+        beard: chop_south_0
+        body: chop_south_0
+        form: chop_south_0
+        hair: chop_south_0
+        outfit: chop_south_0
+        pants: chop_south_0
+        shirt: chop_south_0
+        shoes: chop_south_0
+        tool: chop_south_0
+    - name: chop_south_1
+      parts:
+        beard: chop_south_1
+        body: chop_south_1
+        form: chop_south_1
+        hair: chop_south_1
+        outfit: chop_south_1
+        pants: chop_south_1
+        shirt: chop_south_1
+        shoes: chop_south_1
+        tool: chop_south_1
+    - name: chop_south_2
+      parts:
+        beard: chop_south_2
+        body: chop_south_2
+        form: chop_south_2
+        hair: chop_south_2
+        outfit: chop_south_2
+        pants: chop_south_2
+        shirt: chop_south_2
+        shoes: chop_south_2
+        tool: chop_south_2
+    - name: chop_south_3
+      parts:
+        beard: chop_south_3
+        body: chop_south_3
+        form: chop_south_3
+        hair: chop_south_3
+        outfit: chop_south_3
+        pants: chop_south_3
+        shirt: chop_south_3
+        shoes: chop_south_3
+        tool: chop_south_3
+    - name: chop_east_0
+      parts:
+        beard: chop_east_0
+        body: chop_east_0
+        form: chop_east_0
+        hair: chop_east_0
+        outfit: chop_east_0
+        pants: chop_east_0
+        shirt: chop_east_0
+        shoes: chop_east_0
+        tool: chop_east_0
+    - name: chop_east_1
+      parts:
+        beard: chop_east_1
+        body: chop_east_1
+        form: chop_east_1
+        hair: chop_east_1
+        outfit: chop_east_1
+        pants: chop_east_1
+        shirt: chop_east_1
+        shoes: chop_east_1
+        tool: chop_east_1
+    - name: chop_east_2
+      parts:
+        beard: chop_east_2
+        body: chop_east_2
+        form: chop_east_2
+        hair: chop_east_2
+        outfit: chop_east_2
+        pants: chop_east_2
+        shirt: chop_east_2
+        shoes: chop_east_2
+        tool: chop_east_2
+    - name: chop_east_3
+      parts:
+        beard: chop_east_3
+        body: chop_east_3
+        form: chop_east_3
+        hair: chop_east_3
+        outfit: chop_east_3
+        pants: chop_east_3
+        shirt: chop_east_3
+        shoes: chop_east_3
+        tool: chop_east_3
+    - name: chop_north_0
+      parts:
+        beard: chop_north_0
+        body: chop_north_0
+        form: chop_north_0
+        hair: chop_north_0
+        outfit: chop_north_0
+        pants: chop_north_0
+        shirt: chop_north_0
+        shoes: chop_north_0
+        tool: chop_north_0
+    - name: chop_north_1
+      parts:
+        beard: chop_north_1
+        body: chop_north_1
+        form: chop_north_1
+        hair: chop_north_1
+        outfit: chop_north_1
+        pants: chop_north_1
+        shirt: chop_north_1
+        shoes: chop_north_1
+        tool: chop_north_1
+    - name: chop_north_2
+      parts:
+        beard: chop_north_2
+        body: chop_north_2
+        form: chop_north_2
+        hair: chop_north_2
+        outfit: chop_north_2
+        pants: chop_north_2
+        shirt: chop_north_2
+        shoes: chop_north_2
+        tool: chop_north_2
+    - name: chop_west_0
+      parts:
+        beard: chop_west_0
+        body: chop_west_0
+        form: chop_west_0
+        hair: chop_west_0
+        outfit: chop_west_0
+        pants: chop_west_0
+        shirt: chop_west_0
+        shoes: chop_west_0
+        tool: chop_west_0
+    - name: chop_west_1
+      parts:
+        beard: chop_west_1
+        body: chop_west_1
+        form: chop_west_1
+        hair: chop_west_1
+        outfit: chop_west_1
+        pants: chop_west_1
+        shirt: chop_west_1
+        shoes: chop_west_1
+        tool: chop_west_1
+    - name: chop_west_2
+      parts:
+        beard: chop_west_2
+        body: chop_west_2
+        form: chop_west_2
+        hair: chop_west_2
+        outfit: chop_west_2
+        pants: chop_west_2
+        shirt: chop_west_2
+        shoes: chop_west_2
+        tool: chop_west_2
+    - name: chop_west_3
+      parts:
+        beard: chop_west_3
+        body: chop_west_3
+        form: chop_west_3
+        hair: chop_west_3
+        outfit: chop_west_3
+        pants: chop_west_3
+        shirt: chop_west_3
+        shoes: chop_west_3
+        tool: chop_west_3
+    - name: dig_south_0
+      parts:
+        beard: dig_south_0
+        body: dig_south_0
+        form: dig_south_0
+        hair: dig_south_0
+        outfit: dig_south_0
+        pants: dig_south_0
+        shirt: dig_south_0
+        shoes: dig_south_0
+        tool: dig_south_0
+    - name: dig_south_1
+      parts:
+        beard: dig_south_1
+        body: dig_south_1
+        form: dig_south_1
+        hair: dig_south_1
+        outfit: dig_south_1
+        pants: dig_south_1
+        shirt: dig_south_1
+        shoes: dig_south_1
+        tool: dig_south_1
+    - name: dig_south_2
+      parts:
+        beard: dig_south_2
+        body: dig_south_2
+        form: dig_south_2
+        hair: dig_south_2
+        outfit: dig_south_2
+        pants: dig_south_2
+        shirt: dig_south_2
+        shoes: dig_south_2
+        tool: dig_south_2
+    - name: dig_south_3
+      parts:
+        beard: dig_south_3
+        body: dig_south_3
+        form: dig_south_3
+        hair: dig_south_3
+        outfit: dig_south_3
+        pants: dig_south_3
+        shirt: dig_south_3
+        shoes: dig_south_3
+        tool: dig_south_3
+    - name: dig_east_0
+      parts:
+        beard: dig_east_0
+        body: dig_east_0
+        form: dig_east_0
+        hair: dig_east_0
+        outfit: dig_east_0
+        pants: dig_east_0
+        shirt: dig_east_0
+        shoes: dig_east_0
+        tool: dig_east_0
+    - name: dig_east_1
+      parts:
+        beard: dig_east_1
+        body: dig_east_1
+        form: dig_east_1
+        hair: dig_east_1
+        outfit: dig_east_1
+        pants: dig_east_1
+        shirt: dig_east_1
+        shoes: dig_east_1
+        tool: dig_east_1
+    - name: dig_east_2
+      parts:
+        beard: dig_east_2
+        body: dig_east_2
+        form: dig_east_2
+        hair: dig_east_2
+        outfit: dig_east_2
+        pants: dig_east_2
+        shirt: dig_east_2
+        shoes: dig_east_2
+        tool: dig_east_2
+    - name: dig_north_0
+      parts:
+        beard: dig_north_0
+        body: dig_north_0
+        form: dig_north_0
+        hair: dig_north_0
+        outfit: dig_north_0
+        pants: dig_north_0
+        shirt: dig_north_0
+        shoes: dig_north_0
+        tool: dig_north_0
+    - name: dig_north_1
+      parts:
+        beard: dig_north_1
+        body: dig_north_1
+        form: dig_north_1
+        hair: dig_north_1
+        outfit: dig_north_1
+        pants: dig_north_1
+        shirt: dig_north_1
+        shoes: dig_north_1
+        tool: dig_north_1
+    - name: dig_north_2
+      parts:
+        beard: dig_north_2
+        body: dig_north_2
+        form: dig_north_2
+        hair: dig_north_2
+        outfit: dig_north_2
+        pants: dig_north_2
+        shirt: dig_north_2
+        shoes: dig_north_2
+        tool: dig_north_2
+    - name: dig_west_0
+      parts:
+        beard: dig_west_0
+        body: dig_west_0
+        form: dig_west_0
+        hair: dig_west_0
+        outfit: dig_west_0
+        pants: dig_west_0
+        shirt: dig_west_0
+        shoes: dig_west_0
+        tool: dig_west_0
+    - name: dig_west_1
+      parts:
+        beard: dig_west_1
+        body: dig_west_1
+        form: dig_west_1
+        hair: dig_west_1
+        outfit: dig_west_1
+        pants: dig_west_1
+        shirt: dig_west_1
+        shoes: dig_west_1
+        tool: dig_west_1
+    - name: dig_west_2
+      parts:
+        beard: dig_west_2
+        body: dig_west_2
+        form: dig_west_2
+        hair: dig_west_2
+        outfit: dig_west_2
+        pants: dig_west_2
+        shirt: dig_west_2
+        shoes: dig_west_2
+        tool: dig_west_2
+    - name: dig_west_3
+      parts:
+        beard: dig_west_3
+        body: dig_west_3
+        form: dig_west_3
+        hair: dig_west_3
+        outfit: dig_west_3
+        pants: dig_west_3
+        shirt: dig_west_3
+        shoes: dig_west_3
+        tool: dig_west_3
+    - name: climb_north_0
+      parts:
+        beard: climb_north_0
+        body: climb_north_0
+        form: climb_north_0
+        hair: climb_north_0
+        outfit: climb_north_0
+        pants: climb_north_0
+        shirt: climb_north_0
+        shoes: climb_north_0
+        tool: climb_north_0
+    - name: climb_north_1
+      parts:
+        beard: climb_north_1
+        body: climb_north_1
+        form: climb_north_1
+        hair: climb_north_1
+        outfit: climb_north_1
+        pants: climb_north_1
+        shirt: climb_north_1
+        shoes: climb_north_1
+        tool: climb_north_1
+    - name: climb_north_2
+      parts:
+        beard: climb_north_2
+        body: climb_north_2
+        form: climb_north_2
+        hair: climb_north_2
+        outfit: climb_north_2
+        pants: climb_north_2
+        shirt: climb_north_2
+        shoes: climb_north_2
+        tool: climb_north_2
+    - name: climb_north_3
+      parts:
+        beard: climb_north_3
+        body: climb_north_3
+        form: climb_north_3
+        hair: climb_north_3
+        outfit: climb_north_3
+        pants: climb_north_3
+        shirt: climb_north_3
+        shoes: climb_north_3
+        tool: climb_north_3
+    - name: climb_north_4
+      parts:
+        beard: climb_north_4
+        body: climb_north_4
+        form: climb_north_4
+        hair: climb_north_4
+        outfit: climb_north_4
+        pants: climb_north_4
+        shirt: climb_north_4
+        shoes: climb_north_4
+        tool: climb_north_4
     - name: bumpDown
       parts:
         beard: idle_south_0
@@ -700,6 +1308,7 @@ poses:
         pants: idle_south_0
         shirt: idle_south_0
         shoes: idle_south_0
+        tool: idle_south_0
       offsets:
         beard:
             - 0
@@ -723,6 +1332,9 @@ poses:
             - 0
             - 1
         shoes:
+            - 0
+            - 1
+        tool:
             - 0
             - 1
     - name: bumpRight
@@ -735,6 +1347,7 @@ poses:
         pants: idle_east_0
         shirt: idle_east_0
         shoes: idle_east_0
+        tool: idle_east_0
       offsets:
         beard:
             - 1
@@ -758,6 +1371,9 @@ poses:
             - 1
             - 0
         shoes:
+            - 1
+            - 0
+        tool:
             - 1
             - 0
     - name: bumpUp
@@ -770,6 +1386,7 @@ poses:
         pants: idle_north_0
         shirt: idle_north_0
         shoes: idle_north_0
+        tool: idle_north_0
       offsets:
         beard:
             - 0
@@ -793,6 +1410,9 @@ poses:
             - 0
             - -1
         shoes:
+            - 0
+            - -1
+        tool:
             - 0
             - -1
     - name: bumpLeft
@@ -805,6 +1425,7 @@ poses:
         pants: idle_west_0
         shirt: idle_west_0
         shoes: idle_west_0
+        tool: idle_west_0
       offsets:
         beard:
             - -1
@@ -828,5 +1449,8 @@ poses:
             - -1
             - 0
         shoes:
+            - -1
+            - 0
+        tool:
             - -1
             - 0

@@ -53,3 +53,10 @@ dist/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Python
+__pycache__/
+*.pyc
+
+# Local build of datlint
+/datlint/datlint

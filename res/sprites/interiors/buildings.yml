@@ -4,13 +4,19 @@
 # where the houseDoor entity goes). walls: the solid front, [left, right] px;
 # the footprint is everything between the walls below the roof's top 16 px,
 # except the door cell (the roof is the house seen from above).
+# anim: small parts that move (chimney smoke, a kiln's fire, lit windows),
+# in the tile's pixels; see build_props.py.
 # Built by build_props.py into res/img/textures/tilesets/buildings.{png,tsx}.
 tile: [112, 96]
 props:
   salon: {kind: stand, door: 48, walls: [8, 104]}
   tailor: {kind: stand, door: 48, walls: [16, 96]}
   bank: {kind: stand, door: 48, walls: [8, 104]}
-  farmhouse: {kind: stand, door: 40, walls: [16, 88]}
-  professor: {kind: stand, door: 32, walls: [16, 80]}
+  farmhouse: {kind: stand, door: 40, walls: [16, 88], anim: {ms: 200, frames: 6, parts: [{smoke: [78, 15]}]}}
+  professor: {kind: stand, door: 32, walls: [16, 80], anim: {ms: 200, frames: 6, parts: [{smoke: [72, 22]}]}}
   cottage_orange: {kind: stand, door: 48, walls: [24, 88]}
   cottage_teal: {kind: stand, door: 40, walls: [16, 80]}
+  # The craft quarter on isleOfStarting 2.2 (each holds its station inside).
+  carpentry: {kind: stand, door: 48, walls: [8, 104]}
+  pottery: {kind: stand, door: 48, walls: [8, 104], anim: {ms: 160, frames: 6, parts: [{smoke: [98, 15]}, {fire: [92, 64, 13, 12]}]}}
+  smithy: {kind: stand, door: 48, walls: [8, 104], anim: {ms: 180, frames: 6, parts: [{smoke: [89, 7]}, {light: [21, 58, 17, 18]}]}}

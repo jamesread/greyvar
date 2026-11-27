@@ -83,6 +83,9 @@ func TestAdultBodyHeadHasNoHoles(t *testing.T) {
 	r := loadAdult(t)
 	fs := r.Spec.FrameSize
 	for _, p := range r.Poses {
+		if raisedArms(p.Name) {
+			continue // background shows between the raised arms and the head
+		}
 		body, err := ReadPNG(r.PartPath("body", "default", p.Parts["body"]))
 		if err != nil {
 			t.Fatal(err)
@@ -167,7 +170,12 @@ func TestAdultBaldFigureHasNoGaps(t *testing.T) {
 	cx := r.Spec.AnchorOrDefault()[0]
 	for _, p := range r.Poses {
 		filled := make([]bool, fs)
-		for _, layer := range []string{"body", "shirt", "pants"} {
+		layers := []string{"body", "shirt", "pants"}
+		if raisedArms(p.Name) {
+			// A tool held up over the head covers it.
+			layers = append(layers, "tool")
+		}
+		for _, layer := range layers {
 			img, err := ReadPNG(r.PartPath(layer, "default", p.Parts[layer]))
 			if err != nil {
 				t.Fatal(err)
@@ -346,6 +354,9 @@ func TestAdultLegGapIsOneLine(t *testing.T) {
 		if !strings.Contains(p.Name, "_south_") && !strings.Contains(p.Name, "_north_") {
 			continue
 		}
+		if raisedArms(p.Name) {
+			continue // a lunge or a step up a ladder: the legs are apart
+		}
 		img, err := ReadPNG(r.PartPath("pants", "default", p.Parts["pants"]))
 		if err != nil {
 			t.Fatal(err)
@@ -371,4 +382,16 @@ func TestAdultLegGapIsOneLine(t *testing.T) {
 			}
 		}
 	}
+}
+
+// raisedArms: the tool swing and ladder climb poses, which lift the arms
+// above the head and put the legs apart (a lunge, a step up), so the
+// standing figure's head-silhouette and leg-gap rules do not apply.
+func raisedArms(pose string) bool {
+	for _, p := range []string{"swing_", "chop_", "dig_", "climb_"} {
+		if strings.HasPrefix(pose, p) {
+			return true
+		}
+	}
+	return false
 }

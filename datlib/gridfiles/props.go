@@ -24,6 +24,9 @@ type Prop struct {
 	Footprint []CollisionRect
 	// Seats: how many can sit on it side by side (benches 2, chairs 1).
 	Seats int32
+	// UseMsg: what using it says (tiled.UseMsgProperty: the placed
+	// object's, else its tile's).
+	UseMsg string
 	// Draw order, as Tiled draws it (drawOrder.go).
 	Draw DrawOrder
 }
@@ -54,7 +57,10 @@ func propFromObject(obj tmjMapObject, info tiled.PropInfo) Prop {
 		// Round, not truncate: a tall tile near the map top starts above it.
 		X: int32(math.Round(obj.X)), Y: int32(math.Round(obj.Y - h)), W: int32(w), H: int32(h),
 		CW: int32(info.CanvasW), CH: int32(info.CanvasH), Seats: int32(info.Seats),
-		AtlasKey: info.AtlasKey, FrameIndex: info.FrameIndex,
+		AtlasKey: info.AtlasKey, FrameIndex: info.FrameIndex, UseMsg: info.UseMsg,
+	}
+	if msg := tmjPropertiesMap(obj.Properties)[tiled.UseMsgProperty]; msg != "" {
+		p.UseMsg = msg
 	}
 	if p.Kind == "" {
 		p.Kind = PropStand

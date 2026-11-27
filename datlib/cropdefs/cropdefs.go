@@ -22,6 +22,12 @@ type CropDefinition struct {
 	StarterSeeds int32   `yaml:"starterSeeds"`
 	Stages       []Stage `yaml:"stages"`
 	Harvest      Harvest `yaml:"harvest"`
+	// Ground: the terrains (the terrains wangset's colours: grass, high...)
+	// it can be planted on, the whole cell; any walkable ground if empty.
+	Ground []string `yaml:"ground"`
+	// GrowsInto: an entity it turns into when grown (a sapling: the tree),
+	// in place of a harvest; its last stage is never drawn.
+	GrowsInto string `yaml:"growsInto"`
 }
 
 // Stage is one growth stage; the last stage is ripe and never advances.
@@ -53,13 +59,17 @@ func (c *CropDefinition) Validate(itemExists func(string) bool) []string {
 			errs = append(errs, fmt.Sprintf("stage %d: growMs must be > 0", i))
 		}
 	}
-	for _, it := range []string{c.Seed, c.Harvest.Item} {
+	items := []string{c.Seed}
+	if c.GrowsInto == "" {
+		items = append(items, c.Harvest.Item)
+		if c.Harvest.Count <= 0 {
+			errs = append(errs, "harvest.count must be > 0")
+		}
+	}
+	for _, it := range items {
 		if it == "" || !itemExists(it) {
 			errs = append(errs, fmt.Sprintf("unknown item %q", it))
 		}
-	}
-	if c.Harvest.Count <= 0 {
-		errs = append(errs, "harvest.count must be > 0")
 	}
 	return errs
 }
@@ -132,6 +142,9 @@ func StageTiles(tsxPath string) (map[string]map[int]int, error) {
 func MissingStageTiles(def *CropDefinition, tiles map[string]map[int]int) []int {
 	var missing []int
 	for i := range def.Stages {
+		if def.GrowsInto != "" && i == def.RipeStage() {
+			continue // grown: it is the entity by then, never drawn
+		}
 		if _, ok := tiles[def.ID][i]; !ok {
 			missing = append(missing, i)
 		}

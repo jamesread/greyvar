@@ -8,6 +8,8 @@
 //	    options:
 //	      - {label: "Got any seeds?", goto: seeds}
 //	      - {label: "Bye"}            # no goto: ends the conversation
+//	      - {label: "What do you sell?", goto: "@shop:seeds"}  # another dialog (a shop) takes over
+//	      - {label: "Send me in!", goto: "@rift"}  # into the player's next puzzle rift ("@rift:3": level 3)
 //	  seeds:
 //	    text: "Here you go."
 //	    give: "hay_seeds:5"            # item[:count], ... granted on arrival
@@ -57,6 +59,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 
 	datlib "github.com/jamesread/greyvar/datlib/common"
 	"gopkg.in/yaml.v3"
@@ -82,6 +85,9 @@ type Node struct {
 	// Layout "grid": options with an Item show as a grid of item icons
 	// (crafting); generated dialogs only.
 	Layout string `yaml:"-"`
+	// ShowCoins: a shop; the player's rift coins are shown while it is
+	// open (generated dialogs only).
+	ShowCoins bool `yaml:"-"`
 }
 
 type Option struct {
@@ -161,7 +167,8 @@ func (d *Dialog) Validate() []string {
 					errs = append(errs, fmt.Sprintf("node %q: option %q has an empty wear entry", n, o.Label))
 				}
 			}
-			if o.Goto != "" && d.Nodes[o.Goto] == nil {
+			// "@shop:seeds": another dialog (a shop) taking the conversation over
+			if o.Goto != "" && !strings.HasPrefix(o.Goto, "@") && d.Nodes[o.Goto] == nil {
 				errs = append(errs, fmt.Sprintf("node %q: option %q goes to unknown node %q", n, o.Label, o.Goto))
 			}
 		}

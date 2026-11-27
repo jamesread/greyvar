@@ -20,6 +20,10 @@ type WangSet struct {
 type WangColor struct {
 	Name        string
 	Probability float64
+	// Level is the terrain's elevation in the standard map layers (property
+	// level: 0 base/water, 1 ground, 2 hill, 3 wall; res/tools/map_layers.py),
+	// or -1 when the colour has none.
+	Level int
 }
 
 // WangTile tags one tile with terrain colors. WangID follows Tiled's order:
@@ -97,6 +101,21 @@ type tsxWangSet struct {
 type tsxWangColor struct {
 	Name        string  `xml:"name,attr"`
 	Probability float64 `xml:"probability,attr"`
+	Properties  []struct {
+		Name  string `xml:"name,attr"`
+		Value string `xml:"value,attr"`
+	} `xml:"properties>property"`
+}
+
+func (c tsxWangColor) level() int {
+	for _, p := range c.Properties {
+		if p.Name == "level" {
+			if v, err := strconv.Atoi(strings.TrimSpace(p.Value)); err == nil {
+				return v
+			}
+		}
+	}
+	return -1
 }
 
 type tsxWangTile struct {
@@ -127,7 +146,7 @@ func LoadWangSets(tsxPath string) ([]WangSet, error) {
 	for _, raw := range doc.WangSets {
 		ws := WangSet{Name: raw.Name, Type: raw.Type}
 		for _, c := range raw.Colors {
-			ws.Colors = append(ws.Colors, WangColor{Name: c.Name, Probability: c.Probability})
+			ws.Colors = append(ws.Colors, WangColor{Name: c.Name, Probability: c.Probability, Level: c.level()})
 		}
 		for _, t := range raw.Tiles {
 			id, err := parseWangID(t.WangID)

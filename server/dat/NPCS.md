@@ -42,7 +42,7 @@ Keys are colour slots (`shirt`, `pants`, `hair`, `skin`, `garment`, `trim`)
 or layers (`hair`, `beard`, `outfit`); values come from the adult rig,
 `res/sprites/adult/rig.yml`, and datlint rejects any it does not have. `hair`
 is both: a variant of the hair layer (`short`, `long`, `ponytail`, `bun`,
-`curly`, `bob`, `bald`) changes the style, anything else (`blonde`) the
+`curly`, `bob`, `spiky`, `mohawk`, `bald`) changes the style, anything else (`blonde`) the
 colour. Options matching what
 the player already wears are shown with "(wearing)". The new look is sent to
 everyone and the player's client saves it, like the `appearance` command.

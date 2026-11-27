@@ -19,7 +19,7 @@ func TestMovesOnePerFrameNoneDropped(t *testing.T) {
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
 	saved := playerHitbox // newServer sets it from the rig; other tests expect the default
 	defer func() { playerHitbox = saved }()
-	s := newServer()
+	s := newTestServer(t)
 	const world, grid = "isleOfStarting_dev_tiled", "1.2.tmj"
 	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", X: 112, Y: 128, WorldId: world, GridId: grid}
 	s.entityInstances[player.ServerId] = player

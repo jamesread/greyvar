@@ -84,7 +84,7 @@ func (s *serverInterface) shopDialog(rp *RemotePlayer, name string) *dialogs.Dia
 		text = rp.shopNote + "\n" + fmt.Sprintf("You have %d rift coins (%d carried, %d banked).", carried+banked, carried, banked)
 		rp.shopNote = ""
 	}
-	node := &dialogs.Node{Text: text}
+	node := &dialogs.Node{Text: text, ShowCoins: true}
 	items := make([]string, 0, len(shop.Items))
 	for it := range shop.Items {
 		items = append(items, it)

@@ -6,12 +6,14 @@ nodes:
     text: "Morning! Grand day for farming, isn't it?"
     options:
       - {label: "Got any seeds to spare?", goto: seeds}
+      - {label: "Got any tree seeds?", goto: "@shop:seeds"}
       - {label: "What do you grow?", goto: hay}
       - {label: "Bye, Bill."}
   hay:
-    text: "Hay, mostly. Plant a seed on grass and give it time to grow."
+    text: "Hay, mostly, and trees for the island: I sell acorns and pine cones."
     options:
       - {label: "Could I have some seeds?", goto: seeds}
+      - {label: "Show me the tree seeds.", goto: "@shop:seeds"}
       - {label: "Thanks, bye."}
   seeds:
     text: "Here, take five. Face some grass, hold them and press E to plant."

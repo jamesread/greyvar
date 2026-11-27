@@ -13,7 +13,7 @@ import (
 const impulseAllResources = 101
 
 // impulseFreeBuild toggles free build: unlock projects (e.g. the Southern
-// Reach causeway) need no materials and no rift level. Server-wide, not saved.
+// Reach's broken bridge) need no materials and no rift level. Server-wide, not saved.
 const impulseFreeBuild = 102
 
 // resourceCategory is the itemdef category of raw resources (GDD section 4).
@@ -30,7 +30,7 @@ func processCheatRequest(s *serverInterface, rp *RemotePlayer, req *pb.CheatRequ
 		s.freeBuild = !s.freeBuild
 		msg := "impulse 102: free build OFF (projects need their materials again)"
 		if s.freeBuild {
-			msg = "impulse 102: free build ON (projects need nothing: use a build site, e.g. the causeway, and Build it)"
+			msg = "impulse 102: free build ON (projects need nothing: use a build site, e.g. the broken bridge, and Repair it)"
 		}
 		rp.PendingConsoleMessages = append(rp.PendingConsoleMessages, msg)
 		log.WithFields(log.Fields{"player": rp.Username, "freeBuild": s.freeBuild}).Info("impulse 102")

@@ -1,0 +1,230 @@
+{
+ "compressionlevel": -1,
+ "height": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "data": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 13, 22, 22, 22, 22, 22, 22, 22, 22, 22, 14, 1, 1, 1, 1,
+            1, 11, 23, 23, 23, 23, 23, 23, 23, 23, 23, 12, 1, 1, 1, 1,
+            1, 11, 5, 7, 8, 4, 5, 2, 3, 4, 5, 12, 1, 1, 1, 1,
+            1, 11, 5, 8, 2, 9, 9, 9, 8, 9, 5, 12, 1, 1, 1, 1,
+            1, 11, 8, 3, 9, 5, 2, 6, 8, 9, 8, 12, 1, 1, 1, 1,
+            1, 11, 3, 6, 3, 3, 8, 8, 3, 2, 7, 12, 1, 1, 1, 1,
+            1, 11, 5, 3, 9, 5, 4, 3, 2, 9, 5, 12, 1, 1, 1, 1,
+            1, 11, 4, 9, 9, 6, 7, 8, 4, 4, 3, 12, 1, 1, 1, 1,
+            1, 11, 7, 7, 9, 5, 6, 4, 7, 6, 3, 12, 1, 1, 1, 1,
+            1, 11, 5, 7, 5, 2, 6, 7, 5, 6, 2, 12, 1, 1, 1, 1,
+            1, 18, 15, 15, 15, 16, 8, 17, 15, 15, 15, 19, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   "height": 16,
+   "id": 1,
+   "name": "0_base",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 6,
+   "name": "props",
+   "objects": [
+    {
+     "gid": 375,
+     "height": 48,
+     "id": 47,
+     "name": "window",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 128,
+     "y": 48
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "height": 16,
+     "id": 45,
+     "name": "forge",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "forge",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 80
+    },
+    {
+     "height": 16,
+     "id": 46,
+     "name": "way out",
+     "opacity": 1,
+     "properties": [
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "2.2.tmj"
+      },
+      {
+       "name": "teleport_x",
+       "type": "int",
+       "value": 7
+      },
+      {
+       "name": "teleport_y",
+       "type": "int",
+       "value": 15
+      }
+     ],
+     "rotation": 0,
+     "type": "houseExit",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 176
+    },
+    {
+     "gid": 354,
+     "height": 48,
+     "id": 48,
+     "name": "fireplace",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 31.7121007647323,
+     "y": 56.3922627080522,
+     "properties": [
+      {
+       "name": "use_msg",
+       "type": "string",
+       "value": "The smith's hearth. The coals glow, never quite allowed to go out."
+      }
+     ]
+    },
+    {
+     "gid": 339,
+     "height": 48,
+     "id": 49,
+     "name": "barrel",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 136,
+     "y": 80
+    },
+    {
+     "gid": 339,
+     "height": 48,
+     "id": 50,
+     "name": "barrel",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 152,
+     "y": 80
+    },
+    {
+     "gid": 349,
+     "height": 48,
+     "id": 51,
+     "name": "crate",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 32,
+     "y": 144
+    },
+    {
+     "gid": 349,
+     "height": 48,
+     "id": 52,
+     "name": "crate",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 48,
+     "y": 144
+    },
+    {
+     "gid": 347,
+     "height": 48,
+     "id": 53,
+     "name": "coat_stand",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 160,
+     "y": 144
+    },
+    {
+     "gid": 343,
+     "height": 48,
+     "id": 54,
+     "name": "bench",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "x": 128,
+     "y": 176
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 7,
+ "nextobjectid": 55,
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "tiledversion": "1.12.2",
+ "tileheight": 16,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "source": "../../../../res/img/textures/tilesets/house_interior.tsx"
+  },
+  {
+   "firstgid": 337,
+   "source": "../../../../res/img/textures/tilesets/props.tsx"
+  }
+ ],
+ "tilewidth": 16,
+ "type": "map",
+ "version": "1.10",
+ "width": 16
+}

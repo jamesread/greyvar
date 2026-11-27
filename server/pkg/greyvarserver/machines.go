@@ -18,6 +18,7 @@ import (
 	"sort"
 
 	common "github.com/jamesread/greyvar/datlib/common"
+	"github.com/jamesread/greyvar/datlib/entdefs"
 	log "github.com/sirupsen/logrus"
 	"gopkg.in/yaml.v3"
 )
@@ -335,7 +336,32 @@ func (s *serverInterface) depositUseLabel(rp *RemotePlayer, ent *Entity) string 
 	if _, kind := s.kindForKit(rp.heldItem()); kind != nil && def != nil && def.Deposit != nil && kind.works(def.Deposit.Item) {
 		return "Build " + kind.Title
 	}
+	if s.breakingDeposit(ent) {
+		return "" // mid-swing
+	}
+	if s.digsUp(rp, ent) {
+		return "Dig up"
+	}
+	if def != nil && def.Deposit != nil && def.Deposit.Breaks {
+		switch def.Deposit.Tool {
+		case "":
+			return "Pick up"
+		case "axe":
+			return "Fell"
+		}
+		return "Smash"
+	}
 	if rp.gatherReady(ent, nowMs()) {
+		var dep *entdefs.Deposit
+		if def != nil {
+			dep = def.Deposit
+		}
+		switch dep.ToolFor(rp.hasTool) {
+		case "axe":
+			return "Chop"
+		case "shovel":
+			return "Dig"
+		}
 		return "Gather"
 	}
 	return ""

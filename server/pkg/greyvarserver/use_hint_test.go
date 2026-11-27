@@ -7,15 +7,20 @@ import (
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
 )
 
+// entityOn is the first def on grid, in map order (the lowest server id),
+// so tests are stable when a map has several.
 func entityOn(t *testing.T, s *serverInterface, grid, def string) *Entity {
 	t.Helper()
+	var first *Entity
 	for _, e := range s.entitiesOnGrid("isleOfStarting_dev_tiled", grid) {
-		if e.Definition == def {
-			return e
+		if e.Definition == def && (first == nil || e.ServerId < first.ServerId) {
+			first = e
 		}
 	}
-	t.Fatalf("no %s on %s", def, grid)
-	return nil
+	if first == nil {
+		t.Fatalf("no %s on %s", def, grid)
+	}
+	return first
 }
 
 func TestUseHint(t *testing.T) {
@@ -73,8 +78,8 @@ func TestUseHint(t *testing.T) {
 		t.Fatal("an unchanged hint should not be sent again")
 	}
 
-	// Holding seeds, facing open grass: Plant.
-	rp = playerOn(s, "1.1.tmj", 7*16, 11*16)
+	// Holding seeds, facing open grass (east of the rift totem): Plant.
+	rp = playerOn(s, "1.1.tmj", 10*16, 11*16)
 	rp.Entity.Appearance = &rigs.Appearance{HeldItem: "hay_seeds"}
 	rp.faceX, rp.faceY = 0, 1
 	if h := s.useHint(rp); h.Label != "Plant" {

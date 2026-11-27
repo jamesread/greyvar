@@ -72,6 +72,8 @@ type RemotePlayer struct {
 	useHint *pb.UseHint
 	// gatheredAt: when they last gathered from each deposit, by entity id (ms).
 	gatheredAt map[int64]int64
+	// hadStarterTools: the starter pickaxe and axe were handed out (deposits.go).
+	hadStarterTools bool
 	// shopNote: the last purchase result, shown atop the shop (shops.go).
 	shopNote string
 	// itemEvent raises item_gained/item_lost (events.go); nil in bare tests.
@@ -87,7 +89,9 @@ type RemotePlayer struct {
 	// continuous-pan (camera.go): keep KnownEntities over a seam crossing;
 	// sentGrids: maps whose tiles this client already has (in sentGridsWorld).
 	keepKnownEntities bool
-	sentGrids         map[string]bool
+	// Each with the map's version then (gridVersion): a map that changed
+	// since is sent again.
+	sentGrids         map[string]uint64
 	sentGridsWorld    string
 
 	// Touch HUD / contact tracking.

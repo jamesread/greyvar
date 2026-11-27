@@ -43,4 +43,10 @@ describe('diagnostics', () => {
     expect(items.some((i) => i.text?.startsWith('✗ Graphics acceleration'))).toBe(true)
     expect(diagnosticsText(rows)).toContain('Renderer: Canvas 2D\n')
   })
+
+  it('offers the render report, the movement state and the bake switch', () => {
+    const items = diagnosticsItems([])
+    expect(items.map((i) => i.id)).toEqual(expect.arrayContaining(['render-report', 'movement-state', 'bake']))
+    expect(items.find((i) => i.id === 'bake').label).toMatch(/^Bake neighbouring maps: (on|off)$/)
+  })
 })

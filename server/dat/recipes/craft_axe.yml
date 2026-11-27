@@ -1,0 +1,13 @@
+id: craft_axe
+title: Axe
+# At a workbench (GDD section 6). For felling trees; new players start with one.
+# Needs nothing an axe makes: wood from a stump and loose stones, by hand.
+station: workbench
+inputs:
+  - item: wood
+    count: 2
+  - item: stone
+    count: 2
+outputs:
+  - item: axe
+    count: 1

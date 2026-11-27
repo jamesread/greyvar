@@ -15,7 +15,7 @@ import (
 // mode with its palette locked to the rig's key colours, then template
 // animations) is split into rig layers by colour. Source frames are named
 //
-//	<anim>_<dir>_<i>.png   anim: idle | breathe | pockets | sit | walk; dir: south | east | north | west
+//	<anim>_<dir>_<i>.png   anim: idle | breathe | pockets | sit | walk | swing | chop | dig | climb; dir: south | east | north | west
 //
 // idle is the still standing pose (idle_<dir>_0; bump, use and the `stand`
 // state show it); breathe, when present, is the looping idle animation;
@@ -23,6 +23,16 @@ import (
 // clips pockets, pocketsUp, pocketsLeft, pocketsRight and state `pockets`);
 // sit, when present, is the seated pose (sit_south_0 only: seats are drawn
 // from the front, so you sit facing south; clip and state `sit`).
+// swing, when present, is a tool swing played once (clips swingDown,
+// swingUp, swingLeft, swingRight; not lined up on the head, since the body
+// leans into it). chop (an axe) and dig (a spade) are tool swings the
+// same way: clips chop<Facing> and dig<Facing>. climb, when present, is climbing a ladder seen from
+// behind (climb_north_<i>: clip `climb` loops them, `climbIdle` holds the
+// first; state `climb`).
+//
+// Fixed colours after the first two (outline, eyes) are a held tool's
+// (a pickaxe's, axe's or spade's steel and handle): those pixels go to the `tool` layer and
+// are never recoloured.
 //
 // and are pivot-centred on a square canvas. Every frame is placed on the
 // rig's frame (feet on the anchor's baseline), each pixel snapped to the
@@ -38,6 +48,10 @@ import (
 // rig.yml (slots, palettes, layers, outputs) is written by hand first; the
 // import writes the parts, poses.yml and clips.yml.
 
+// toolAnims are the tool swings: a pickaxe (swing), an axe (chop), a
+// spade (dig).
+var toolAnims = map[string]bool{"swing": true, "chop": true, "dig": true}
+
 // PixelLabImportOptions configures the import.
 type PixelLabImportOptions struct {
 	Source  string            // directory of <anim>_<dir>_<i>.png
@@ -48,6 +62,11 @@ type PixelLabImportOptions struct {
 	// BreatheMs is ms per breathing frame (default 600: four frames make a
 	// calm 2.4 s breath).
 	BreatheMs int
+	// SwingMs and ClimbMs: ms per tool-swing frame (default 80; the
+	// wind-up and the last frame are held twice as long) and per climbing
+	// frame (default 110).
+	SwingMs int
+	ClimbMs int
 	Force   bool
 	// Poses writes poses.yml and clips.yml too (the base character only;
 	// variants such as hairstyles reuse the base's poses).
@@ -96,9 +115,10 @@ const (
 	pxShirt
 	pxPants
 	pxGarment
+	pxTool
 )
 
-var pxClassLayer = map[pxClass]string{pxSkin: "body", pxEye: "body", pxHair: "hair", pxShirt: "shirt", pxPants: "pants", pxGarment: "outfit"}
+var pxClassLayer = map[pxClass]string{pxSkin: "body", pxEye: "body", pxHair: "hair", pxShirt: "shirt", pxPants: "pants", pxGarment: "outfit", pxTool: "tool"}
 
 // ImportPixelLab writes the parts (and, with Poses, poses.yml/clips.yml).
 func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
@@ -110,6 +130,12 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 	}
 	if o.BreatheMs == 0 {
 		o.BreatheMs = 600
+	}
+	if o.SwingMs == 0 {
+		o.SwingMs = 80
+	}
+	if o.ClimbMs == 0 {
+		o.ClimbMs = 110
 	}
 	if len(o.Layers) == 0 {
 		o.Layers = []string{"pants", "body", "shirt", "hair"}
@@ -160,6 +186,13 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 	outline, _ := ParseHex(r.Spec.Fixed[0])
 	eye, _ := ParseHex(r.Spec.Fixed[1])
 	keys = append(keys, key{outline, pxOutline}, key{eye, pxEye})
+	for _, h := range r.Spec.Fixed[2:] {
+		c, err := ParseHex(h)
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, key{c, pxTool})
+	}
 	sort.Slice(keys, func(i, j int) bool { return keys[i].c.Hex() < keys[j].c.Hex() })
 	snap := func(c RGB) key {
 		best, bd := keys[0], 1<<30
@@ -178,7 +211,7 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 		img                *image.NRGBA
 	}
 	var frames []frame
-	for _, anim := range []string{"idle", "breathe", "pockets", "sit", "walk"} {
+	for _, anim := range []string{"idle", "breathe", "pockets", "sit", "walk", "swing", "chop", "dig", "climb"} {
 		for _, d := range pixellabDirs {
 			for i := 0; ; i++ {
 				p := filepath.Join(o.Source, fmt.Sprintf("%s_%s_%d.png", anim, d.src, i))
@@ -219,6 +252,9 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 	if !o.NoStabilize {
 		ref := map[string]int{}
 		for _, f := range frames {
+			if toolAnims[f.anim] {
+				continue // the body leans into the swing: keep it
+			}
 			key := f.anim + "_" + f.facing
 			c := headCentre(f.img)
 			if c < 0 {
@@ -242,6 +278,16 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 		}
 		src := f.img.Bounds()
 		dx, dy := place(f.img)
+		// A frame that reaches past the side of the rig's frame (a tool
+		// swung out at full stretch) slides in just enough to fit.
+		if b := opaqueBounds(f.img); !b.Empty() {
+			l, r := b.Min.X+dx+shiftX[f.name], b.Max.X-1+dx+shiftX[f.name]
+			if l < 0 && r-l < W {
+				shiftX[f.name] -= l
+			} else if r >= W && r-l < W {
+				shiftX[f.name] -= r - (W - 1)
+			}
+		}
 		for y := 0; y < src.Dy(); y++ {
 			for x := 0; x < src.Dx(); x++ {
 				c, ok := rgbAt(f.img, x, y)
@@ -310,7 +356,7 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 					}
 				}
 				best, bv := "body", 0
-				for _, l := range []string{"hair", "outfit", "shirt", "pants", "body"} { // tie order
+				for _, l := range []string{"tool", "hair", "outfit", "shirt", "pants", "body"} { // tie order
 					if votes[l] > bv {
 						best, bv = l, votes[l]
 					}
@@ -425,6 +471,31 @@ func (r *Rig) ImportPixelLab(o PixelLabImportOptions) ([]string, error) {
 			clips.Clips[name] = steps(frames, o.BreatheMs)
 		}
 		clips.States["pockets"] = "pockets"
+	}
+	// A tool swing, once, per facing (the client falls back to the side or
+	// front clip for diagonals).
+	for _, anim := range []string{"swing", "chop", "dig"} {
+		for _, f := range []string{"Down", "Up", "Left", "Right"} {
+			if sw := byAnim[anim+"_"+f]; len(sw) > 0 {
+				// Lift, wind-up (held a beat), strike (fast), recovery
+				// (settles before the idle takes over).
+				st := steps(sw, o.SwingMs)
+				if len(st) > 2 {
+					st[1].Ms = 2 * o.SwingMs
+				}
+				if len(st) > 1 {
+					st[len(st)-1].Ms = 2 * o.SwingMs
+				}
+				clips.Clips[anim+f] = st
+			}
+		}
+	}
+	// Climbing a ladder, seen from behind: the loop while moving, its first
+	// frame held while still (state climb).
+	if cl := byAnim["climb_Up"]; len(cl) > 0 {
+		clips.Clips["climb"] = steps(cl, o.ClimbMs)
+		clips.Clips["climbIdle"] = []Step{{Pose: cl[0], Ms: 1000}}
+		clips.States["climb"] = "climbIdle"
 	}
 	if sit := byAnim["sit_Down"]; len(sit) > 0 {
 		clips.Clips["sit"] = []Step{{Pose: sit[0], Ms: 1000}}

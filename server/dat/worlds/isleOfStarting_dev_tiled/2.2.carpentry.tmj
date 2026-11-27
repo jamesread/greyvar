@@ -1,0 +1,225 @@
+{
+ "compressionlevel": -1,
+ "height": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "data": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 13, 20, 20, 20, 20, 20, 20, 20, 20, 20, 14, 1, 1, 1, 1,
+            1, 11, 21, 21, 21, 21, 21, 21, 21, 21, 21, 12, 1, 1, 1, 1,
+            1, 11, 3, 9, 6, 2, 2, 4, 9, 7, 7, 12, 1, 1, 1, 1,
+            1, 11, 2, 6, 9, 5, 8, 3, 5, 6, 3, 12, 1, 1, 1, 1,
+            1, 11, 8, 7, 3, 7, 8, 6, 9, 3, 5, 12, 1, 1, 1, 1,
+            1, 11, 6, 3, 2, 5, 7, 9, 5, 2, 7, 12, 1, 1, 1, 1,
+            1, 11, 5, 8, 6, 7, 3, 3, 5, 3, 6, 12, 1, 1, 1, 1,
+            1, 11, 6, 5, 8, 9, 5, 4, 5, 2, 5, 12, 1, 1, 1, 1,
+            1, 11, 4, 2, 7, 6, 7, 8, 8, 6, 4, 12, 1, 1, 1, 1,
+            1, 11, 9, 2, 4, 8, 8, 3, 9, 5, 3, 12, 1, 1, 1, 1,
+            1, 18, 15, 15, 15, 16, 9, 17, 15, 15, 15, 19, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   "height": 16,
+   "id": 1,
+   "name": "0_base",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 6,
+   "name": "props",
+   "type": "objectgroup",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 48,
+     "gid": 375,
+     "name": "window",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 48,
+     "y": 48
+    },
+    {
+     "id": 49,
+     "gid": 375,
+     "name": "window",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 128,
+     "y": 48
+    }
+   ]
+  },
+  {
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "height": 16,
+     "id": 46,
+     "name": "workbench",
+     "rotation": 0,
+     "type": "workbench",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 80
+    },
+    {
+     "height": 16,
+     "id": 47,
+     "name": "way out",
+     "rotation": 0,
+     "type": "houseExit",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 176,
+     "properties": [
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "2.2.tmj"
+      },
+      {
+       "name": "teleport_x",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "teleport_y",
+       "type": "int",
+       "value": 7
+      }
+     ]
+    },
+    {
+     "id": 50,
+     "gid": 349,
+     "name": "crate",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 32,
+     "y": 80
+    },
+    {
+     "id": 51,
+     "gid": 349,
+     "name": "crate",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 32,
+     "y": 96
+    },
+    {
+     "id": 52,
+     "gid": 339,
+     "name": "barrel",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 152,
+     "y": 80
+    },
+    {
+     "id": 53,
+     "gid": 374,
+     "name": "wardrobe",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 144,
+     "y": 128
+    },
+    {
+     "id": 54,
+     "gid": 350,
+     "name": "desk",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 32,
+     "y": 144
+    },
+    {
+     "id": 55,
+     "gid": 368,
+     "name": "stool",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 48,
+     "y": 160
+    },
+    {
+     "id": 56,
+     "gid": 362,
+     "name": "plant",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 48,
+     "height": 48,
+     "x": 160,
+     "y": 176
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 7,
+ "nextobjectid": 57,
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "tiledversion": "1.12.2",
+ "tileheight": 16,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "source": "../../../../res/img/textures/tilesets/house_interior.tsx"
+  },
+  {
+   "firstgid": 337,
+   "source": "../../../../res/img/textures/tilesets/props.tsx"
+  }
+ ],
+ "tilewidth": 16,
+ "type": "map",
+ "version": "1.10",
+ "width": 16
+}

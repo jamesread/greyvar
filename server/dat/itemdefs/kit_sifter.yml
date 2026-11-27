@@ -1,6 +1,6 @@
 id: kit_sifter
 title: Sifter Kit
-# Use it on a matching deposit to build a sifter there (machines.yml).
+# Use it on a sand tile to build a sifter there (machines.yml, sand_holes.go).
 stackMax: 9
 category: machine
 icon: img/textures/items/icons/kit_sifter.png

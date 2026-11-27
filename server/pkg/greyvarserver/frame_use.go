@@ -38,3 +38,49 @@ func (s *serverInterface) broadcastUse(rp *RemotePlayer, facing string) {
 		p.currentFrame.EntityStateChanges = append(p.currentFrame.EntityStateChanges, change)
 	}
 }
+
+// swingTools are the items with a swing animation, and its clip name: the
+// rig's swing<Dir> clips draw a pickaxe, chop<Dir> an axe, dig<Dir> a
+// spade (shovel).
+var swingTools = map[string]string{"pickaxe": "swing", "axe": "chop", "shovel": "dig"}
+
+// facingToward is the facing (Up, Down, Left, Right) from ent towards
+// target, along whichever axis is further.
+func facingToward(ent, target *Entity) string {
+	dx, dy := target.X-ent.X, target.Y-ent.Y
+	if absInt32(dx) > absInt32(dy) {
+		if dx < 0 {
+			return "Left"
+		}
+		return "Right"
+	}
+	if dy < 0 {
+		return "Up"
+	}
+	return "Down"
+}
+
+// broadcastSwing plays rp's swing of tool towards target for everyone who
+// can see rp, rp included (unlike use, which the sender plays itself when
+// the key goes down, a swing only happens once the server has agreed to it).
+func (s *serverInterface) broadcastSwing(rp *RemotePlayer, target *Entity, tool string) {
+	clip := swingTools[tool]
+	if rp.Entity == nil || target == nil || clip == "" {
+		return
+	}
+	change := &pb.EntityStateChange{EntityId: rp.Entity.ServerId, NewState: clip + facingToward(rp.Entity, target)}
+	for _, p := range s.remotePlayers {
+		if p.currentFrame == nil {
+			continue
+		}
+		if p != rp {
+			if !s.seesEntity(p, rp.Entity) {
+				continue
+			}
+			if _, known := p.KnownEntities[rp.Entity.ServerId]; !known {
+				continue
+			}
+		}
+		p.currentFrame.EntityStateChanges = append(p.currentFrame.EntityStateChanges, change)
+	}
+}

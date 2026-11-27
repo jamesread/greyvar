@@ -2,10 +2,10 @@
 # the portal's preview and when clearing a rift whose next level needs them
 # (GDD 2.1.7: teach the workshop as the rifts start to need it).
 sources:
-  planks: "workbench on 1.2, from wood (the woodpile on the 1.0 hill, or a woodcutter from Mabel)"
-  rope: "workbench on 1.2, from hay (plant Bill's seeds)"
-  ladder: "workbench on 1.2, from planks and rope"
-  bricks: "kiln on 1.2, from clay and coal (the Southern Reach)"
-  glass: "kiln on 1.2, from sand (the 1.0 beach)"
-  lantern: "forge on 1.2, from glass and an iron ingot (iron ore and coal, the Southern Reach)"
-  gear: "forge on 1.2, from an iron ingot and copper ore (the Southern Reach)"
+  planks: "workbench in the carpenter's workshop (2.2), from wood (the stump on the 1.0 hill, or a woodcutter from Mabel)"
+  rope: "workbench in the carpenter's workshop (2.2), from hay (plant Bill's seeds)"
+  ladder: "workbench in the carpenter's workshop (2.2), from planks and rope"
+  bricks: "kiln in the pottery (2.2), from clay and coal (the Southern Reach, over the bridge)"
+  glass: "kiln in the pottery (2.2), from sand (dug on the 1.0 beach with a shovel)"
+  lantern: "forge in the smithy (2.2), from glass and an iron ingot (iron ore and coal, the Southern Reach over the bridge)"
+  gear: "forge in the smithy (2.2), from an iron ingot and copper ore (the Southern Reach, over the bridge)"

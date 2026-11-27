@@ -74,8 +74,24 @@ func (s *serverInterface) useRiftPortal(rp *RemotePlayer, ent *Entity, vis tiled
 		s.startDialog(rp, ent, riftPortalDialog+req.Key)
 		return
 	}
-	// A new rift that needs supplies: say what to bring before going in.
 	ps := s.riftState()
+	// The totem in front of the portal chooses a new rift's kind, and the
+	// offering on it is used up when that rift opens (rift_totem.go).
+	if ps.instances[ps.byKey[req.Key]] == nil {
+		if kind, totem := s.portalRiftKind(ent); kind != riftKindPuzzle {
+			req.Kind = kind
+			if _, err := s.enterRift(rp, req); err != nil {
+				msg := "The portal fizzles: " + err.Error()
+				rp.PendingHudMessage = &msg
+				rp.PendingHudEntityId = ent.ServerId
+				log.WithFields(log.Fields{"player": rp.Username, "kind": kind, "error": err.Error()}).Warn("Rift portal failed")
+				return
+			}
+			s.setTotemOffering(totem, "")
+			return
+		}
+	}
+	// A new rift that needs supplies: say what to bring before going in.
 	needs, shortcuts := s.portalSupplies(rp, req)
 	if ps.instances[ps.byKey[req.Key]] == nil && (len(needs)+len(shortcuts) > 0 || s.portalDark(rp, req)) {
 		s.startDialog(rp, ent, riftPortalDialog+req.Key)
@@ -121,7 +137,8 @@ func (s *serverInterface) portalRequest(ent *Entity, vis tiled.TypedTileVisual) 
 }
 
 func (s *serverInterface) enterPortalRift(rp *RemotePlayer, ent *Entity, req RiftRequest) {
-	if _, err := s.enterRift(rp, req); err != nil {
+	// A new rift is generated off the frame loop (rift_async.go).
+	if err := s.enterRiftSoon(rp, req); err != nil {
 		msg := "The portal fizzles: " + err.Error()
 		rp.PendingHudMessage = &msg
 		rp.PendingHudEntityId = ent.ServerId

@@ -4,10 +4,18 @@
 Every folder here holds one PixelLab character state, palette-locked to the
 rig's key colours (see download.cfg in each for where the frames came from):
 
-    base_v2/   the base character: standing pose (idle_<dir>_0) and the
-               skeleton walk (walk_<dir>_<i>) in four directions
+    base_v2/   the base character: standing pose (idle_<dir>_0), the
+               skeleton walk (walk_<dir>_<i>) in four directions, a pickaxe
+               swing (swing_<dir>_<i>: the cleanest 3-4 of PixelLab's six
+               frames per direction, see download.cfg), the same for an
+               axe chop (chop_<dir>_<i>) and a spade dig (dig_<dir>_<i>:
+               ground and dirt taken out by clean_tool_frames.py), and
+               climbing a ladder
+               from behind (climb_north_<i>: PixelLab's frames 0-4; frame 5
+               had ladder rails drawn by the legs)
     bald/      the base, bald            -> the head of the body layer
     long/ ponytail/ bun/ curly/ bob/     -> hair/<style>
+    (spiky and mohawk are drawn by hair_drawn.py, on the short hair)
     beard/     the base with a beard     -> beard/beard
     dress/     the base in a dress, with its own skeleton walk and breathing
                -> outfit/dress
@@ -40,6 +48,11 @@ heads do not change shape while walking, so
   * each hairstyle is lifted from its state, lined up with the base on the
     unchanged clothes.
 
+Swinging and climbing raise the arms above the collar, so those frames keep
+their own body pixels (arms and hands, over the bald head) instead of only
+those below the collar. The pickaxe is in the rig's fixed tool colours: the
+import puts it on the tool layer, empty in every other pose.
+
 Run from the repository root after changing the sources:
 
     python3 res/sprites/adult/source/assemble.py
@@ -58,6 +71,9 @@ import tempfile
 import yaml
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hair_drawn  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RIG = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(RIG, '..', '..', '..'))
@@ -69,6 +85,8 @@ ANCHOR_Y = _SPEC.get('anchor', [FS // 2, FS])[1]
 DIRS = ['south', 'east', 'north', 'west']
 STYLES = ['long', 'ponytail', 'bun', 'curly', 'bob']
 LAYERS = ['pants', 'body', 'shirt', 'outfit', 'hair']
+# Frames whose arms go above the collar (see the docstring).
+RAISED = ('swing_', 'chop_', 'dig_', 'climb_')
 
 
 def spritegen(*args):
@@ -282,6 +300,47 @@ def make_shoes(legs, style):
     return shoes
 
 
+TOOL_MIN_PX = 6  # tool fragments smaller than this are PixelLab specks
+SPECK_MIN_PX = 8  # body and trouser pieces this small that touch nothing else are too
+
+
+def clean_tool(px):
+    """The tool layer without the stray specks PixelLab leaves where it drew
+    the tool faintly: pieces (8-connected) of fewer than TOOL_MIN_PX pixels."""
+    return {p: px[p] for piece in pieces(px) if len(piece) >= TOOL_MIN_PX for p in piece}
+
+
+def pieces(px):
+    """The 8-connected pieces of a pixel dict, as sets of points."""
+    out, seen = [], set()
+    for start in px:
+        if start in seen:
+            continue
+        piece, todo = set(), [start]
+        while todo:
+            p = todo.pop()
+            if p in piece or p not in px:
+                continue
+            piece.add(p)
+            x, y = p
+            todo += [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        seen |= piece
+        out.append(piece)
+    return out
+
+
+def drop_specks(px, others):
+    """Without the small pieces (under SPECK_MIN_PX) that touch nothing in
+    `others`: where PixelLab drew part of a tool faintly in skin colours.
+    A hand always touches its sleeve, so it stays."""
+    out = {}
+    for piece in pieces(px):
+        near = any((x + dx, y + dy) in others for (x, y) in piece for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        if len(piece) >= SPECK_MIN_PX or near:
+            out.update({p: px[p] for p in piece})
+    return out
+
+
 def save(px, layer, variant, frame, raw=False):
     if not raw:
         px = final_pants(px, frame) if layer == 'pants' else centre(breathe(px, frame), frame)
@@ -365,6 +424,8 @@ SKIN_KEYS = [hexrgb(h) for h in _SPEC['slots']['skin']]
 FORM_KEYS = [hexrgb(h) for h in _SPEC['slots']['form']]
 GARMENT_KEYS = [hexrgb(h) for h in _SPEC['slots']['garment'] + _SPEC['slots']['trim']]
 PANTS_KEYS = [hexrgb(h) for h in _SPEC['slots']['pants']]
+SHIRT_KEYS = [hexrgb(h) for h in _SPEC['slots']['shirt']]
+DRESS_KEYS = [hexrgb(h) for h in _SPEC['slots']['garment']]  # the shirt's ramp, as dress
 SHOE_KEYS = [hexrgb(h) for h in _SPEC['slots']['shoes']]
 
 
@@ -702,9 +763,11 @@ def main():
             for i in range(BREATHE_FRAMES):
                 for anim in ('breathe', 'pockets'):
                     shutil.copy(os.path.join(src, f'idle_{d}_0.png'), os.path.join(src, f'{anim}_{d}_{i}.png'))
-        spritegen('import-pixellab', '-src', src, '-poses', '-force', '-variant', 'hair=short', RIG)
-        base = {l: {} for l in LAYERS}
-        for layer, variant in (('pants', 'default'), ('body', 'default'), ('shirt', 'default'), ('hair', 'short')):
+        spritegen('import-pixellab', '-src', src, '-poses', '-force', '-variant', 'hair=short',
+                  '-layers', 'pants,body,shirt,hair,tool', RIG)
+        base = {l: {} for l in LAYERS + ['tool']}
+        for layer, variant in (('pants', 'default'), ('body', 'default'), ('shirt', 'default'), ('hair', 'short'),
+                               ('tool', 'default')):
             d = os.path.join(PARTS, layer, variant)
             base[layer] = {f[:-4]: load(os.path.join(d, f)) for f in os.listdir(d)}
         frames = sorted(base['body'])
@@ -717,9 +780,16 @@ def main():
         for f in base['pants']:
             if f == 'idle_south_0' or f.startswith(('breathe_south_', 'pockets_south_')):
                 base['pants'][f] = close_stance(base['pants'][f])
-            lengthen_sleeves(base, f)
+            if not f.startswith(RAISED):
+                lengthen_sleeves(base, f)
             if f.startswith(FRONT_BACK_HANDS):
                 tuck_hands(base, f, pockets=f.startswith('pockets_'))
+            if f.startswith(RAISED):
+                # where PixelLab drew part of the tool faintly in skin or
+                # trouser colours (see drop_specks)
+                rest = set(base['shirt'][f]) | set(base['tool'].get(f, {}))
+                base['pants'][f] = drop_specks(base['pants'][f], rest | set(base['body'][f]))
+                base['body'][f] = drop_specks(base['body'][f], rest | set(base['pants'][f]))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
@@ -752,6 +822,9 @@ def main():
         hair = {'short': base['hair'][s]}
         for style in STYLES:
             hair[style] = shift(states[style]['hair'][s], *align[style])
+        # drawn here, on the short style's hair (hair_drawn.py)
+        for style, draw in hair_drawn.STYLES.items():
+            hair[style] = draw(d, base['hair'][s])
         hair['bald'] = {}
 
         # Beard: hair-coloured pixels on the lower face of the beard state
@@ -768,6 +841,20 @@ def main():
             off = (0, 0) if f == s else best_offset(base_head, merge(head(base['body'][f]), base['hair'][f]))
             body = {p: c for p, c in base['body'][f].items() if p[1] >= cut + off[1]}
             body.update(shift(bald_head, *off))
+            if f.startswith(RAISED):
+                # the arms and hands above the collar, beside and over the
+                # head (not its face: the head stays the standing pose's, so
+                # hair and beard line up with it)
+                # (a pixel's margin round a face, so none of PixelLab's own
+                # face shows beside it; from behind there is no face, and the
+                # hands reach up right beside the head)
+                m = 0 if d == 'north' else 1
+                face = {(x + dx, y + dy) for (x, y) in shift(bald_head, *off) for dx in range(-m, m + 1) for dy in range(-m, m + 1)}
+                body.update({p: c for p, c in base['body'][f].items() if p not in face})
+                # Outside the head's own eyes, PixelLab's eye colour is a
+                # soft outline (on the hands raised by the face): outline it.
+                eye, head_px = (0x1f, 0x1a, 0x1f), shift(bald_head, *off)
+                body = {p: OUTLINE if c == eye and head_px.get(p) != eye else c for p, c in body.items()}
             tidy_feet(body, base['pants'][f])
             # torso sides: the trousers' width at the waist (standing pose)
             waist = min(y for (x, y) in base['pants'][s])
@@ -795,6 +882,7 @@ def main():
             for style, px in hair.items():
                 save(shift(px, *off), 'hair', style, f)
             save({}, 'beard', 'none', f)
+            save(clean_tool(base['tool'].get(f, {})), 'tool', 'default', f)
             save(shift(beard, *off), 'beard', 'beard', f)
             # Dress: the dress state's whole figure below the collar, from
             # its own walk (the skirt moves with the legs).
@@ -827,10 +915,50 @@ def main():
             # and any stray shirt pixel below the skirt (PixelLab noise)
             shirt_low = {p: c for p, c in centre(breathe(base['shirt'][f], f), f).items() if p[1] > hem}
             dress_px = cover(dress_px, shirt_low)
+            if f.startswith(RAISED):
+                # Raised sleeves and a lunge reach past the standing dress:
+                # the shirt there in the dress colours, the trousers as dress
+                # above the hem and bare legs below it.
+                for p, c in centre(breathe(base['shirt'][f], f), f).items():
+                    if p not in dress_px:
+                        dress_px[p] = DRESS_KEYS[SHIRT_KEYS.index(c)] if c in SHIRT_KEYS else c
+                for p, c in final_pants(base['pants'][f], f).items():
+                    if p not in dress_px and c in PANTS_KEYS:
+                        dress_px[p] = SKIN_KEYS[PANTS_KEYS.index(c) + 1] if p[1] > hem else DRESS_KEYS[PANTS_KEYS.index(c)]
+                    elif p not in dress_px:
+                        dress_px[p] = c
             save(dress_px, 'outfit', 'dress', f, raw=True)
             save({}, 'outfit', 'none', f)
     sit()
-    print(f'assembled {len(frames)} frames: hair {sorted(hair)}, beard, dress, sit')
+    holes = fill_pinholes([f for f in frames if f.startswith(RAISED)])
+    print(f'assembled {len(frames)} frames: hair {sorted(hair)}, beard, dress, sit; {holes} pinholes filled')
+
+
+def fill_pinholes(frames):
+    """Raised-arm frames: where the arms cross the body, splitting the
+    figure into layers leaves single see-through pixels (an inner outline
+    that bordered two layers). A pixel no layer covers, with at least three
+    of its four neighbours covered, gets outline on the body layer."""
+    layers = (('body', 'default'), ('pants', 'default'), ('shirt', 'default'),
+              ('shoes', 'laced'), ('tool', 'default'))
+    filled = 0
+    for f in frames:
+        covered = set()
+        for layer, variant in layers:
+            path = os.path.join(PARTS, layer, variant, f + '.png')
+            if os.path.exists(path):
+                im = Image.open(path).convert('RGBA')
+                covered |= {(x, y) for x in range(FS) for y in range(FS) if im.getpixel((x, y))[3]}
+        holes = [(x, y) for x in range(FS) for y in range(FS) if (x, y) not in covered and
+                 sum((x + dx, y + dy) in covered for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 3]
+        if holes:
+            path = os.path.join(PARTS, 'body', 'default', f + '.png')
+            im = Image.open(path).convert('RGBA')
+            for p in holes:
+                im.putpixel(p, OUTLINE + (255,))
+            im.save(path)
+            filled += len(holes)
+    return filled
 
 
 if __name__ == '__main__':

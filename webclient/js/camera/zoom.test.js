@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseZoomArg, loadZoom, saveZoom, DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM } from './zoom.js'
+import { parseZoomArg, loadZoom, saveZoom, minZoomForView, DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM } from './zoom.js'
 
 const mem = () => {
   const m = new Map()
@@ -32,5 +32,15 @@ describe('camera zoom', () => {
     s.setItem('greyvar.zoom', 'nope')
     expect(loadZoom(s)).toBe(DEFAULT_ZOOM)
     expect(loadZoom({ getItem: () => { throw new Error('blocked') } })).toBe(DEFAULT_ZOOM)
+  })
+})
+
+describe('minZoomForView', () => {
+  it('keeps a continuous-pan view within two maps of the player', () => {
+    expect(minZoomForView(1280, 800)).toBe(2) // 640 > 512 at zoom 1
+    expect(minZoomForView(1024, 768)).toBe(1)
+    expect(minZoomForView(1920, 1080)).toBe(2)
+    expect(minZoomForView(3840, 2160)).toBe(4)
+    expect(minZoomForView(0, 0)).toBe(1)
   })
 })

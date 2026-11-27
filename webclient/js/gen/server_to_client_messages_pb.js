@@ -8,7 +8,7 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file server_to_client_messages.proto.
  */
 export const file_server_to_client_messages = /*@__PURE__*/
-  fileDesc("Ch9zZXJ2ZXJfdG9fY2xpZW50X21lc3NhZ2VzLnByb3RvEgxncmV5dmFycHJvdG8i/gcKDFNlcnZlclVwZGF0ZRI1Cg9lbnRpdHlQb3NpdGlvbnMYAiADKAsyHC5ncmV5dmFycHJvdG8uRW50aXR5UG9zaXRpb24SLwoMZW50aXR5U3Bhd25zGAMgAygLMhkuZ3JleXZhcnByb3RvLkVudGl0eVNwYXduEjAKDHBsYXllckpvaW5lZBgEIAEoCzIaLmdyZXl2YXJwcm90by5QbGF5ZXJKb2luZWQSLAoQc2luZ2xlVGlsZUNoYW5nZRgFIAEoCzISLmdyZXl2YXJwcm90by5UaWxlEiAKBGdyaWQYBiABKAsyEi5ncmV5dmFycHJvdG8uR3JpZBI8ChJjb25uZWN0aW9uUmVzcG9uc2UYByABKAsyIC5ncmV5dmFycHJvdG8uQ29ubmVjdGlvblJlc3BvbnNlEjkKEWVudGl0eURlZmluaXRpb25zGAggAygLMh4uZ3JleXZhcnByb3RvLkVudGl0eURlZmluaXRpb24SOwoSZW50aXR5U3RhdGVDaGFuZ2VzGAkgAygLMh8uZ3JleXZhcnByb3RvLkVudGl0eVN0YXRlQ2hhbmdlEhYKDmVudGl0eURlc3Bhd25zGAogAygDEjoKEXdvcmxkTGlzdFJlc3BvbnNlGAsgASgLMh8uZ3JleXZhcnByb3RvLldvcmxkTGlzdFJlc3BvbnNlEjQKDmNvbnNvbGVNZXNzYWdlGAwgASgLMhwuZ3JleXZhcnByb3RvLkNvbnNvbGVNZXNzYWdlEiwKCmh1ZE1lc3NhZ2UYDSABKAsyGC5ncmV5dmFycHJvdG8uSHVkTWVzc2FnZRI2Cg9pbnZlbnRvcnlVcGRhdGUYDiABKAsyHS5ncmV5dmFycHJvdG8uSW52ZW50b3J5VXBkYXRlEjUKD2l0ZW1EZWZpbml0aW9ucxgPIAMoCzIcLmdyZXl2YXJwcm90by5JdGVtRGVmaW5pdGlvbhI5ChFyZWNpcGVEZWZpbml0aW9ucxgQIAMoCzIeLmdyZXl2YXJwcm90by5SZWNpcGVEZWZpbml0aW9uEkUKF2VudGl0eUFwcGVhcmFuY2VDaGFuZ2VzGBEgAygLMiQuZ3JleXZhcnByb3RvLkVudGl0eUFwcGVhcmFuY2VDaGFuZ2USLQoLdGlsZUNoYW5nZXMYEiADKAsyGC5ncmV5dmFycHJvdG8uVGlsZUNoYW5nZRIkCgZkaWFsb2cYEyABKAsyFC5ncmV5dmFycHJvdG8uRGlhbG9nEiYKB3VzZUhpbnQYFCABKAsyFS5ncmV5dmFycHJvdG8uVXNlSGludBIoCghxdWVzdExvZxgVIAEoCzIWLmdyZXl2YXJwcm90by5RdWVzdExvZyIvCghRdWVzdExvZxIjCgZxdWVzdHMYASADKAsyEy5ncmV5dmFycHJvdG8uUXVlc3QiZgoFUXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDAoEdGV4dBgDIAEoCRImCgVzdGVwcxgEIAMoCzIXLmdyZXl2YXJwcm90by5RdWVzdFN0ZXASDAoEZG9uZRgFIAEoCCInCglRdWVzdFN0ZXASDAoEdGV4dBgBIAEoCRIMCgRkb25lGAIgASgIIioKB1VzZUhpbnQSDQoFbGFiZWwYASABKAkSEAoIZW50aXR5SWQYAiABKAMihAEKBkRpYWxvZxIQCghlbnRpdHlJZBgBIAEoAxIMCgRub2RlGAIgASgJEg8KB3NwZWFrZXIYAyABKAkSDAoEdGV4dBgEIAEoCRIrCgdvcHRpb25zGAUgAygLMhouZ3JleXZhcnByb3RvLkRpYWxvZ09wdGlvbhIOCgZsYXlvdXQYBiABKAkiqgEKDERpYWxvZ09wdGlvbhINCgVsYWJlbBgBIAEoCRIMCgRlbmRzGAIgASgIEjIKBHdlYXIYAyADKAsyJC5ncmV5dmFycHJvdG8uRGlhbG9nT3B0aW9uLldlYXJFbnRyeRIMCgRpdGVtGAQgASgJEg4KBnN0YXR1cxgFIAEoCRorCglXZWFyRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJXCgpUaWxlQ2hhbmdlEg0KBWxheWVyGAEgASgJEgsKA3JvdxgCIAEoDRILCgNjb2wYAyABKA0SIAoEdGlsZRgEIAEoCzISLmdyZXl2YXJwcm90by5UaWxlIjgKDkVudGl0eVBvc2l0aW9uEhAKCGVudGl0eUlkGAEgASgDEgkKAXgYAiABKAUSCQoBeRgDIAEoBSI3ChFFbnRpdHlTdGF0ZUNoYW5nZRIQCghlbnRpdHlJZBgBIAEoAxIQCghuZXdTdGF0ZRgCIAEoCSL+AQoLRW50aXR5U3Bhd24SEAoIZW50aXR5SWQYASABKAMSCQoBeBgCIAEoBRIJCgF5GAMgASgFEgkKAXcYBCABKAUSCQoBaBgFIAEoBRIUCgxwcmltYXJ5Q29sb3IYByABKA0SEgoKZGVmaW5pdGlvbhgJIAEoCRIUCgxpbml0aWFsU3RhdGUYCiABKAkSLAoKYXBwZWFyYW5jZRgLIAEoCzIYLmdyZXl2YXJwcm90by5BcHBlYXJhbmNlEg0KBWxhYmVsGAwgASgJEhAKCGRyYXdCYW5kGA0gASgFEg8KB2RyYXdTZXEYDiABKAUSEQoJZHJhd0luZGV4GA8gASgIIvgBCgpBcHBlYXJhbmNlEjIKBXBhcnRzGAEgAygLMiMuZ3JleXZhcnByb3RvLkFwcGVhcmFuY2UuUGFydHNFbnRyeRI4CghwYWxldHRlcxgCIAMoCzImLmdyZXl2YXJwcm90by5BcHBlYXJhbmNlLlBhbGV0dGVzRW50cnkSEAoIaGVsZEl0ZW0YAyABKAkSCwoDcmlnGAQgASgJGiwKClBhcnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARovCg1QYWxldHRlc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWAoWRW50aXR5QXBwZWFyYW5jZUNoYW5nZRIQCghlbnRpdHlJZBgBIAEoAxIsCgphcHBlYXJhbmNlGAIgASgLMhguZ3JleXZhcnByb3RvLkFwcGVhcmFuY2UiqQEKEEVudGl0eURlZmluaXRpb24SDAoEbmFtZRgBIAEoCRIpCgZzdGF0ZXMYAyADKAsyGS5ncmV5dmFycHJvdG8uRW50aXR5U3RhdGUSDwoHdGV4dHVyZRgEIAEoCRIRCgl0aWxlV2lkdGgYBSABKAUSEgoKdGlsZUhlaWdodBgGIAEoBRINCgVmbG9vchgHIAEoCBIVCg1pbnRlcmFjdFJhbmdlGAggASgFIngKC0VudGl0eVN0YXRlEgwKBG5hbWUYASABKAkSDgoGZnJhbWVzGAIgAygFEg0KBWhvbGRzGAMgAygFEi4KCWNvbGxpc2lvbhgEIAMoCzIbLmdyZXl2YXJwcm90by5Db2xsaXNpb25SZWN0EgwKBG9uY2UYBSABKAgiHgoKUGxheWVyUXVpdBIQCghwbGF5ZXJJZBgBIAEoAyIlChFQbGF5ZXJBbHJlYWR5SGVyZRIQCghwbGF5ZXJJZBgBIAEoAyIyCgxQbGF5ZXJKb2luZWQSEAoIdXNlcm5hbWUYASABKAkSEAoIZW50aXR5SWQYAiABKAMiHQoJUGxheWVyWW91EhAKCHBsYXllcklkGAEgASgDIjsKDUNvbGxpc2lvblJlY3QSCQoBeBgBIAEoAhIJCgF5GAIgASgCEgkKAXcYAyABKAISCQoBaBgEIAEoAiKWAgoEVGlsZRILCgNjb2wYASABKA0SCwoDcm93GAIgASgNEgsKA3RleBgDIAEoCRINCgVmbGlwSBgEIAEoCBINCgVmbGlwVhgFIAEoCBILCgNyb3QYBiABKAUSEAoIYXRsYXNLZXkYByABKAkSEgoKZnJhbWVJbmRleBgIIAEoBRIuCgljb2xsaXNpb24YCSADKAsyGy5ncmV5dmFycHJvdG8uQ29sbGlzaW9uUmVjdBIYChBjb2xsaXNpb25Gcm9tVHN4GAogASgIEg0KBXN0aWxsGAsgASgIEg0KBWRlY29yGAwgASgIEg8KB292ZXJsYXkYDSABKAgSDQoFYWJvdmUYDiABKAgSDgoGbm9EcmF3GA8gASgIIo4BCgdUaWxlc2V0EgsKA2tleRgBIAEoCRINCgVpbWFnZRgCIAEoCRIRCgl0aWxlV2lkdGgYAyABKA0SEgoKdGlsZUhlaWdodBgEIAEoDRIPCgdjb2x1bW5zGAUgASgNEi8KCmFuaW1hdGlvbnMYBiADKAsyGy5ncmV5dmFycHJvdG8uVGlsZUFuaW1hdGlvbiJUCg1UaWxlQW5pbWF0aW9uEg4KBnRpbGVJZBgBIAEoBRIOCgZmcmFtZXMYAiADKAUSEwoLZHVyYXRpb25zTXMYAyADKAUSDgoGc3luY2VkGAQgASgIIlkKCUdyaWRMYXllchIMCgRuYW1lGAEgASgJEgwKBGtpbmQYAiABKAkSIQoFdGlsZXMYAyADKAsyEi5ncmV5dmFycHJvdG8uVGlsZRINCgVjZWxscxgEIAMoDSJQCg5HcmlkVHJhbnNpdGlvbhISCgpmcm9tR3JpZElkGAEgASgJEhQKDHNjcm9sbERlbHRhWBgCIAEoBRIUCgxzY3JvbGxEZWx0YVkYAyABKAUixwMKBEdyaWQSDQoFdGl0bGUYASABKAkSIQoFdGlsZXMYAiADKAsyEi5ncmV5dmFycHJvdG8uVGlsZRIQCghyb3dDb3VudBgDIAEoDRIQCghjb2xDb3VudBgEIAEoDRIOCgZncmlkSWQYBSABKAkSDwoHd29ybGRJZBgGIAEoCRInCgh0aWxlc2V0cxgHIAMoCzIVLmdyZXl2YXJwcm90by5UaWxlc2V0EjAKCnRyYW5zaXRpb24YCCABKAsyHC5ncmV5dmFycHJvdG8uR3JpZFRyYW5zaXRpb24SJwoGbGF5ZXJzGAkgAygLMhcuZ3JleXZhcnByb3RvLkdyaWRMYXllchIhCgVwcm9wcxgKIAMoCzISLmdyZXl2YXJwcm90by5Qcm9wEikKCWRhcmtBcmVhcxgLIAMoCzIWLmdyZXl2YXJwcm90by5EYXJrQXJlYRIvCgpuZWlnaGJvdXJzGAwgAygLMhsuZ3JleXZhcnByb3RvLk5laWdoYm91ckdyaWQSDwoHb3JpZ2luWBgNIAEoBRIPCgdvcmlnaW5ZGA4gASgFEiMKB3BhbGV0dGUYDyADKAsyEi5ncmV5dmFycHJvdG8uVGlsZSI2CghEYXJrQXJlYRIJCgF4GAEgASgFEgkKAXkYAiABKAUSCQoBdxgDIAEoBRIJCgFoGAQgASgFIsIBCgRQcm9wEgkKAXgYASABKAUSCQoBeRgCIAEoBRIJCgF3GAMgASgFEgkKAWgYBCABKAUSEAoIYXRsYXNLZXkYBSABKAkSEgoKZnJhbWVJbmRleBgGIAEoBRIMCgRraW5kGAcgASgJEgwKBG5hbWUYCCABKAkSCgoCY3cYCSABKAUSCgoCY2gYCiABKAUSEAoIZHJhd0JhbmQYCyABKAUSDwoHZHJhd1NlcRgMIAEoBRIRCglkcmF3SW5kZXgYDSABKAgiewoSQ29ubmVjdGlvblJlc3BvbnNlEhUKDXNlcnZlclZlcnNpb24YASABKAkSOgoRcGxheWVyQWxyZWFkeUhlcmUYBSADKAsyHy5ncmV5dmFycHJvdG8uUGxheWVyQWxyZWFkeUhlcmUSEgoKY2FtZXJhTW9kZRgGIAEoCSJUCgxXb3JsZFN1bW1hcnkSDwoHd29ybGRJZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIRCglncmlkQ291bnQYAyABKA0SEQoJc3Bhd25HcmlkGAQgASgJIj8KEVdvcmxkTGlzdFJlc3BvbnNlEioKBndvcmxkcxgBIAMoCzIaLmdyZXl2YXJwcm90by5Xb3JsZFN1bW1hcnkiHgoOQ29uc29sZU1lc3NhZ2USDAoEdGV4dBgBIAEoCSI8CgpIdWRNZXNzYWdlEgwKBHRleHQYASABKAkSEAoIZW50aXR5SWQYAiABKAMSDgoGc3RpY2t5GAMgASgIIjIKDUludmVudG9yeUl0ZW0SEgoKZGVmaW5pdGlvbhgBIAEoCRINCgVjb3VudBgCIAEoBSI9Cg9JbnZlbnRvcnlVcGRhdGUSKgoFaXRlbXMYASADKAsyGy5ncmV5dmFycHJvdG8uSW52ZW50b3J5SXRlbSKXAQoOSXRlbURlZmluaXRpb24SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc3RhY2tNYXgYAyABKAUSEAoIY2F0ZWdvcnkYBCABKAkSEgoKaGVsZFNwcml0ZRgFIAEoCRIRCgloZWxkR3JpcFgYBiABKAUSEQoJaGVsZEdyaXBZGAcgASgFEgwKBGljb24YCCABKAkiKgoLUmVjaXBlSW5wdXQSDAoEaXRlbRgBIAEoCRINCgVjb3VudBgCIAEoBSIrCgxSZWNpcGVPdXRwdXQSDAoEaXRlbRgBIAEoCRINCgVjb3VudBgCIAEoBSKFAQoQUmVjaXBlRGVmaW5pdGlvbhIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIpCgZpbnB1dHMYAyADKAsyGS5ncmV5dmFycHJvdG8uUmVjaXBlSW5wdXQSKwoHb3V0cHV0cxgEIAMoCzIaLmdyZXl2YXJwcm90by5SZWNpcGVPdXRwdXQiDAoKTm9SZXNwb25zZSJjCg1OZWlnaGJvdXJHcmlkEiAKBGdyaWQYASABKAsyEi5ncmV5dmFycHJvdG8uR3JpZBIPCgdvZmZzZXRYGAIgASgFEg8KB29mZnNldFkYAyABKAUSDgoGY2FjaGVkGAQgASgIQhVaE2dlbi9ncmV5dmFycHJvdG9jb2xiBnByb3RvMw");
+  fileDesc("Ch9zZXJ2ZXJfdG9fY2xpZW50X21lc3NhZ2VzLnByb3RvEgxncmV5dmFycHJvdG8irAgKDFNlcnZlclVwZGF0ZRI1Cg9lbnRpdHlQb3NpdGlvbnMYAiADKAsyHC5ncmV5dmFycHJvdG8uRW50aXR5UG9zaXRpb24SLwoMZW50aXR5U3Bhd25zGAMgAygLMhkuZ3JleXZhcnByb3RvLkVudGl0eVNwYXduEjAKDHBsYXllckpvaW5lZBgEIAEoCzIaLmdyZXl2YXJwcm90by5QbGF5ZXJKb2luZWQSLAoQc2luZ2xlVGlsZUNoYW5nZRgFIAEoCzISLmdyZXl2YXJwcm90by5UaWxlEiAKBGdyaWQYBiABKAsyEi5ncmV5dmFycHJvdG8uR3JpZBI8ChJjb25uZWN0aW9uUmVzcG9uc2UYByABKAsyIC5ncmV5dmFycHJvdG8uQ29ubmVjdGlvblJlc3BvbnNlEjkKEWVudGl0eURlZmluaXRpb25zGAggAygLMh4uZ3JleXZhcnByb3RvLkVudGl0eURlZmluaXRpb24SOwoSZW50aXR5U3RhdGVDaGFuZ2VzGAkgAygLMh8uZ3JleXZhcnByb3RvLkVudGl0eVN0YXRlQ2hhbmdlEhYKDmVudGl0eURlc3Bhd25zGAogAygDEjoKEXdvcmxkTGlzdFJlc3BvbnNlGAsgASgLMh8uZ3JleXZhcnByb3RvLldvcmxkTGlzdFJlc3BvbnNlEjQKDmNvbnNvbGVNZXNzYWdlGAwgASgLMhwuZ3JleXZhcnByb3RvLkNvbnNvbGVNZXNzYWdlEiwKCmh1ZE1lc3NhZ2UYDSABKAsyGC5ncmV5dmFycHJvdG8uSHVkTWVzc2FnZRI2Cg9pbnZlbnRvcnlVcGRhdGUYDiABKAsyHS5ncmV5dmFycHJvdG8uSW52ZW50b3J5VXBkYXRlEjUKD2l0ZW1EZWZpbml0aW9ucxgPIAMoCzIcLmdyZXl2YXJwcm90by5JdGVtRGVmaW5pdGlvbhI5ChFyZWNpcGVEZWZpbml0aW9ucxgQIAMoCzIeLmdyZXl2YXJwcm90by5SZWNpcGVEZWZpbml0aW9uEkUKF2VudGl0eUFwcGVhcmFuY2VDaGFuZ2VzGBEgAygLMiQuZ3JleXZhcnByb3RvLkVudGl0eUFwcGVhcmFuY2VDaGFuZ2USLQoLdGlsZUNoYW5nZXMYEiADKAsyGC5ncmV5dmFycHJvdG8uVGlsZUNoYW5nZRIkCgZkaWFsb2cYEyABKAsyFC5ncmV5dmFycHJvdG8uRGlhbG9nEiYKB3VzZUhpbnQYFCABKAsyFS5ncmV5dmFycHJvdG8uVXNlSGludBIoCghxdWVzdExvZxgVIAEoCzIWLmdyZXl2YXJwcm90by5RdWVzdExvZxIsCgpmcmFtZVN0YXRzGBYgASgLMhguZ3JleXZhcnByb3RvLkZyYW1lU3RhdHMi8AEKCkZyYW1lU3RhdHMSDQoFZnJhbWUYASABKAQSEAoIc2VudEF0TXMYAiABKAMSEgoKaW50ZXJ2YWxVcxgDIAEoDRIOCgZsYXRlVXMYBCABKA0SEgoKbG9ja1dhaXRVcxgFIAEoDRIPCgdidWlsZFVzGAYgASgNEhIKCnByZXZUb29rVXMYByABKA0SLAoKcHJldlBoYXNlcxgIIAMoCzIYLmdyZXl2YXJwcm90by5GcmFtZVBoYXNlEg4KBnF1ZXVlZBgJIAEoDRISCgpsb2NrSG9sZGVyGAogASgJEhIKCmxvY2tIZWxkVXMYCyABKA0iJgoKRnJhbWVQaGFzZRIMCgRuYW1lGAEgASgJEgoKAnVzGAIgASgNIi8KCFF1ZXN0TG9nEiMKBnF1ZXN0cxgBIAMoCzITLmdyZXl2YXJwcm90by5RdWVzdCJmCgVRdWVzdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgR0ZXh0GAMgASgJEiYKBXN0ZXBzGAQgAygLMhcuZ3JleXZhcnByb3RvLlF1ZXN0U3RlcBIMCgRkb25lGAUgASgIIicKCVF1ZXN0U3RlcBIMCgR0ZXh0GAEgASgJEgwKBGRvbmUYAiABKAgiKgoHVXNlSGludBINCgVsYWJlbBgBIAEoCRIQCghlbnRpdHlJZBgCIAEoAyKmAQoGRGlhbG9nEhAKCGVudGl0eUlkGAEgASgDEgwKBG5vZGUYAiABKAkSDwoHc3BlYWtlchgDIAEoCRIMCgR0ZXh0GAQgASgJEisKB29wdGlvbnMYBSADKAsyGi5ncmV5dmFycHJvdG8uRGlhbG9nT3B0aW9uEg4KBmxheW91dBgGIAEoCRIRCglzaG93Q29pbnMYByABKAgSDQoFY29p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CgVpbWFnZRgCIAEoCRIRCgl0aWxlV2lkdGgYAyABKA0SEgoKdGlsZUhlaWdodBgEIAEoDRIPCgdjb2x1bW5zGAUgASgNEi8KCmFuaW1hdGlvbnMYBiADKAsyGy5ncmV5dmFycHJvdG8uVGlsZUFuaW1hdGlvbiJUCg1UaWxlQW5pbWF0aW9uEg4KBnRpbGVJZBgBIAEoBRIOCgZmcmFtZXMYAiADKAUSEwoLZHVyYXRpb25zTXMYAyADKAUSDgoGc3luY2VkGAQgASgIIlkKCUdyaWRMYXllchIMCgRuYW1lGAEgASgJEgwKBGtpbmQYAiABKAkSIQoFdGlsZXMYAyADKAsyEi5ncmV5dmFycHJvdG8uVGlsZRINCgVjZWxscxgEIAMoDSJQCg5HcmlkVHJhbnNpdGlvbhISCgpmcm9tR3JpZElkGAEgASgJEhQKDHNjcm9sbERlbHRhWBgCIAEoBRIUCgxzY3JvbGxEZWx0YVkYAyABKAUixwMKBEdyaWQSDQoFdGl0bGUYASABKAkSIQoFdGlsZXMYAiADKAsyEi5ncmV5dmFycHJvdG8uVGlsZRIQCghyb3dDb3VudBgDIAEoDRIQCghjb2xDb3VudBgEIAEoDRIOCgZncmlkSWQYBSABKAkSDwoHd29ybGRJZBgGIAEoCRInCgh0aWxlc2V0cxgHIAMoCzIVLmdyZXl2YXJwcm90by5UaWxlc2V0EjAKCnRyYW5zaXRpb24YCCABKAsyHC5ncmV5dmFycHJvdG8uR3JpZFRyYW5zaXRpb24SJwoGbGF5ZXJzGAkgAygLMhcuZ3JleXZhcnByb3RvLkdyaWRMYXllchIhCgVwcm9wcxgKIAMoCzISLmdyZXl2YXJwcm90by5Qcm9wEikKCWRhcmtBcmVhcxgLIAMoCzIWLmdyZXl2YXJwcm90by5EYXJrQXJlYRIvCgpuZWlnaGJvdXJzGAwgAygLMhsuZ3JleXZhcnByb3RvLk5laWdoYm91ckdyaWQSDwoHb3JpZ2luWBgNIAEoBRIPCgdvcmlnaW5ZGA4gASgFEiMKB3BhbGV0dGUYDyADKAsyEi5ncmV5dmFycHJvdG8uVGlsZSI2CghEYXJrQXJlYRIJCgF4GAEgASgFEgkKAXkYAiABKAUSCQoBdxgDIAEoBRIJCgFoGAQgASgFIsIBCgRQcm9wEgkKAXgYASABKAUSCQoBeRgCIAEoBRIJCgF3GAMgASgFEgkKAWgYBCABKAUSEAoIYXRsYXNLZXkYBSABKAkSEgoKZnJhbWVJbmRleBgGIAEoBRIMCgRraW5kGAcgASgJEgwKBG5hbWUYCCABKAkSCgoCY3cYCSABKAUSCgoCY2gYCiABKAUSEAoIZHJhd0JhbmQYCyABKAUSDwoHZHJhd1NlcRgMIAEoBRIRCglkcmF3SW5kZXgYDSABKAgiewoSQ29ubmVjdGlvblJlc3BvbnNlEhUKDXNlcnZlclZlcnNpb24YASABKAkSOgoRcGxheWVyQWxyZWFkeUhlcmUYBSADKAsyHy5ncmV5dmFycHJvdG8uUGxheWVyQWxyZWFkeUhlcmUSEgoKY2FtZXJhTW9kZRgGIAEoCSJUCgxXb3JsZFN1bW1hcnkSDwoHd29ybGRJZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIRCglncmlkQ291bnQYAyABKA0SEQoJc3Bhd25HcmlkGAQgASgJIj8KEVdvcmxkTGlzdFJlc3BvbnNlEioKBndvcmxkcxgBIAMoCzIaLmdyZXl2YXJwcm90by5Xb3JsZFN1bW1hcnkiHgoOQ29uc29sZU1lc3NhZ2USDAoEdGV4dBgBIAEoCSI8CgpIdWRNZXNzYWdlEgwKBHRleHQYASABKAkSEAoIZW50aXR5SWQYAiABKAMSDgoGc3RpY2t5GAMgASgIIjIKDUludmVudG9yeUl0ZW0SEgoKZGVmaW5pdGlvbhgBIAEoCRINCgVjb3VudBgCIAEoBSI9Cg9JbnZlbnRvcnlVcGRhdGUSKgoFaXRlbXMYASADKAsyGy5ncmV5dmFycHJvdG8uSW52ZW50b3J5SXRlbSKXAQoOSXRlbURlZmluaXRpb24SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc3RhY2tNYXgYAyABKAUSEAoIY2F0ZWdvcnkYBCABKAkSEgoKaGVsZFNwcml0ZRgFIAEoCRIRCgloZWxkR3JpcFgYBiABKAUSEQoJaGVsZEdyaXBZGAcgASgFEgwKBGljb24YCCABKAkiKgoLUmVjaXBlSW5wdXQSDAoEaXRlbRgBIAEoCRINCgVjb3VudBgCIAEoBSIrCgxSZWNpcGVPdXRwdXQSDAoEaXRlbRgBIAEoCRINCgVjb3VudBgCIAEoBSKFAQoQUmVjaXBlRGVmaW5pdGlvbhIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIpCgZpbnB1dHMYAyADKAsyGS5ncmV5dmFycHJvdG8uUmVjaXBlSW5wdXQSKwoHb3V0cHV0cxgEIAMoCzIaLmdyZXl2YXJwcm90by5SZWNpcGVPdXRwdXQiDAoKTm9SZXNwb25zZSJjCg1OZWlnaGJvdXJHcmlkEiAKBGdyaWQYASABKAsyEi5ncmV5dmFycHJvdG8uR3JpZBIPCgdvZmZzZXRYGAIgASgFEg8KB29mZnNldFkYAyABKAUSDgoGY2FjaGVkGAQgASgIQhVaE2dlbi9ncmV5dmFycHJvdG9jb2xiBnByb3RvMw");
 
 /**
  * Describes the message greyvarproto.ServerUpdate.
@@ -18,282 +18,296 @@ export const ServerUpdateSchema = /*@__PURE__*/
   messageDesc(file_server_to_client_messages, 0);
 
 /**
+ * Describes the message greyvarproto.FrameStats.
+ * Use `create(FrameStatsSchema)` to create a new message.
+ */
+export const FrameStatsSchema = /*@__PURE__*/
+  messageDesc(file_server_to_client_messages, 1);
+
+/**
+ * Describes the message greyvarproto.FramePhase.
+ * Use `create(FramePhaseSchema)` to create a new message.
+ */
+export const FramePhaseSchema = /*@__PURE__*/
+  messageDesc(file_server_to_client_messages, 2);
+
+/**
  * Describes the message greyvarproto.QuestLog.
  * Use `create(QuestLogSchema)` to create a new message.
  */
 export const QuestLogSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 1);
+  messageDesc(file_server_to_client_messages, 3);
 
 /**
  * Describes the message greyvarproto.Quest.
  * Use `create(QuestSchema)` to create a new message.
  */
 export const QuestSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 2);
+  messageDesc(file_server_to_client_messages, 4);
 
 /**
  * Describes the message greyvarproto.QuestStep.
  * Use `create(QuestStepSchema)` to create a new message.
  */
 export const QuestStepSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 3);
+  messageDesc(file_server_to_client_messages, 5);
 
 /**
  * Describes the message greyvarproto.UseHint.
  * Use `create(UseHintSchema)` to create a new message.
  */
 export const UseHintSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 4);
+  messageDesc(file_server_to_client_messages, 6);
 
 /**
  * Describes the message greyvarproto.Dialog.
  * Use `create(DialogSchema)` to create a new message.
  */
 export const DialogSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 5);
+  messageDesc(file_server_to_client_messages, 7);
 
 /**
  * Describes the message greyvarproto.DialogOption.
  * Use `create(DialogOptionSchema)` to create a new message.
  */
 export const DialogOptionSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 6);
+  messageDesc(file_server_to_client_messages, 8);
 
 /**
  * Describes the message greyvarproto.TileChange.
  * Use `create(TileChangeSchema)` to create a new message.
  */
 export const TileChangeSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 7);
+  messageDesc(file_server_to_client_messages, 9);
 
 /**
  * Describes the message greyvarproto.EntityPosition.
  * Use `create(EntityPositionSchema)` to create a new message.
  */
 export const EntityPositionSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 8);
+  messageDesc(file_server_to_client_messages, 10);
 
 /**
  * Describes the message greyvarproto.EntityStateChange.
  * Use `create(EntityStateChangeSchema)` to create a new message.
  */
 export const EntityStateChangeSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 9);
+  messageDesc(file_server_to_client_messages, 11);
 
 /**
  * Describes the message greyvarproto.EntitySpawn.
  * Use `create(EntitySpawnSchema)` to create a new message.
  */
 export const EntitySpawnSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 10);
+  messageDesc(file_server_to_client_messages, 12);
 
 /**
  * Describes the message greyvarproto.Appearance.
  * Use `create(AppearanceSchema)` to create a new message.
  */
 export const AppearanceSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 11);
+  messageDesc(file_server_to_client_messages, 13);
 
 /**
  * Describes the message greyvarproto.EntityAppearanceChange.
  * Use `create(EntityAppearanceChangeSchema)` to create a new message.
  */
 export const EntityAppearanceChangeSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 12);
+  messageDesc(file_server_to_client_messages, 14);
 
 /**
  * Describes the message greyvarproto.EntityDefinition.
  * Use `create(EntityDefinitionSchema)` to create a new message.
  */
 export const EntityDefinitionSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 13);
+  messageDesc(file_server_to_client_messages, 15);
 
 /**
  * Describes the message greyvarproto.EntityState.
  * Use `create(EntityStateSchema)` to create a new message.
  */
 export const EntityStateSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 14);
+  messageDesc(file_server_to_client_messages, 16);
 
 /**
  * Describes the message greyvarproto.PlayerQuit.
  * Use `create(PlayerQuitSchema)` to create a new message.
  */
 export const PlayerQuitSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 15);
+  messageDesc(file_server_to_client_messages, 17);
 
 /**
  * Describes the message greyvarproto.PlayerAlreadyHere.
  * Use `create(PlayerAlreadyHereSchema)` to create a new message.
  */
 export const PlayerAlreadyHereSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 16);
+  messageDesc(file_server_to_client_messages, 18);
 
 /**
  * Describes the message greyvarproto.PlayerJoined.
  * Use `create(PlayerJoinedSchema)` to create a new message.
  */
 export const PlayerJoinedSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 17);
+  messageDesc(file_server_to_client_messages, 19);
 
 /**
  * Describes the message greyvarproto.PlayerYou.
  * Use `create(PlayerYouSchema)` to create a new message.
  */
 export const PlayerYouSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 18);
+  messageDesc(file_server_to_client_messages, 20);
 
 /**
  * Describes the message greyvarproto.CollisionRect.
  * Use `create(CollisionRectSchema)` to create a new message.
  */
 export const CollisionRectSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 19);
+  messageDesc(file_server_to_client_messages, 21);
 
 /**
  * Describes the message greyvarproto.Tile.
  * Use `create(TileSchema)` to create a new message.
  */
 export const TileSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 20);
+  messageDesc(file_server_to_client_messages, 22);
 
 /**
  * Describes the message greyvarproto.Tileset.
  * Use `create(TilesetSchema)` to create a new message.
  */
 export const TilesetSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 21);
+  messageDesc(file_server_to_client_messages, 23);
 
 /**
  * Describes the message greyvarproto.TileAnimation.
  * Use `create(TileAnimationSchema)` to create a new message.
  */
 export const TileAnimationSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 22);
+  messageDesc(file_server_to_client_messages, 24);
 
 /**
  * Describes the message greyvarproto.GridLayer.
  * Use `create(GridLayerSchema)` to create a new message.
  */
 export const GridLayerSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 23);
+  messageDesc(file_server_to_client_messages, 25);
 
 /**
  * Describes the message greyvarproto.GridTransition.
  * Use `create(GridTransitionSchema)` to create a new message.
  */
 export const GridTransitionSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 24);
+  messageDesc(file_server_to_client_messages, 26);
 
 /**
  * Describes the message greyvarproto.Grid.
  * Use `create(GridSchema)` to create a new message.
  */
 export const GridSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 25);
+  messageDesc(file_server_to_client_messages, 27);
 
 /**
  * Describes the message greyvarproto.DarkArea.
  * Use `create(DarkAreaSchema)` to create a new message.
  */
 export const DarkAreaSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 26);
+  messageDesc(file_server_to_client_messages, 28);
 
 /**
  * Describes the message greyvarproto.Prop.
  * Use `create(PropSchema)` to create a new message.
  */
 export const PropSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 27);
+  messageDesc(file_server_to_client_messages, 29);
 
 /**
  * Describes the message greyvarproto.ConnectionResponse.
  * Use `create(ConnectionResponseSchema)` to create a new message.
  */
 export const ConnectionResponseSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 28);
+  messageDesc(file_server_to_client_messages, 30);
 
 /**
  * Describes the message greyvarproto.WorldSummary.
  * Use `create(WorldSummarySchema)` to create a new message.
  */
 export const WorldSummarySchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 29);
+  messageDesc(file_server_to_client_messages, 31);
 
 /**
  * Describes the message greyvarproto.WorldListResponse.
  * Use `create(WorldListResponseSchema)` to create a new message.
  */
 export const WorldListResponseSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 30);
+  messageDesc(file_server_to_client_messages, 32);
 
 /**
  * Describes the message greyvarproto.ConsoleMessage.
  * Use `create(ConsoleMessageSchema)` to create a new message.
  */
 export const ConsoleMessageSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 31);
+  messageDesc(file_server_to_client_messages, 33);
 
 /**
  * Describes the message greyvarproto.HudMessage.
  * Use `create(HudMessageSchema)` to create a new message.
  */
 export const HudMessageSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 32);
+  messageDesc(file_server_to_client_messages, 34);
 
 /**
  * Describes the message greyvarproto.InventoryItem.
  * Use `create(InventoryItemSchema)` to create a new message.
  */
 export const InventoryItemSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 33);
+  messageDesc(file_server_to_client_messages, 35);
 
 /**
  * Describes the message greyvarproto.InventoryUpdate.
  * Use `create(InventoryUpdateSchema)` to create a new message.
  */
 export const InventoryUpdateSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 34);
+  messageDesc(file_server_to_client_messages, 36);
 
 /**
  * Describes the message greyvarproto.ItemDefinition.
  * Use `create(ItemDefinitionSchema)` to create a new message.
  */
 export const ItemDefinitionSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 35);
+  messageDesc(file_server_to_client_messages, 37);
 
 /**
  * Describes the message greyvarproto.RecipeInput.
  * Use `create(RecipeInputSchema)` to create a new message.
  */
 export const RecipeInputSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 36);
+  messageDesc(file_server_to_client_messages, 38);
 
 /**
  * Describes the message greyvarproto.RecipeOutput.
  * Use `create(RecipeOutputSchema)` to create a new message.
  */
 export const RecipeOutputSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 37);
+  messageDesc(file_server_to_client_messages, 39);
 
 /**
  * Describes the message greyvarproto.RecipeDefinition.
  * Use `create(RecipeDefinitionSchema)` to create a new message.
  */
 export const RecipeDefinitionSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 38);
+  messageDesc(file_server_to_client_messages, 40);
 
 /**
  * Describes the message greyvarproto.NoResponse.
  * Use `create(NoResponseSchema)` to create a new message.
  */
 export const NoResponseSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 39);
+  messageDesc(file_server_to_client_messages, 41);
 
 /**
  * Describes the message greyvarproto.NeighbourGrid.
  * Use `create(NeighbourGridSchema)` to create a new message.
  */
 export const NeighbourGridSchema = /*@__PURE__*/
-  messageDesc(file_server_to_client_messages, 40);
+  messageDesc(file_server_to_client_messages, 42);
 

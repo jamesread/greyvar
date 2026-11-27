@@ -1,6 +1,6 @@
-# A woodpile and stump: wood. A resource deposit (server deposits.go, GDD section 4): use it to
-# gather one by hand every few seconds, or build a machine on it. Art:
-# res/sprites/workshop (entdefs/workshop.tsx).
+# A tree stump (also what a felled oak leaves: entdefs/tree_oak.yml): wood. A resource deposit (server deposits.go, GDD section 4): gather it by
+# hand every few seconds, or chop it with an axe if you carry one (deposit.with), or build a machine on it. Art:
+# res/sprites/workshop (entdefs/deposits.tsx).
 title: deposit_wood
 solid: true
 initialState: idle
@@ -9,3 +9,7 @@ states:
 deposit:
   item: wood
   tier: 1
+  with: axe
+  # holding a shovel: dig it out for good (its roots), clearing the ground
+  digUp: shovel
+  digAmount: 2

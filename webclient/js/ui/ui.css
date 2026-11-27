@@ -389,6 +389,15 @@
   min-height: 0;
 }
 
+/* A shop's coins: what the player can spend, in the top left. */
+.gv-coins {
+  position: absolute;
+  top: calc(12px * var(--gv-ui-scale));
+  left: calc(12px * var(--gv-ui-scale));
+  padding: 0.2em 0.6em;
+  font-weight: 600;
+}
+
 .gv-dialog-text {
   margin: 0 0 0.4em;
   min-height: 2.8em;

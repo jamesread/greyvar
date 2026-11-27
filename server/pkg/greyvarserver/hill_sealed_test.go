@@ -45,10 +45,10 @@ func TestHillsAreSealed(t *testing.T) {
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
 	saved := playerHitbox
 	defer func() { playerHitbox = saved }()
-	s := newServer()
+	s := newTestServer(t)
 	const world = "isleOfStarting_dev_tiled"
 
-	for _, grid := range []string{"0.0.tmj", "0.1.tmj", "0.2.tmj", "1.0.tmj", "1.1.tmj", "1.2.tmj"} {
+	for _, grid := range []string{"0.0.tmj", "0.1.tmj", "0.2.tmj", "1.0.tmj", "1.1.tmj", "1.2.tmj", "2.2.tmj"} {
 		rp := &RemotePlayer{CurrentWorldId: world, CurrentGridId: grid, KnownEntities: map[int64]*Entity{}, currentFrame: &pb.ServerUpdate{}}
 		g := s.gridById(world, grid)
 		cellOf := func(x, y int32) (uint32, uint32) { return uint32((y + 8) / 16), uint32((x + 8) / 16) }

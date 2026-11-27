@@ -1,6 +1,6 @@
 // Which way a character faces, derived from its last walk/bump/use/face state.
 
-const DIRECTIONAL = /^(?:walk|bump|use|face)(Up|Down)?(Left|Right)?$/
+const DIRECTIONAL = /^(?:walk|bump|use|swing|chop|dig|face)(Up|Down)?(Left|Right)?$/
 
 /**
  * "walkUpLeft" -> "UpLeft", "bumpRight" -> "Right"; null for non-directional
@@ -32,12 +32,18 @@ export function idleClipForFacing (clips, facing) {
 }
 
 /**
- * Use clip for a facing: use<Facing>, then the side clip for diagonals
- * (useUpLeft -> useLeft), then useDown. Null if the rig has no use clips.
+ * A one-shot clip for a facing: <prefix><Facing>, then the side clip for
+ * diagonals (useUpLeft -> useLeft), then <prefix>Down. Null if the rig has
+ * none (e.g. the child rig has no swing clips).
  */
-export function useClipForFacing (clips, facing) {
+export function clipForFacing (clips, prefix, facing) {
   const f = String(facing ?? 'Down')
   const horizontal = /Left|Right/.exec(f)?.[0]
-  const candidates = [`use${f}`, horizontal != null ? `use${horizontal}` : null, 'useDown']
+  const candidates = [`${prefix}${f}`, horizontal != null ? `${prefix}${horizontal}` : null, `${prefix}Down`]
   return candidates.find((name) => name != null && Array.isArray(clips[name]) && clips[name].length > 0) ?? null
+}
+
+/** Use (action key) clip for a facing: see clipForFacing. */
+export function useClipForFacing (clips, facing) {
+  return clipForFacing(clips, 'use', facing)
 }

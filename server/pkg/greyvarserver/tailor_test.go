@@ -18,7 +18,7 @@ func tailorServer(t *testing.T) *serverInterface {
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
 	saved := playerHitbox // newServer sets it from the rig; other tests expect the default
 	t.Cleanup(func() { playerHitbox = saved })
-	return newServer()
+	return newTestServer(t)
 }
 
 // The tailor's shop on the 0.0 hill: in through its door, out through the
@@ -259,10 +259,16 @@ func TestClaireChangesHairstyleAndColour(t *testing.T) {
 		labels = append(labels, o.Label)
 	}
 	if got := strings.Join(labels, ","); !strings.Contains(got, "Ponytail") || !strings.Contains(got, "Bun") ||
-		!strings.Contains(got, "Curly") || !strings.Contains(got, "Bob") || !strings.Contains(got, "Shave it all off") {
+		!strings.Contains(got, "Curly") || !strings.Contains(got, "Bob") || !strings.Contains(got, "Spiky") ||
+		!strings.Contains(got, "Mohawk") || !strings.Contains(got, "Shave it all off") {
 		t.Fatalf("Claire should offer every adult style: %s", got)
 	}
-	choose("styles", 6) // Shave it all off
+	choose("styles", 7) // Mohawk
+	if player.Appearance.Parts["hair"] != "mohawk" {
+		t.Fatalf("mohawk: %+v", player.Appearance)
+	}
+	styles = choose("done", 0) // Another style
+	choose("styles", 8) // Shave it all off
 	if player.Appearance.Parts["hair"] != "bald" {
 		t.Fatalf("bald: %+v", player.Appearance)
 	}

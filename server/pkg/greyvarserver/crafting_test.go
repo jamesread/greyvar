@@ -7,11 +7,15 @@ import (
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
 )
 
+// Each station stands in its workshop on 2.2, the craft quarter.
+var stationHouse = map[string]string{"workbench": "2.2.carpentry.tmj", "kiln": "2.2.pottery.tmj", "forge": "2.2.smithy.tmj"}
+
 func TestCraftAtTheWorkbench(t *testing.T) {
 	s := tailorServer(t)
 	const world = "isleOfStarting_dev_tiled"
-	bench := entityOn(t, s, "1.2.tmj", "workbench")
-	rp := playerOn(s, "1.2.tmj", bench.X, bench.Y+16)
+	// The workbench is in the carpenter's workshop (2.2, the craft quarter).
+	bench := entityOn(t, s, "2.2.carpentry.tmj", "workbench")
+	rp := playerOn(s, "2.2.carpentry.tmj", bench.X, bench.Y+16)
 	rp.addInventoryItem("wood", 1)
 	s.depot(world).Items["wood"] = 3
 	if h := s.useHint(rp); h.Label != "Craft" || h.EntityId != bench.ServerId {
@@ -56,7 +60,7 @@ func TestCraftAtTheWorkbench(t *testing.T) {
 	}
 
 	// The crafting menu can't make station recipes away from the station.
-	far := playerOn(s, "1.2.tmj", 2*16, 14*16)
+	far := playerOn(s, "2.2.tmj", 7*16, 7*16) // the square outside
 	far.addInventoryItem("wood", 2)
 	processCraftRequest(s, far, &pb.CraftRequest{RecipeId: "craft_planks"})
 	if far.inventoryCount("planks") != 0 || far.PendingHudMessage == nil || !strings.Contains(*far.PendingHudMessage, "workbench") {
@@ -81,6 +85,6 @@ func TestCraftAtTheWorkbench(t *testing.T) {
 				}
 			}
 		}
-		entityOn(t, s, "1.2.tmj", st)
+		entityOn(t, s, stationHouse[st], st)
 	}
 }

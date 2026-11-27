@@ -26,21 +26,21 @@
             "height": 256,
             "width": 256,
             "x": 768,
-            "y": 512
+            "y": 2048
         },
         {
             "fileName": "0.0.professorHouse.tmj",
             "height": 256,
             "width": 256,
             "x": 1024,
-            "y": 512
+            "y": 2048
         },
         {
             "fileName": "1.2.salon.tmj",
             "height": 256,
             "width": 256,
             "x": 1280,
-            "y": 512
+            "y": 2048
         },
         {
             "fileName": "1.1.tmj",
@@ -54,7 +54,7 @@
             "height": 256,
             "width": 256,
             "x": 1536,
-            "y": 512
+            "y": 2048
         },
         {
             "fileName": "1.2.tmj",
@@ -82,14 +82,14 @@
             "height": 256,
             "width": 256,
             "x": 2048,
-            "y": 512
+            "y": 2048
         },
         {
             "fileName": "1.1.debugCave.tmj",
             "height": 256,
             "width": 256,
             "x": 1792,
-            "y": 512
+            "y": 2048
         },
         {
             "fileName": "0.2.tmj",
@@ -97,6 +97,62 @@
             "width": 256,
             "x": 512,
             "y": 0
+        },
+        {
+            "fileName": "2.2.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 512,
+            "y": 512
+        },
+        {
+            "fileName": "2.2.carpentry.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 2304,
+            "y": 2048
+        },
+        {
+            "fileName": "2.2.pottery.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 2560,
+            "y": 2048
+        },
+        {
+            "fileName": "2.2.smithy.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 2816,
+            "y": 2048
+        },
+        {
+            "fileName": "0.3.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 768,
+            "y": 0
+        },
+        {
+            "fileName": "1.3.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 768,
+            "y": 256
+        },
+        {
+            "fileName": "2.3.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 768,
+            "y": 512
+        },
+        {
+            "fileName": "3.2.tmj",
+            "height": 256,
+            "width": 256,
+            "x": 512,
+            "y": 768
         }
     ],
     "onlyShowAdjacentMaps": false,

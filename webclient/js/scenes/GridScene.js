@@ -13,8 +13,12 @@ import { followStep } from '../follower.js'
 
 import { saveAppearance } from '../sprites/appearanceStore.js'
 import { indexTileAnimations, phaserTileAnimConfig, tileAnimKey, tileAnimStartFrame, syncedStartFrame } from '../tileAnimations.js'
+import { baseFillTile, fillRect } from '../biomeFill.js'
+import { bakeRuns } from '../bakeRuns.js'
+import { noteRenderFrame, perfEvent } from '../perfTrace.js'
+import { noBake } from '../renderDiag.js'
 import { preloadRigs, getRig, sizeOf } from '../sprites/PlayerRig.js'
-import { loadZoom, saveZoom, clampZoom } from '../camera/zoom.js'
+import { loadZoom, saveZoom, clampZoom, minZoomForView } from '../camera/zoom.js'
 import { spriteBounds } from '../sprites/spriteBounds.js'
 import { propSortY, depthKey, propCovers } from '../props.js'
 import { initClickToWalk } from '../ClickToWalk.js'
@@ -23,6 +27,11 @@ import { TILE_SIZE, ENTITY_SIZE, isCollisionDebugEnabled, refreshCollisionDebugO
 
 // Tiles a map-view job draws between checks of its frame budget.
 const VIEW_STEP_TILES = 48
+// Baked map textures are game-wide (the texture manager outlives a scene):
+// their keys are numbered across scenes, so a new scene (a warp, a rift and
+// back) never asks for a key an old one still holds, which Phaser refuses,
+// leaving the map without its still tiles.
+let bakeSerial = 0
 
 /** Run a map-view generator to the end and return its view. */
 function runSteps (steps) {
@@ -89,6 +98,9 @@ export default class GridScene extends Phaser.Scene {
     preloadRigs(this)
 
 
+    // Under the maps: their base tile repeated, so beyond a map's edge (no
+    // neighbour, or a view wider than the map) the sea runs on (biomeFill.js).
+    this.layerFill = this.add.layer()
     this.layerGrid = this.add.layer()
     // Things you walk onto (doors, pads, buttons) draw beneath characters.
     this.layerFloorEntities = this.add.layer()
@@ -129,6 +141,9 @@ export default class GridScene extends Phaser.Scene {
   }
 
   create() {
+    // The baked map textures go with the scene (they are game-wide).
+    this.events.once('shutdown', () => this.releaseBakedTextures())
+    this.events.once('destroy', () => this.releaseBakedTextures())
     console.log('[Greyvar] GridScene.create()', {
       tileCount: this.grid?.allTiles?.()?.length,
       entdefCount: window.gameState.entdefs.size
@@ -222,7 +237,10 @@ export default class GridScene extends Phaser.Scene {
       cam.setBounds(0, 0, worldW, worldH)
     }
     cam.setSize(viewW, viewH)
-    cam.setZoom(this.zoomLevel ?? (this.zoomLevel = loadZoom()))
+    const zoom = this.zoomLevel ?? (this.zoomLevel = loadZoom())
+    // continuous-pan: never so far out that the view runs past the maps
+    // sent (the chosen zoom is kept, and comes back on a bigger zoom-in).
+    cam.setZoom(continuousPan() ? Math.max(zoom, minZoomForView(viewW, viewH)) : zoom)
     cam.roundPixels = true
     this.patchCameraScrollSnap(cam)
     this.snapCameraScroll()
@@ -350,7 +368,9 @@ export default class GridScene extends Phaser.Scene {
   }
 
   update() {
+    noteRenderFrame()
     this.updateSyncedTiles()
+    this.updateBiomeFill()
     this.cullMapViews()
     updateDebugPos(this)
     updateDebugFps(this)
@@ -507,6 +527,8 @@ export default class GridScene extends Phaser.Scene {
     const state = ent.state || this.initialStateForEntity(ent)
     const img = new LayeredSprite(this, pos.x, pos.y, rig, ent.appearance, state,
       (itemId) => window.gameState?.itemDefinitions?.get(itemId))
+    // Already on a ladder when we first see them (ladder.go).
+    img.setClimbing(state === 'climb')
     ent.img = img
     this.layerEntities.add(img)
     this.ensureCameraFollow(ent)
@@ -601,6 +623,18 @@ export default class GridScene extends Phaser.Scene {
    * everything is drawn at once.
    */
   renderGrid ({ sliced = false } = {}) {
+    const startedAt = performance.now()
+    try {
+      this.renderGridNow({ sliced })
+    } finally {
+      const ms = performance.now() - startedAt
+      if (ms >= 2) {
+        perfEvent(sliced ? 'renderGrid (sliced)' : 'renderGrid', { ms, detail: this.grid?.gridId })
+      }
+    }
+  }
+
+  renderGridNow ({ sliced }) {
     this.mapViews = this.mapViews ?? new Map()
     this.viewJobs = this.viewJobs ?? new Map()
     const want = this.wantedMapViews()
@@ -620,7 +654,14 @@ export default class GridScene extends Phaser.Scene {
       let view = this.mapViews.get(w.id)
       const samePlace = view != null && view.x === w.x && view.y === w.y
       if (samePlace && !w.current) {
-        continue // a neighbour, live or baked: kept as it is
+        if (view.grid === w.grid) {
+          continue // a neighbour, live or baked: kept as it is
+        }
+        if (view.live && this.patchMapView(view, w.grid)) {
+          continue // the map you left, sent again as it changed: patched
+        }
+        // A baked neighbour sent again (it changed): baked afresh, the old
+        // one standing in meanwhile.
       }
       if (samePlace && view.live && this.patchMapView(view, w.grid)) {
         continue // the current map, live already: patched to its fresh data
@@ -631,10 +672,11 @@ export default class GridScene extends Phaser.Scene {
         view = null
       }
       this.cancelViewJob(w.id)
-      const steps = w.current ? this.liveMapViewSteps(w) : this.bakedMapViewSteps(w)
+      // Baking off (Diagnostics, renderDiag.js): neighbours drawn tile by tile too.
+      const steps = w.current || noBake() ? this.liveMapViewSteps(w) : this.bakedMapViewSteps(w)
       if (sliced) {
         // The baked view (if any) stands in until the live one is ready.
-        this.viewJobs.set(w.id, { steps, current: w.current, w, view: null })
+        this.viewJobs.set(w.id, { steps, current: w.current, w, view: null, startedAt: performance.now() })
       } else {
         if (view != null) {
           this.destroyMapView(view)
@@ -677,6 +719,8 @@ export default class GridScene extends Phaser.Scene {
         continue
       }
       this.viewJobs.delete(id)
+      // From queued to shown, over however many frames it took.
+      perfEvent(job.current ? 'draw map' : 'bake map', { detail: id, ms: performance.now() - job.startedAt })
       const old = this.mapViews.get(id)
       if (old != null && old !== job.view) {
         this.destroyMapView(old)
@@ -864,42 +908,66 @@ export default class GridScene extends Phaser.Scene {
    * A neighbouring map, baked: its still tiles are drawn once into a
    * texture and shown as one image (hundreds of tile objects become one).
    * Animated tiles (water), tiles drawn over characters and props stay
-   * live. As steps (yields the view as it goes), like liveMapViewSteps.
+   * live. The map's layer order holds (bakeRuns.js): still tiles under
+   * animated ones bake into one image, those over them into another.
+   * view.pieces are the images and animated layers, bottom first. As steps
+   * (yields the view as it goes), like liveMapViewSteps.
    */
   * bakedMapViewSteps (w) {
     const { id, grid, x, y } = w
     const view = this.newMapView(w, false)
-    const still = this.make.container({ x: 0, y: 0 }, false)
-    view.base = this.add.layer() // animated tiles
-    view.base.setVisible(false)
-    this.layerGrid.add(view.base)
+    view.pieces = []
+    view.bakedKeys = []
     yield view
+    const layers = grid.layers?.length > 0 ? grid.layers.map((l) => l.tiles ?? []) : [grid.allTiles()]
+    const runs = bakeRuns(layers, (t) => !t.above && this.animatesTile(t))
+    let still = null
     try {
-      const opts = { ...this.viewTileOpts(view, still), animLayer: view.base }
-      const tiles = grid.layers?.length > 0 ? grid.layers.flatMap((l) => l.tiles ?? []) : grid.allTiles()
-      for (let i = 0; i < tiles.length; i += VIEW_STEP_TILES) {
-        this.renderTiles(tiles.slice(i, i + VIEW_STEP_TILES), opts)
-        this.hideWhileBuilding(view)
-        yield view
-      }
-      this.bakeCount = (this.bakeCount ?? 0) + 1
-      const key = `mapbake:${id}:${this.bakeCount}`
-      const dt = this.textures.addDynamicTexture(key, view.w, view.h)
-      if (dt != null) {
-        dt.draw(still, -x, -y)
-        // (No setFilter here: on a dynamic texture it clears what was drawn;
-        // the game's pixelArt setting already filters NEAREST.)
-        dt.render()
-        const img = this.add.image(x, y, key).setOrigin(0)
-        img.setVertexRoundMode('off')
-        img.setVisible(false)
-        this.layerGrid.addAt(img, 0)
-        view.bakedImage = img
-        view.bakedKey = key
+      for (const run of runs) {
+        let into
+        if (run.animated) {
+          into = this.add.layer()
+          into.setVisible(false)
+          this.layerGrid.add(into)
+          view.pieces.push(into)
+        } else {
+          still = this.make.container({ x: 0, y: 0 }, false)
+          into = still
+        }
+        const opts = { ...this.viewTileOpts(view, into), animLayer: into }
+        for (let i = 0; i < run.tiles.length; i += VIEW_STEP_TILES) {
+          this.renderTiles(run.tiles.slice(i, i + VIEW_STEP_TILES), opts)
+          this.hideWhileBuilding(view)
+          yield view
+        }
+        if (still != null) {
+          const key = `mapbake:${id}:${++bakeSerial}`
+          const dt = this.textures.addDynamicTexture(key, view.w, view.h)
+          if (dt != null) {
+            dt.draw(still, -x, -y)
+            // (No setFilter here: on a dynamic texture it clears what was drawn;
+            // the game's pixelArt setting already filters NEAREST.)
+            dt.render()
+            const img = this.add.image(x, y, key).setOrigin(0)
+            img.setVertexRoundMode('off')
+            img.setVisible(false)
+            this.layerGrid.add(img)
+            view.pieces.push(img)
+            view.bakedKeys.push(key)
+          }
+          still.destroy(true)
+          still = null
+        }
       }
     } finally {
-      still.destroy(true)
+      still?.destroy(true)
     }
+    // Bottom first, under the live layers of the current map (maps don't
+    // overlap, so where among the other views doesn't matter).
+    view.pieces.forEach((piece, i) => {
+      this.layerGrid.remove(piece)
+      this.layerGrid.addAt(piece, i)
+    })
     for (const prop of grid.props ?? []) {
       this.addPropImage(prop, x, y, view.props)
     }
@@ -907,10 +975,23 @@ export default class GridScene extends Phaser.Scene {
     return view
   }
 
+  /** Whether a tile is drawn as a live animated sprite (renderAnimatedTile). */
+  animatesTile (tile) {
+    if (tile == null || tile.noDraw || !tile.atlasKey || tile.frameIndex == null || tile.still) {
+      return false
+    }
+    return this.tileAnimations?.get(tileAnimKey(tile.atlasKey, tile.frameIndex)) != null &&
+      this.textures.exists(tile.atlasKey)
+  }
+
   destroyMapView (view) {
-    view.bakedImage?.destroy()
-    if (view.bakedKey != null && this.textures.exists(view.bakedKey)) {
-      this.textures.remove(view.bakedKey)
+    for (const piece of view.pieces ?? []) {
+      piece.destroy(true)
+    }
+    for (const key of view.bakedKeys ?? []) {
+      if (this.textures.exists(key)) {
+        this.textures.remove(key)
+      }
     }
     for (const { layer } of view.layers.values()) {
       layer.destroy(true)
@@ -918,6 +999,21 @@ export default class GridScene extends Phaser.Scene {
     view.base?.destroy(true)
     for (const o of [...view.above, ...view.props]) {
       o.destroy()
+    }
+  }
+
+  /** Free the textures of baked map views (the scene is going). */
+  releaseBakedTextures () {
+    const views = [...(this.mapViews?.values() ?? []), ...[...(this.viewJobs?.values() ?? [])].map((j) => j.view)]
+    for (const view of views) {
+      for (const key of view?.bakedKeys ?? []) {
+        if (this.textures.exists(key)) {
+          this.textures.remove(key)
+        }
+      }
+      if (view != null) {
+        view.bakedKeys = []
+      }
     }
   }
 
@@ -965,7 +1061,9 @@ export default class GridScene extends Phaser.Scene {
       layer.setVisible(visible)
     }
     view.base?.setVisible(visible)
-    view.bakedImage?.setVisible(visible)
+    for (const piece of view.pieces ?? []) {
+      piece.setVisible(visible)
+    }
     for (const o of view.above) {
       o.setVisible(visible)
     }
@@ -979,7 +1077,27 @@ export default class GridScene extends Phaser.Scene {
       return
     }
     const placed = offsetX === 0 && offsetY === 0 ? prop : { ...prop, x: prop.x + offsetX, y: prop.y + offsetY }
-    const img = this.add.image(placed.x, placed.y, prop.atlasKey, prop.frameIndex).setOrigin(0)
+    // A prop whose tile has a Tiled animation (a building's chimney smoke,
+    // a kiln's fire, lit windows: res/sprites/interiors/build_props.py) plays it.
+    const anim = this.tileAnimations?.get(tileAnimKey(prop.atlasKey, prop.frameIndex))
+    let img
+    if (anim != null) {
+      const key = tileAnimKey(prop.atlasKey, prop.frameIndex)
+      if (!this.anims.exists(key)) {
+        this.anims.create(phaserTileAnimConfig(anim))
+      }
+      img = this.add.sprite(placed.x, placed.y, prop.atlasKey, prop.frameIndex).setOrigin(0)
+      if (anim.synced) {
+        img.setFrame(anim.frames[syncedStartFrame(anim, Date.now())])
+        this.syncedTiles = this.syncedTiles ?? []
+        this.syncedTiles.push({ sprite: img, anim })
+      } else {
+        // Each building on its own beat, so a row of chimneys doesn't puff in step.
+        img.play({ key, startFrame: tileAnimStartFrame(Math.floor(placed.y / 16), Math.floor(placed.x / 16), anim.frames.length) })
+      }
+    } else {
+      img = this.add.image(placed.x, placed.y, prop.atlasKey, prop.frameIndex).setOrigin(0)
+    }
     img.setVertexRoundMode('off')
     img.prop = placed
     img.sortY = propSortY(placed)
@@ -1135,13 +1253,10 @@ export default class GridScene extends Phaser.Scene {
   // Tiles with a Tiled <animation> become looping sprites. Returns false for
   // static tiles so renderTile draws a plain image.
   renderAnimatedTile (tile, cellX, cellY, useCenter, layer) {
-    if (!tile.atlasKey || tile.frameIndex == null || tile.still) {
+    if (!this.animatesTile(tile)) {
       return false
     }
-    const anim = this.tileAnimations?.get(tileAnimKey(tile.atlasKey, tile.frameIndex))
-    if (anim == null || !this.textures.exists(tile.atlasKey)) {
-      return false
-    }
+    const anim = this.tileAnimations.get(tileAnimKey(tile.atlasKey, tile.frameIndex))
     const key = tileAnimKey(tile.atlasKey, tile.frameIndex)
     if (!this.anims.exists(key)) {
       this.anims.create(phaserTileAnimConfig(anim))
@@ -1166,6 +1281,48 @@ export default class GridScene extends Phaser.Scene {
     }
     layer.add(sprite)
     return true
+  }
+
+  /**
+   * The void beyond the map: the current map's base tile (mostly water)
+   * repeated over the camera's view, under every map view, so only the area
+   * no map covers shows it. Follows the base tile's synced animation, so it
+   * flows with the water on the map.
+   */
+  updateBiomeFill () {
+    if (this.grid == null || this.layerFill == null) {
+      return
+    }
+    if (this.biomeFillGrid !== this.grid) {
+      this.biomeFillGrid = this.grid
+      this.biomeFillTile = baseFillTile(this.grid)
+      this.biomeFill?.destroy()
+      this.biomeFill = null
+    }
+    const t = this.biomeFillTile
+    const key = t?.atlasKey ?? t?.textureName
+    if (key == null || !this.textures.exists(key)) {
+      return // nothing to fill with, or its texture is still loading
+    }
+    if (this.biomeFill == null) {
+      this.biomeFill = this.add.tileSprite(0, 0, 16, 16, key, t.atlasKey != null ? t.frameIndex : undefined).setOrigin(0)
+      this.layerFill.add(this.biomeFill)
+    }
+    const f = this.biomeFill
+    const r = fillRect(this.cameras.main.worldView)
+    if (f.x !== r.x || f.y !== r.y) {
+      f.setPosition(r.x, r.y)
+    }
+    if (f.width !== r.width || f.height !== r.height) {
+      f.setSize(r.width, r.height)
+    }
+    if (t.atlasKey != null) {
+      const anim = this.tileAnimations?.get(tileAnimKey(t.atlasKey, t.frameIndex))
+      const frame = anim != null ? anim.frames[syncedStartFrame(anim, Date.now())] : t.frameIndex
+      if (f.frame?.name !== frame) {
+        f.setFrame(frame)
+      }
+    }
   }
 
   updateSyncedTiles () {
@@ -1203,10 +1360,22 @@ export default class GridScene extends Phaser.Scene {
     this.queueGridTextureLoads(this.grid)
   }
 
+  /**
+   * Queue the tilesets and images of a map and the maps drawn around it
+   * (continuous-pan: grid.neighbours, one level only: a neighbour's own
+   * neighbours are not drawn, and following them walked every map ever
+   * visited, slower on every seam crossing).
+   */
   queueGridTextureLoads (grid) {
     for (const n of grid.neighbours ?? []) {
-      this.queueGridTextureLoads(n.grid)
+      if (n.grid != null && n.grid !== grid) {
+        this.queueOneGridTextureLoads(n.grid)
+      }
     }
+    this.queueOneGridTextureLoads(grid)
+  }
+
+  queueOneGridTextureLoads (grid) {
     // Animated tiles from every grid seen (incoming scroll grids included);
     // keys are per atlas, so grids sharing a tileset share animations.
     this.tileAnimations = indexTileAnimations(grid.tilesets, this.tileAnimations)
@@ -1251,6 +1420,7 @@ export default class GridScene extends Phaser.Scene {
     if (this.isScrollTransitioning || this.isWarping) {
       return false
     }
+    perfEvent('cross', { detail: newGrid?.gridId })
     this.grid = newGrid
     window.gameState.grid = newGrid
     this.darkKey = null
@@ -1278,6 +1448,7 @@ export default class GridScene extends Phaser.Scene {
   // the local player keeps walking a short way onto the new grid. Linear motion
   // with no overshoot or end snap keeps it readable and comfortable.
   beginScrollTransition (newGrid, transition) {
+    perfEvent('scroll', { detail: newGrid?.gridId })
     const deltaX = transition?.scrollDeltaX ?? 0
     const deltaY = transition?.scrollDeltaY ?? 0
 
@@ -1846,7 +2017,13 @@ export default class GridScene extends Phaser.Scene {
   }
 
   onEntityChange(ec) {
+    // Sounds for what happened (a swing, a rock cracking or breaking,
+    // stones picked up, an offering on the totem): SoundEffects.effectsForState. Before the entity
+    // lookup: a rock that broke this frame is already despawned.
     const ent = this.entities[ec.entityId]
+    const swung = /^(swing|chop|dig)(?:Up|Down|Left|Right)$/.exec(String(ec.newState))
+    const landMs = swung != null ? ent?.img?.swingLandsAtMs?.(facingFromState(ec.newState), swung[1]) : undefined
+    window.soundEffects?.playForState?.(ec.newState, landMs, ent?.definition)
 
     if (ent == null) {
       logGreyvar('entity change for unknown entity', ec)
@@ -1857,6 +2034,19 @@ export default class GridScene extends Phaser.Scene {
     if (String(ec.newState).startsWith('face') && ent.img?.playState != null) {
       ent.img.faceTo(facingFromState(ec.newState) ?? 'Down')
       return
+    }
+
+    // A tool swung (server frame_use.go broadcastSwing): a pickaxe at a
+    // rock (swing), an axe at a stump (chop), a spade in sand or clay
+    // (dig). Once.
+    if (swung != null && ent.img?.playSwing != null) {
+      ent.img.playSwing(facingFromState(ec.newState) ?? 'Down', swung[1])
+      return
+    }
+
+    // On or off a ladder (server ladder.go): climbing from behind.
+    if ((ec.newState === 'climb' || ec.newState === 'idle') && ent.img?.setClimbing != null) {
+      ent.img.setClimbing(ec.newState === 'climb')
     }
 
     // Another player pressed the action key: a one-off use animation.

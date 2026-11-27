@@ -16,7 +16,7 @@ const worldModeScript = `
 	function use_entities(id)
 		local boards = greyvar.entities{type = "noticeBoard"}
 		board_count = #boards
-		local bench = greyvar.entities{type = "workbench", grid = "1.2.tmj"}[1]
+		local bench = greyvar.entities{type = "workbench", grid = "2.2.carpentry.tmj"}[1]
 		bench_where = bench.grid .. " " .. bench.x .. "," .. bench.y
 		local coin = greyvar.spawn{type = "riftCoin", world = "isleOfStarting_dev_tiled", grid = "1.0.tmj", x = 9, y = 9, props = {note = "lucky"}}
 		coin_note = coin.props.note
@@ -63,7 +63,7 @@ func TestLuaEntitiesTimersAndState(t *testing.T) {
 	}
 
 	call(s, "use_entities")
-	if g(s, "board_count") != lua.LNumber(1) || g(s, "bench_where") != lua.LString("1.2.tmj 9,10") {
+	if g(s, "board_count") != lua.LNumber(1) || g(s, "bench_where") != lua.LString("2.2.carpentry.tmj 6,5") {
 		t.Fatalf("entities: %v %v", g(s, "board_count"), g(s, "bench_where"))
 	}
 	if g(s, "coin_note") != lua.LString("lucky") || g(s, "coin_found") != lua.LNumber(1) || g(s, "coin_gone") != lua.LNumber(0) {
@@ -78,7 +78,7 @@ func TestLuaEntitiesTimersAndState(t *testing.T) {
 	}
 
 	// A restart reads the saved state back.
-	s2 := newServer()
+	s2 := newTestServer(t)
 	rp2 := playerOn(s2, "1.0.tmj", 10*16, 9*16)
 	rp2.Username = "p-state1"
 	call(s2, "load", lua.LString("p-state1"))

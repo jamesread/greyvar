@@ -195,7 +195,7 @@ short hair parts, re-run `part longhair -force` and `build`.
 | frame | 33×33, figure 17×27 (13 wide from the side), centred on column 16 | 16×16 |
 | anchor (feet) | `[16, 32]` | `[8, 16]` (default) |
 | footprint / hitbox | one cell, `[4, 0, 8, 16]` | the same |
-| layers | pants, body, form (none, mannequin), shirt, outfit (none, dress), shoes (laced, flats), beard (none, beard), hair (short, long, ponytail, bun, curly, bob, bald) | pants, body, shirt, outfit, head, hair (short, long) |
+| layers | pants, body, form (none, mannequin), shirt, outfit (none, dress), shoes (laced, flats), beard (none, beard), hair (short, long, ponytail, bun, curly, bob, spiky, mohawk, bald) | pants, body, shirt, outfit, head, hair (short, long) |
 | art | PixelLab (below) | hand-edited parts |
 
 - `rig.yml` has `size:` and `anchor:`; the build writes both into
@@ -226,6 +226,11 @@ character, palette-locked to the rig's key colours, in `source/<state>/`
   `create_character_state` of the base (same person, proportions and pose)
   with the same palette (the dress swaps the shirt and trouser keys for the
   garment and trim keys); only `dress/` has its own skeleton walk.
+- `hair_drawn.py`: the `spiky` and `mohawk` styles, drawn rather than
+  generated: built on the short style's hair in the hair slot's key colours
+  and the outline, for each direction's standing pose (assemble.py moves them
+  with the head like the rest). Edit it, then rerun assemble.py and
+  `make sprites`.
 
 `python3 res/sprites/adult/source/assemble.py` then `make sprites` rebuilds
 the parts. The script runs `spritegen import-pixellab` (split by key colour
@@ -256,6 +261,29 @@ into layers; writes poses.yml and clips.yml) and then:
   They are recoloured by the `shoes` slot. New looks start in lace-ups
   (`startParts` in rig.yml). Below a dress's skirt the legs are the
   trousers' shape in skin colours, so the feet and shoes line up;
+- **pickaxe swing** (`swing_<dir>_<i>`, clips `swingDown/Up/Left/Right`,
+  played once when the server says `swing<Dir>`): a PixelLab `skeleton-v3`
+  custom motion (lift, wind-up, strike, recovery), palette-locked to the
+  rig keys plus the **tool** colours (the extra `fixed` colours in rig.yml).
+  The import puts those pixels on the `tool` layer (empty in every other
+  pose), so the pickaxe never takes skin or hair colours. Only the frames
+  that drew the pickaxe cleanly are kept (see `base_v2/download.cfg`);
+  frames too wide for the 33 px frame slide in to fit. Raised-arm frames
+  keep their own arms above the collar, over the standing head; the dress
+  covers raised sleeves; specks of a faintly drawn tool are dropped;
+  single see-through pixels where the arms cross the body are filled with
+  outline (`fill_pinholes`);
+- **axe chop** and **spade dig** (`chop_<dir>_<i>`, `dig_<dir>_<i>`, clips
+  `chop<Dir>` and `dig<Dir>`, server states of the same names): made like the
+  pickaxe swing. PixelLab draws their wood, and the dig's dirt, in the hair
+  browns and adds ground under the feet, so the kept frames go through
+  `source/clean_tool_frames.py` first. It drops anything not joined to the
+  figure or below the feet, and recolours hair browns that are not the
+  head's hair or the shoes to the tool browns, so they land on the tool layer;
+- **ladder climb** (`climb_north_<i>`, clip `climb` while moving and
+  `climbIdle` held, state `climb`): PixelLab's `climb` move, from behind.
+  The server sets the state on ladder tiles (steps up a cliff; server
+  `ladder.go`) and centres the player on them;
 - makes the breathing idle (`breathe_<dir>_0..3`, 600 ms a frame): the
   standing pose, then the head and shoulders 1 px lower, on every layer
   (PixelLab's breathing-idle barely moves at this size); the `stand` state is
@@ -349,6 +377,7 @@ drawn in their place. To migrate:
 ```bash
 go run ./sprite-generator flora migrate -n server/dat/worlds/*/*.tmj   # dry run
 go run ./sprite-generator flora migrate server/dat/worlds/*/*.tmj
+python3 res/tools/map_layers.py   # name and place the new decor layers (res/ART_RULES.md "Map layers")
 ```
 
 The tool edits each map's JSON text in place, so Tiled's formatting is kept.
@@ -468,21 +497,33 @@ overwrite them; move those tiles down first.
 ## Taller cliff faces (`res/sprites/faces`)
 
 South-facing hill edges get a face 12px taller than the hand-drawn tiles,
-without changing the tilesets or the maps' terrain:
+in varied rock, without changing the tilesets or the maps' terrain:
 
 - `faces.yml` lists the source tilesets (hill tiles are found from the
   `terrains` wangset's corners; steps are listed by id), the face colours,
-  the rows that repeat (thin rock strata) and the maps to apply to.
+  the maps to apply to, and `texture:`, the rock faces. Below the face's lit
+  top lip, each face cell is drawn from one of several hand-made variants
+  (chunks, boulder, crack, moss, pebbles), picked per cell so neighbours
+  differ. A variant is a block map (one letter per rock chunk, shaded from
+  its edges) plus an overlay for details; columns 0 and 15 must shade the
+  same in every variant so faces join (`make sprites` checks).
 - `make sprites` writes `res/img/textures/tilesets/cliff_faces.{png,tsx}`
-  and two locked layers in each listed map: `face caps (generated)` (over
-  the face tile, replacing its base outline) and `faces (generated)` (the
-  extension into the cell below, with collision).
+  and one locked layer in each listed map, `2_hill faces (generated)` (above
+  every layer of level 2 or below; res/ART_RULES.md "Map layers"): the cap over
+  each face tile (replacing its lower face and base outline) and the
+  extension into the cell below (with collision). Where a face stands right
+  under another, the cell gets a combined tile. (The old second layer,
+  `face caps (generated)`, and the old name `faces (generated)` are removed.)
 - Generated tiles have `overlay=true`: the server adds their collision to
   the tile beneath instead of replacing it (`Grid.CollisionTileAt`).
 
-Rules: edit the terrain in Tiled as usual, then `make sprites`; never edit
-the generated layers or `cliff_faces.*`. `make sprites-check` fails if a
-listed map changed since. To roll out to another map, add it under `maps:`.
+Rules: paint the terrain in Tiled as usual. The project's **Tall Faces**
+extension (`res/extensions/faces`) updates the generated layers live as you
+paint, in any map; `make sprites` writes the same layers in batch and is the
+reference (a vitest test keeps the two equal). Never edit the generated
+layers or `cliff_faces.*` by hand. `make sprites-check` fails if a listed map
+changed since. To have `make sprites` maintain another map, add it under
+`maps:`.
 Leave room for the taller face: the row under a south cliff is now mostly
 cliff (only its bottom 4px are walkable).
 
@@ -494,20 +535,40 @@ face, open at the bottom, and the tileset holds the lower 16px (tiles
 628–638, plus 640–650 with a shorter collision box). A wall tile names its lower half
 with the properties `face_below` / `face_below_short`.
 
-- The lower half goes on a locked layer `<layer> faces (generated)` directly
+- The lower half goes on a locked layer `<layer> faces (generated)` (e.g.
+  `3_wall faces (generated)`) directly
   **under** the wall's own layer, so a nearer wall in that cell (rift rooms
   back to back) draws over it. No caps are needed.
 - `face_below_short` (collision on its top 6px only) is used where the cell
   below starts another wall under the whole face; otherwise the full one
   blocks the entire row. Overlay collision counts even under the cell's own
   tile (`Grid.CollisionTileAt`, and `Grid.collisionTileAt` on the client).
-- Hand-made maps get the layer from `make sprites` (maps listed in
-  `faces.yml`; it renumbers later tilesets' firstgids if grass_terrains'
+- Hand-made maps get the layer live from the Tall Faces Tiled extension
+  while you paint, and from `make sprites` (maps listed in `faces.yml`; it renumbers later tilesets' firstgids if grass_terrains'
   range is too small, as Tiled does on save). The world generator and rifts
   add it themselves (`gridgen.addFaceLayers`).
 - Leave the row under a south wall clear: it is wall face now.
 - To change the art, redraw the face tile and its lower half together so the
   brick courses line up across the join.
+
+## Bridges (`res/sprites/bridges`)
+
+`bridges_gen.py` draws `res/img/textures/tilesets/bridges.{png,tsx}`: wooden
+strips one tile wide, from the old `bridge.png` / `sandBridge.png` (which
+had black gaps and no outline), replacing the 48px causeway entity. Row 1 is
+whole, row 2 broken: N-S span, end on the north shore, end on the south
+shore, E-W span, end on the west shore, end on the east shore.
+
+- The tsx carries the edge wangset `bridges` (colours `bridge`, `broken`), so
+  the terrain brush lays strips; placement rules are in res/ART_RULES.md
+  "Bridges" and checked by `res/tools/map_layers.py`.
+- Broken tiles name their whole tile in the property `repaired`, and broken
+  spans have a full collision box. A broken tile only takes pixels away from
+  its whole one (the generator asserts it), so the client can draw the whole
+  tile over the broken one when a repair happens live.
+- The deck leaves a 1px margin of water either side: under half of a 4px
+  water-collision block, so the whole deck walks with the 8x16 hitbox.
+- To change the art, edit the generator and re-run it.
 
 ## Back view (walking up)
 

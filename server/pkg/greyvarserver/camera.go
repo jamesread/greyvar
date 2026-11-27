@@ -2,11 +2,12 @@ package greyvarserver
 
 // Camera modes (CAMERA_MODE):
 //
-//	map-pan         (default) the client shows one map at a time; walking
-//	                off an edge scrolls to the next map.
-//	continuous-pan  the camera stays centred on the player and the maps next
-//	                to the current one are drawn around it, so the world reads
-//	                as one map; walking off an edge re-centres seamlessly.
+//	continuous-pan  (default) the camera stays centred on the player and the
+//	                maps around the current one are drawn around it, so the
+//	                world reads as one map; walking off an edge re-centres
+//	                seamlessly.
+//	map-pan         the client shows one map at a time; walking off an edge
+//	                scrolls to the next map.
 //
 // In continuous-pan the player still belongs to one grid on the server
 // (collision, use, transitions are unchanged); what changes is what they
@@ -35,13 +36,13 @@ const (
 func cameraModeFromEnv() string {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv("CAMERA_MODE")))
 	switch v {
-	case "", cameraMapPan:
+	case cameraMapPan:
 		return cameraMapPan
-	case cameraContinuousPan, "continious-pan", "continuous":
+	case "", cameraContinuousPan, "continious-pan", "continuous":
 		return cameraContinuousPan
 	}
-	log.Warnf("Unknown CAMERA_MODE %q: using %s", v, cameraMapPan)
-	return cameraMapPan
+	log.Warnf("Unknown CAMERA_MODE %q: using %s", v, cameraContinuousPan)
+	return cameraContinuousPan
 }
 
 func (s *serverInterface) continuousPan() bool {
@@ -61,8 +62,15 @@ func outdoorGrid(gridId string) bool {
 	return len(strings.Split(stem, ".")) == 2
 }
 
-// visibleGrids is the player's grid and, in continuous-pan, its outdoor
-// neighbours (all eight around it).
+// viewRadius is how many maps out from the player's map are shown in
+// continuous-pan: two, so a view up to 512px either side of the player
+// (whatever their spot on their map) never runs past the maps sent. The
+// client keeps its zoom within that (webclient camera/zoom.js
+// minZoomForView).
+const viewRadius = 2
+
+// visibleGrids is the player's grid and, in continuous-pan, the outdoor
+// maps around it (viewRadius out, nearest first).
 func (s *serverInterface) visibleGrids(p *RemotePlayer) []visibleGrid {
 	out := []visibleGrid{{gridId: p.CurrentGridId}}
 	if !s.continuousPan() || !outdoorGrid(p.CurrentGridId) {
@@ -72,7 +80,7 @@ func (s *serverInterface) visibleGrids(p *RemotePlayer) []visibleGrid {
 	if world == nil {
 		return out
 	}
-	for _, d := range [][2]int{{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}} {
+	for _, d := range viewRing {
 		id, ok := worlds.AdjacentGridId(world, p.CurrentGridId, d[0], d[1])
 		if !ok || !outdoorGrid(id) {
 			continue
@@ -84,6 +92,29 @@ func (s *serverInterface) visibleGrids(p *RemotePlayer) []visibleGrid {
 		out = append(out, visibleGrid{gridId: id, dx: dx, dy: dy})
 	}
 	return out
+}
+
+// viewRing is every (row, col) step within viewRadius but (0, 0), the
+// nearest first (the 3x3 ring, then the next).
+var viewRing = func() [][2]int {
+	var out [][2]int
+	for r := 1; r <= viewRadius; r++ {
+		for dr := -r; dr <= r; dr++ {
+			for dc := -r; dc <= r; dc++ {
+				if max(abs(dr), abs(dc)) == r {
+					out = append(out, [2]int{dr, dc})
+				}
+			}
+		}
+	}
+	return out
+}()
+
+func abs(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
 
 // seesGrid says whether p is shown what happens on a grid, and its offset.
@@ -194,6 +225,43 @@ func (s *serverInterface) traversableAcross(worldId, gridId string, grid *gridfi
 		}
 	}
 	return true
+}
+
+// lockedSeamMessage (continuous-pan): a step blocked at a map's edge by a
+// neighbour still closed by a project (traversableAcross makes it a wall)
+// says why, as map-pan's edge transition does.
+func (s *serverInterface) lockedSeamMessage(rp *RemotePlayer, x, y int32) {
+	grid := s.gridForPlayer(rp)
+	world := s.worldForPlayer(rp)
+	if grid == nil || world == nil || !outdoorGrid(rp.CurrentGridId) {
+		return
+	}
+	w, h, _, _ := gridPixelBounds(grid)
+	hb := playerHitbox
+	dRow, dCol := 0, 0
+	switch {
+	case x+hb.X < 0:
+		dCol = -1
+	case x+hb.X+hb.W > w:
+		dCol = 1
+	}
+	switch {
+	case y+hb.Y < 0:
+		dRow = -1
+	case y+hb.Y+hb.H > h:
+		dRow = 1
+	}
+	if dRow == 0 && dCol == 0 {
+		return
+	}
+	id, ok := worlds.AdjacentGridId(world, rp.CurrentGridId, dRow, dCol)
+	if !ok {
+		return
+	}
+	if msg := s.gridLocked(rp.CurrentWorldId, id); msg != "" {
+		rp.PendingHudMessage = &msg
+		rp.PendingHudEntityId = 0
+	}
 }
 
 // crossSeam (continuous-pan): once the player's centre is over the next

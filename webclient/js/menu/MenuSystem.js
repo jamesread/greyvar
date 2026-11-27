@@ -65,7 +65,12 @@ export default class MenuSystem {
       kind: config.kind ?? 'menu',
       // 'grid': {type: 'cell'} items show as a grid of item icons (crafting)
       layout: config.layout ?? null,
-      dialog: config.dialog ?? null
+      dialog: config.dialog ?? null,
+      // A dialog step shown again after a choice (dialog.js showDialog):
+      // its text appears at once, the choices stay and keep their focus.
+      refresh: config.refresh === true,
+      // A shop's rift coins, shown in the top left (ui/dialogBox.js).
+      coins: config.coins ?? null
     })
     return this
   }
@@ -193,7 +198,9 @@ export default class MenuSystem {
     if (menu.kind === 'dialog') {
       this.view = renderDialogBox(doc, menu, this.itemSpecs(menu, ctx), {
         back: () => this.navigateBack(),
-        decorate: menu.decorate
+        decorate: menu.decorate,
+        refresh: menu.refresh,
+        focusItemId: menu.refresh ? keep : null
       })
       showLayer(this.view.element)
       uiController().setView(this.view)
@@ -337,11 +344,6 @@ export function registerDefaultMenus (menuSystem) {
         id: 'reload',
         label: 'Reload game',
         action: () => window.location.reload()
-      },
-      {
-        id: 'debug',
-        label: 'Debug: dump movement state',
-        action: () => window.dumpMovementDebug?.()
       }
     ]
   })

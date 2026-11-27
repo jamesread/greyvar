@@ -1,0 +1,12 @@
+id: craft_shovel
+title: Shovel
+# At a workbench (GDD section 6). Digs sand (server sand_holes.go).
+station: workbench
+inputs:
+  - item: wood
+    count: 2
+  - item: iron_ingot
+    count: 1
+outputs:
+  - item: shovel
+    count: 1

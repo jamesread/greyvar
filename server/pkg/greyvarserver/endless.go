@@ -56,11 +56,46 @@ type biomeDef struct {
 		Terrain string  `yaml:"terrain"`
 		Density float64 `yaml:"density"`
 	} `yaml:"decor"`
-	Entities []struct {
-		Type    string `yaml:"type"`
-		Terrain string `yaml:"terrain"`
-		PerMap  int    `yaml:"per_map"`
-	} `yaml:"entities"`
+	Entities []biomeEntity `yaml:"entities"`
+}
+
+// biomeEntity is one entities: entry of a biome (gridgen.EntityPlacement):
+// type, or types with weights; per_map; and optionally chance, cluster
+// [min, max], spacing [min, max], near and near_chance.
+type biomeEntity struct {
+	Type  string `yaml:"type"`
+	Types []struct {
+		Type   string  `yaml:"type"`
+		Weight float64 `yaml:"weight"`
+	} `yaml:"types"`
+	Terrain    string   `yaml:"terrain"`
+	PerMap     int      `yaml:"per_map"`
+	Chance     float64  `yaml:"chance"`
+	Cluster    []int    `yaml:"cluster"`
+	Spacing    []int    `yaml:"spacing"`
+	Near       []string `yaml:"near"`
+	NearChance float64  `yaml:"near_chance"`
+}
+
+func (e biomeEntity) placement() (gridgen.EntityPlacement, error) {
+	ep := gridgen.EntityPlacement{Definition: e.Type, Terrain: e.Terrain, PerMap: e.PerMap,
+		Chance: e.Chance, Near: e.Near, NearChance: e.NearChance}
+	for _, t := range e.Types {
+		ep.Choices = append(ep.Choices, gridgen.EntityChoice{Definition: t.Type, Weight: t.Weight})
+	}
+	for _, r := range []struct {
+		raw []int
+		out *[2]int
+	}{{e.Cluster, &ep.Cluster}, {e.Spacing, &ep.Spacing}} {
+		switch len(r.raw) {
+		case 0:
+		case 2:
+			*r.out = [2]int{r.raw[0], r.raw[1]}
+		default:
+			return ep, fmt.Errorf("entity %s: cluster and spacing are [min, max], got %v", ep.Name(), r.raw)
+		}
+	}
+	return ep, nil
 }
 
 func biomesDir() string { return filepath.Join(common.DatDir(), "biomes") }
@@ -76,6 +111,11 @@ func loadBiome(name string) (*biomeDef, error) {
 	b := &biomeDef{}
 	if err := yaml.Unmarshal(data, b); err != nil {
 		return nil, fmt.Errorf("biome %q: %w", name, err)
+	}
+	for _, e := range b.Entities {
+		if _, err := e.placement(); err != nil {
+			return nil, fmt.Errorf("biome %q: %w", name, err)
+		}
 	}
 	return b, nil
 }
@@ -113,7 +153,8 @@ func (b *biomeDef) generationConfig(name string, seed int64) *gridgen.Generation
 		cfg.DecorTilesetPath = filepath.Join(tilesets, b.Decor.Tileset)
 	}
 	for _, e := range b.Entities {
-		cfg.Entities = append(cfg.Entities, gridgen.EntityPlacement{Definition: e.Type, Terrain: e.Terrain, PerMap: e.PerMap})
+		ep, _ := e.placement() // checked by loadBiome
+		cfg.Entities = append(cfg.Entities, ep)
 	}
 	return cfg
 }

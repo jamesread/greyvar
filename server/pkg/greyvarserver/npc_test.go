@@ -20,7 +20,7 @@ func billServer(t *testing.T) (*serverInterface, *Entity) {
 	npcRand = rand.New(rand.NewSource(1))
 	saved := playerHitbox // newServer sets it from the rig; other tests expect the default
 	t.Cleanup(func() { playerHitbox = saved })
-	s := newServer()
+	s := newTestServer(t)
 	for _, e := range s.entitiesOnGrid("isleOfStarting_dev_tiled", "1.2.redHouse.tmj") {
 		if e.Definition == "bill" {
 			return s, e
@@ -103,7 +103,7 @@ func TestTalkingToBillGivesSeeds(t *testing.T) {
 		t.Fatal("interacting with Bill should open his dialog")
 	}
 	d := rp.currentFrame.Dialog
-	if d.Speaker != "Bill" || d.Node != "hello" || len(d.Options) != 3 || !d.Options[2].Ends {
+	if d.Speaker != "Bill" || d.Node != "hello" || len(d.Options) != 4 || !d.Options[3].Ends {
 		t.Fatalf("Bill's greeting: %+v", d)
 	}
 	if bill.npc.walking || bill.npc.waitUntil <= nowMs() {

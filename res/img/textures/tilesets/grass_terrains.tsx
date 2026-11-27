@@ -1301,13 +1301,41 @@
  </tile>
  <wangsets>
   <wangset name="terrains" type="corner" tile="-1">
-   <wangcolor name="mud" color="#ff0000" tile="-1" probability="1"/>
-   <wangcolor name="high" color="#107841" tile="-1" probability="1"/>
-   <wangcolor name="wall" color="#919191" tile="-1" probability="1"/>
-   <wangcolor name="sand" color="#ff7700" tile="-1" probability="1"/>
-   <wangcolor name="water" color="#00e9ff" tile="-1" probability="1"/>
-   <wangcolor name="ravine" color="#ffff00" tile="-1" probability="1"/>
-   <wangcolor name="grass" color="#24ff20" tile="-1" probability="1"/>
+   <wangcolor name="mud" color="#ff0000" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="1"/>
+    </properties>
+   </wangcolor>
+   <wangcolor name="high" color="#107841" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="2"/>
+    </properties>
+   </wangcolor>
+   <wangcolor name="wall" color="#919191" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="3"/>
+    </properties>
+   </wangcolor>
+   <wangcolor name="sand" color="#ff7700" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="1"/>
+    </properties>
+   </wangcolor>
+   <wangcolor name="water" color="#00e9ff" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="0"/>
+    </properties>
+   </wangcolor>
+   <wangcolor name="ravine" color="#ffff00" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="1"/>
+    </properties>
+   </wangcolor>
+   <wangcolor name="grass" color="#24ff20" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="1"/>
+    </properties>
+   </wangcolor>
    <wangtile tileid="1" wangid="0,1,0,0,0,1,0,1"/>
    <wangtile tileid="2" wangid="0,1,0,1,0,0,0,1"/>
    <wangtile tileid="4" wangid="0,4,0,0,0,4,0,4"/>
@@ -1494,7 +1522,11 @@
    <wangtile tileid="627" wangid="0,0,0,0,0,0,0,3"/>
   </wangset>
   <wangset name="paths" type="edge" tile="-1">
-   <wangcolor name="path" color="#ff0000" tile="-1" probability="1"/>
+   <wangcolor name="path" color="#ff0000" tile="-1" probability="1">
+    <properties>
+     <property name="level" type="int" value="1"/>
+    </properties>
+   </wangcolor>
    <wangtile tileid="304" wangid="0,0,1,0,1,0,0,0"/>
    <wangtile tileid="305" wangid="0,0,0,0,1,0,0,0"/>
    <wangtile tileid="306" wangid="0,0,0,0,1,0,1,0"/>

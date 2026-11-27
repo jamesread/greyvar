@@ -35,6 +35,28 @@ type Rig struct {
 		Palettes map[string]string `json:"palettes"`
 		Parts    map[string]string `json:"parts"`
 	} `json:"defaults"`
+	// Clips: each animation's steps, for timing things to them (a rock
+	// breaks on the last frame of the pickaxe swing).
+	Clips map[string][]ClipStep `json:"clips"`
+}
+
+// ClipStep is one step of a clip: how long its frame shows.
+type ClipStep struct {
+	Ms int `json:"ms"`
+}
+
+// LastFrameAtMs is when a clip's last frame starts (ms from the start), and
+// whether the rig has the clip.
+func (r *Rig) LastFrameAtMs(clip string) (int, bool) {
+	steps, ok := r.Clips[clip]
+	if !ok || len(steps) == 0 {
+		return 0, false
+	}
+	at := 0
+	for _, st := range steps[:len(steps)-1] {
+		at += st.Ms
+	}
+	return at, true
 }
 
 // Layer is one draw layer and its selectable variants.

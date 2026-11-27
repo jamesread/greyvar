@@ -330,6 +330,21 @@ rift waits, so a party can go home to make what it needs and return.
 **Gathering:** use a deposit to gather 1 of its resource; that deposit then
 rests for that player for 6 s. Deposits never run out.
 
+**Felling trees:** the island's trees (pines, and broad-leaved oaks) are cut
+down with an axe: three swings (the trunk is notched twice), then the tree
+falls for wood (a pine 4, an oak 5) and leaves its stump, drawn like its
+trunk, which gives wood by hand like any deposit. Holding a shovel, a stump
+is dug out for its roots (2 wood), clearing the ground. Felled trees and
+dug-out stumps stay gone (the island can be cleared). Rocks smashed with a
+pickaxe work the same way, but leave nothing.
+
+**Planting trees:** a felled tree drops its seeds (an oak 2 acorns, a pine 2
+pine cones), new players start with 2 of each, and Bill the farmer sells
+them (acorn 3 rift coins, pine cone 2; his hay seeds stay free). Held and used on grass
+or a hill's grass top (not sand, not right by another trunk), a seed grows
+through sprout, sapling and young tree (a few minutes each) into a tree
+that can be felled like any other, so wood is never gone for good.
+
 **Machines:** use a kit on a matching deposit to build a machine there. It
 produces on a timer, also while the server is down, until its storage is
 full. Checking a machine (or opening the depot) moves its output to the
@@ -812,18 +827,21 @@ machines plus requests out-earn rifts (Epic 4).
 | **Hub maps** | the island, made of 16x16-cell maps with hills, ladders, interiors and walking behind roofs and trees |
 | **Interiors** | each house has its own interior (shops, homes, the bank) |
 | **Rifts** | generated 2-4 room puzzle worlds |
-| **Closed areas** | maps that open when a group project is done; walking off an edge into them is refused with a message |
+| **Closed areas** | places that open when a group project is done: a broken bridge that won't carry you until it is repaired (the Southern Reach), or whole maps that refuse you at the edge; either way you are told why |
 
 **The hub: isleOfStarting**
 
 | Map | Contents |
 |---|---|
 | 1.1 | **The plaza** (spawn): the rift portal on its dais, the notice board, fountain, benches, lamps |
-| 1.0 | **The beach and hill:** woodpile, stone outcrop, sand mound and spring (tier 1 deposits); Mabel the Machinist; the depot; the broken causeway south; ladders up the cliff |
-| 1.2 | **The village:** Claire's salon, Bill's farmhouse, the workbench, kiln and forge |
+| 1.0 | **The beach and hill:** woodpile, stone outcrop, sand mound and spring (tier 1 deposits); Mabel the Machinist; the depot; the broken bridge south; ladders up the cliff |
+| 1.2 | **The village:** Claire's salon, Bill's farmhouse; a lane south to the craft quarter |
+| 2.2 | **The craft quarter:** the carpenter's workshop (workbench), the pottery (kiln) and the smithy (forge), each with its station inside, round a small square; paths to the beach and west towards the Southern Reach |
 | 0.0 | **The upper hill:** Geraldine's tailor shop, Professor Ivan's house |
 | 0.1 | Herman's Rift Bank |
-| 2.0, 2.1 | **The Southern Reach** (closed until the causeway is rebuilt): iron, coal, clay and copper deposits |
+| 2.0 | **The Southern Reach:** an island cut off by the sea, reached only over the bridge from 1.0's beach, which starts broken (repairing it is the group project): iron, coal, clay and copper deposits, the washed-up chest |
+| 2.1 | **The sandy cove:** the main island's south shore, open from the plaza |
+| 0.3, 1.3, 2.3, 3.2 | **The shore:** where the island runs off the 3x3 it tapers into the sea (the east headland past the village, a spit of beach south of the smithy); beyond them, open sea all round |
 
 **Islanders**
 

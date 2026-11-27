@@ -43,7 +43,7 @@ func TestModeChecks(t *testing.T) {
 func TestBiomeChecks(t *testing.T) {
 	dat := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(dat, "biomes"), 0o755)
-	_ = os.WriteFile(filepath.Join(dat, "biomes", "bad.yml"), []byte("tileset: x.tsx\nterrains: [water, grass]\nthresholds: []\nscale: 0\nentities: [{type: nope}]\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(dat, "biomes", "bad.yml"), []byte("tileset: x.tsx\nterrains: [water, grass]\nthresholds: []\nscale: 0\nentities: [{type: nope}, {types: [{type: nope2}], near: [nope3]}, {terrain: grass}]\n"), 0o644)
 	var issues []string
 	for _, c := range biomeChecks(dat, "") {
 		for _, i := range c.Issues {
@@ -51,7 +51,7 @@ func TestBiomeChecks(t *testing.T) {
 		}
 	}
 	got := strings.Join(issues, "; ")
-	for _, want := range []string{"need 1 thresholds", "scale", "nope"} {
+	for _, want := range []string{"need 1 thresholds", "scale", `"nope"`, `"nope2"`, `"nope3"`, "neither type nor types"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("want %q in %s", want, got)
 		}

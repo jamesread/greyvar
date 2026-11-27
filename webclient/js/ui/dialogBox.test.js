@@ -39,6 +39,32 @@ describe('dialog box', () => {
     return view
   }
 
+  it('shows a shop\'s coins in the top left, and nothing for a talk', () => {
+    const shop = renderDialogBox(document, { title: 'Bill', subtitle: 'Tree seeds?', coins: 12, dialog: { entityId: 0 } }, specs([]))
+    document.body.appendChild(shop.element)
+    const badge = document.querySelector('.gv-coins')
+    expect(badge?.getAttribute('aria-label')).toBe('12 rift coins')
+    expect(badge.textContent).toContain('12')
+    document.body.innerHTML = ''
+    const talk = renderDialogBox(document, { title: 'Bill', subtitle: 'Morning!', coins: null, dialog: { entityId: 0 } }, specs([]))
+    document.body.appendChild(talk.element)
+    expect(document.querySelector('.gv-coins')).toBeNull()
+  })
+
+  it('refreshed after a purchase: the result at once, choices up, on the one just picked', () => {
+    const picked = []
+    const long = '(Made 3 Planks.) ' + 'Uses what you carry first, then the depot. '.repeat(8)
+    const view = renderDialogBox(document, { title: 'Workbench', subtitle: long, dialog: { entityId: 0 } }, specs(picked),
+      { refresh: true, focusItemId: 'option-1' })
+    document.body.appendChild(view.element)
+    expect(document.querySelector('.gv-dialog-text').textContent).toBe(long.trim())
+    expect(document.querySelector('.gv-list').style.display).toBe('')
+    expect(view.state().pages).toBe(1)
+    view.handle('choose') // straight to buying again
+    view.handle('choose')
+    expect(picked).toEqual(['no', 'no'])
+  })
+
   it('reveals the text, then shows the choices; choose skips the reveal', () => {
     const picked = []
     const view = open('Hello there, friend.', picked)

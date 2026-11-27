@@ -113,6 +113,11 @@ export declare type ServerUpdate = Message<"greyvarproto.ServerUpdate"> & {
    * @generated from field: greyvarproto.QuestLog questLog = 21;
    */
   questLog?: QuestLog | undefined;
+
+  /**
+   * @generated from field: greyvarproto.FrameStats frameStats = 22;
+   */
+  frameStats?: FrameStats | undefined;
 };
 
 /**
@@ -120,6 +125,119 @@ export declare type ServerUpdate = Message<"greyvarproto.ServerUpdate"> & {
  * Use `create(ServerUpdateSchema)` to create a new message.
  */
 export declare const ServerUpdateSchema: GenMessage<ServerUpdate>;
+
+/**
+ * Timing of the server frame this update came from (server frame_stats.go),
+ * on every update, so the client can tell whose a hitch is (webclient
+ * perfTrace.js): a late or slow server frame, the network (frames sent on
+ * time arriving bunched), or the client itself.
+ *
+ * @generated from message greyvarproto.FrameStats
+ */
+export declare type FrameStats = Message<"greyvarproto.FrameStats"> & {
+  /**
+   * The server's frame counter (one every 1/15 s).
+   *
+   * @generated from field: uint64 frame = 1;
+   */
+  frame: bigint;
+
+  /**
+   * When this update was encoded, server clock (unix ms).
+   *
+   * @generated from field: int64 sentAtMs = 2;
+   */
+  sentAtMs: bigint;
+
+  /**
+   * Since the previous frame started (nominally 66667).
+   *
+   * @generated from field: uint32 intervalUs = 3;
+   */
+  intervalUs: number;
+
+  /**
+   * How late the frame started after its tick was due.
+   *
+   * @generated from field: uint32 lateUs = 4;
+   */
+  lateUs: number;
+
+  /**
+   * Of that, waiting for the server lock (held by a join, a save, ...).
+   *
+   * @generated from field: uint32 lockWaitUs = 5;
+   */
+  lockWaitUs: number;
+
+  /**
+   * This frame's work before encoding this update.
+   *
+   * @generated from field: uint32 buildUs = 6;
+   */
+  buildUs: number;
+
+  /**
+   * The previous frame, start to end (sends included).
+   *
+   * @generated from field: uint32 prevTookUs = 7;
+   */
+  prevTookUs: number;
+
+  /**
+   * The previous frame's phases, only when it was slow.
+   *
+   * @generated from field: repeated greyvarproto.FramePhase prevPhases = 8;
+   */
+  prevPhases: FramePhase[];
+
+  /**
+   * Updates waiting to be written to this client (a backlog: the network).
+   *
+   * @generated from field: uint32 queued = 9;
+   */
+  queued: number;
+
+  /**
+   * Who held the server lock longest since the previous frame, and for how
+   * long, when it was held long enough to delay frames.
+   *
+   * @generated from field: string lockHolder = 10;
+   */
+  lockHolder: string;
+
+  /**
+   * @generated from field: uint32 lockHeldUs = 11;
+   */
+  lockHeldUs: number;
+};
+
+/**
+ * Describes the message greyvarproto.FrameStats.
+ * Use `create(FrameStatsSchema)` to create a new message.
+ */
+export declare const FrameStatsSchema: GenMessage<FrameStats>;
+
+/**
+ * @generated from message greyvarproto.FramePhase
+ */
+export declare type FramePhase = Message<"greyvarproto.FramePhase"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: uint32 us = 2;
+   */
+  us: number;
+};
+
+/**
+ * Describes the message greyvarproto.FramePhase.
+ * Use `create(FramePhaseSchema)` to create a new message.
+ */
+export declare const FramePhaseSchema: GenMessage<FramePhase>;
 
 /**
  * A player's quests, set by the game mode (server lua_quests.go, the
@@ -261,6 +379,19 @@ export declare type Dialog = Message<"greyvarproto.Dialog"> & {
    * @generated from field: string layout = 6;
    */
   layout: string;
+
+  /**
+   * A shop: the client shows the player's rift coins (carried and banked,
+   * what they can spend) in the top left while it is open.
+   *
+   * @generated from field: bool showCoins = 7;
+   */
+  showCoins: boolean;
+
+  /**
+   * @generated from field: int64 coins = 8;
+   */
+  coins: bigint;
 };
 
 /**

@@ -97,7 +97,11 @@ func biomeChecks(datDir, resDir string) []lint.Check {
 				Tileset string `yaml:"tileset"`
 			} `yaml:"decor"`
 			Entities []struct {
-				Type string `yaml:"type"`
+				Type  string `yaml:"type"`
+				Types []struct {
+					Type string `yaml:"type"`
+				} `yaml:"types"`
+				Near []string `yaml:"near"`
 			} `yaml:"entities"`
 		}
 		data, err := os.ReadFile(f)
@@ -133,9 +137,23 @@ func biomeChecks(datDir, resDir string) []lint.Check {
 		if b.Tileset == "" {
 			check.AddError("no tileset")
 		}
-		for _, e := range b.Entities {
-			if _, err := os.Stat(filepath.Join(datDir, "entdefs", e.Type+".yml")); err != nil {
-				check.AddError("entity " + e.Type + " has no entdef")
+		for i, e := range b.Entities {
+			// One type, or weighted types (gridgen.EntityPlacement); near
+			// names types too.
+			names := append([]string(nil), e.Near...)
+			if e.Type != "" {
+				names = append(names, e.Type)
+			}
+			for _, t := range e.Types {
+				names = append(names, t.Type)
+			}
+			if e.Type == "" && len(e.Types) == 0 {
+				check.AddError(fmt.Sprintf("entities[%d] has neither type nor types", i))
+			}
+			for _, name := range names {
+				if _, err := os.Stat(filepath.Join(datDir, "entdefs", name+".yml")); err != nil {
+					check.AddError(fmt.Sprintf("entities[%d]: entity %q has no entdef", i, name))
+				}
 			}
 		}
 		checks = append(checks, check)

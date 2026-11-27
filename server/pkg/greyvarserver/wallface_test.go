@@ -8,7 +8,7 @@ import (
 )
 
 // isleOfStarting 2.1: the castle's south wall face continues a full row
-// down (its lower half on "wall faces (generated)"), and that row blocks.
+// down (its lower half on "3_wall faces (generated)"), and that row blocks.
 func TestTallWallFaceBlocks(t *testing.T) {
 	dat, _ := filepath.Abs(filepath.Join("..", "..", "dat"))
 	res, _ := filepath.Abs(filepath.Join("..", "..", "..", "res"))
@@ -17,7 +17,7 @@ func TestTallWallFaceBlocks(t *testing.T) {
 	t.Setenv("GREYVAR_STATE_DIR", t.TempDir())
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
 
-	s := newServer()
+	s := newTestServer(t)
 	const world, grid = "isleOfStarting_dev_tiled", "2.1.tmj"
 	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", WorldId: world, GridId: grid}
 	s.entityInstances[player.ServerId] = player

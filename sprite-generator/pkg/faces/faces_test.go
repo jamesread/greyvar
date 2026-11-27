@@ -2,6 +2,7 @@ package faces
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jamesread/greyvar/sprite-generator/pkg/rig"
@@ -83,5 +84,58 @@ func TestExtensionCollision(t *testing.T) {
 func TestBuildIsUpToDate(t *testing.T) {
 	if stale := rig.Stale(build(t).Outputs); len(stale) > 0 {
 		t.Fatalf("run `make sprites`: %v", stale)
+	}
+}
+
+func TestVariantAt(t *testing.T) {
+	// A row of faces at y=1, plus one face stacked on another at x=8.
+	face := map[[2]int]bool{{8, 0}: true}
+	for x := 0; x < 10; x++ {
+		face[[2]int{x, 1}] = true
+	}
+	v := VariantAt(10, 3, 5, func(x, y int) bool { return face[[2]int{x, y}] })
+	for x := 1; x < 10; x++ {
+		if x != 8 && x != 9 && v(x, 1) == v(x-1, 1) {
+			t.Errorf("faces %d and %d share variant %d", x-1, x, v(x, 1))
+		}
+	}
+	if v(8, 0) != 0 || v(8, 1) != 0 {
+		t.Errorf("stacked faces must use variant 0 (they share a combined tile): %d, %d", v(8, 0), v(8, 1))
+	}
+	seen := map[int]bool{}
+	for x := 0; x < 10; x++ {
+		seen[v(x, 1)] = true
+	}
+	if len(seen) < 3 {
+		t.Errorf("a long face should use several variants, got %v", seen)
+	}
+}
+
+func TestTextureEdgesMustJoin(t *testing.T) {
+	f, err := Load(filepath.Join("..", "..", "..", "res", "sprites", "faces"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if errs := f.Validate(); len(errs) > 0 {
+		t.Fatalf("faces.yml: %v", errs)
+	}
+	bad := f.Spec.Texture.Variants[0]
+	blocks := append([]string(nil), bad.Blocks...)
+	blocks[2] = "b" + blocks[2][1:] // a joint at the left edge, on a row the others don't have
+	f.Spec.Texture.Variants = append(f.Spec.Texture.Variants, Variant{Name: "bad", Blocks: blocks})
+	if errs := f.Validate(); len(errs) == 0 {
+		t.Error("a variant whose edge columns differ should be rejected")
+	}
+}
+
+func TestOneHillLayerPerMap(t *testing.T) {
+	res := build(t)
+	for _, o := range res.Outputs {
+		if filepath.Ext(o.Path) != ".tmj" {
+			continue
+		}
+		if strings.Contains(string(o.Data), `"name":"`+CapLayer+`"`) {
+			t.Errorf("%s still has the old %q layer", o.Path, CapLayer)
+		}
 	}
 }

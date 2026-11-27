@@ -1,6 +1,8 @@
 # Shops: NPCs whose dialog is "@shop:<name>" (server shops.go). Prices are in
 # rift coins, paid from what the player carries, then from their account
-# with Herman (accounts.go). GDD section 5: machines and upgrades.
+# with Herman (accounts.go). GDD section 5: machines and upgrades. An NPC
+# with a conversation of their own opens their shop from it (an option with
+# goto "@shop:<name>", e.g. Bill's seeds).
 shops:
   machinist:
     speaker: Mabel the Machinist
@@ -15,3 +17,11 @@ shops:
       upgrade_yield: 24
       upgrade_storage: 12
       upgrade_efficiency: 15
+  seeds:
+    # Bill the farmer (dialogs/bill.yml "Got any tree seeds?"): seeds to plant
+    # new trees (cropdefs oak.yml, pine.yml); his hay seeds stay free.
+    speaker: Bill
+    greeting: "Tree seeds? I gather them on my walks. Plant them on grass, or up on the hill's grass, not too near another tree, and give them time."
+    items:
+      pine_cone: 2
+      acorn: 3

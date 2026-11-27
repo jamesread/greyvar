@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('./menu/DialogPreview.js', () => ({ createDialogPreview: () => null }))
-const { dialogMenu, offersWear } = await import('./dialog.js')
+const { dialogMenu, offersWear, isDialogRefresh } = await import('./dialog.js')
 
 describe('dialogMenu', () => {
   const dialog = {
@@ -49,5 +49,26 @@ describe('customization dialogs', () => {
     dialogMenu(tailor, () => {}, () => {}, preview).decorate({})
     expect(seen).toEqual([{ shirt: 'blue' }, null])
     expect(dialogMenu({ options: [{ label: 'Bye' }] }, () => {}, () => {}, preview).decorate).toBe(null)
+  })
+})
+
+describe('isDialogRefresh', () => {
+  const open = { entityId: 7, node: 'craft', speaker: 'Workbench' }
+  it('is the open step coming back after a choice', () => {
+    expect(isDialogRefresh(open, { entityId: 7, node: 'craft', speaker: 'Workbench', text: '(Made 3 Planks.)' })).toBe(true)
+  })
+  it('is not another step, speaker, or nothing open', () => {
+    expect(isDialogRefresh(open, { entityId: 7, node: 'leave', speaker: 'Workbench' })).toBe(false)
+    expect(isDialogRefresh(open, { entityId: 8, node: 'craft', speaker: 'Workbench' })).toBe(false)
+    expect(isDialogRefresh(null, { entityId: 7, node: 'craft', speaker: 'Workbench' })).toBe(false)
+  })
+})
+
+describe('dialogMenu coins', () => {
+  it('carries a shop\'s coins, and none for a talk', () => {
+    const shop = dialogMenu({ entityId: 1, node: 'shop', speaker: 'Bill', showCoins: true, coins: 7, options: [] }, () => {}, () => {})
+    expect(shop.coins).toBe(7)
+    expect(dialogMenu({ entityId: 1, node: 'shop', showCoins: true, options: [] }, () => {}, () => {}).coins).toBe(0)
+    expect(dialogMenu({ entityId: 1, node: 'hello', options: [] }, () => {}, () => {}).coins).toBeNull()
   })
 })

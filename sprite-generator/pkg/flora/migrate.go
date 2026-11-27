@@ -168,6 +168,8 @@ func (f *Flora) Migrate(mapPath string, write bool) (MigrateResult, error) {
 		if err != nil {
 			return res, fmt.Errorf("%s layer %q: %w", mapPath, doc.Layers[ch.layer].Name, err)
 		}
+		// A working name: res/tools/map_layers.py then names the decor layer
+		// by the standard (e.g. 1_2_ground_decor) and puts it on its level.
 		name := "decor"
 		if len(changes) > 1 {
 			name = "decor: " + doc.Layers[ch.layer].Name

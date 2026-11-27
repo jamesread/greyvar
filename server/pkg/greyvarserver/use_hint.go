@@ -23,6 +23,9 @@ func (s *serverInterface) entityUseLabel(rp *RemotePlayer, ent *Entity) string {
 	if wear := entityWear(ent); len(wear) > 0 && ent.Appearance != nil {
 		return "Try on"
 	}
+	if isRiftTotem(ent) {
+		return s.totemUseLabel(rp, ent)
+	}
 	if entdef.Dialog != "" {
 		switch {
 		case entdef.Dialog == requestBoardDialog:
@@ -62,6 +65,9 @@ func (s *serverInterface) entityUseLabel(rp *RemotePlayer, ent *Entity) string {
 	if len(lootFor(ent, entdef)) > 0 {
 		return "Take"
 	}
+	if s.entityUseMsg(ent) != "" {
+		return useMsgLabel
+	}
 	return ""
 }
 
@@ -96,6 +102,15 @@ func (s *serverInterface) useHint(rp *RemotePlayer) *pb.UseHint {
 	}
 	if _, ok := s.findSeat(rp); ok {
 		return &pb.UseHint{Label: "Sit"}
+	}
+	if s.useMsgProp(rp) != nil {
+		return &pb.UseHint{Label: useMsgLabel}
+	}
+	if label := s.brokenBridgeUseLabel(rp); label != "" {
+		return &pb.UseHint{Label: label}
+	}
+	if row, col := facedCellOf(rp); s.sandUseLabel(rp, row, col) != "" {
+		return &pb.UseHint{Label: s.sandUseLabel(rp, row, col)}
 	}
 	if label := s.cellUseLabel(rp); label != "" {
 		return &pb.UseHint{Label: label}
@@ -144,7 +159,7 @@ func (s *serverInterface) cellUseLabel(rp *RemotePlayer) string {
 	if rp.Entity.Appearance != nil {
 		held = rp.Entity.Appearance.HeldItem
 	}
-	if _, isSeed := c.seedToCrop[held]; isSeed && s.cellPlantable(rp, row, col) {
+	if cropId, isSeed := c.seedToCrop[held]; isSeed && s.cropPlantable(rp, row, col, c.defs[cropId]) {
 		return "Plant"
 	}
 	return ""

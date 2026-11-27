@@ -1,0 +1,14 @@
+# A pine from a pine cone: plant it in grass or on a hill's grass top; it
+# grows through three stages into a tree (growsInto: the pine entity, tree).
+# Pine cones come from felled pines.
+id: pine
+title: Pine sapling
+seed: pine_cone
+starterSeeds: 2
+ground: [grass, high]
+growsInto: tree
+stages:
+  - growMs: 90000      # sprout
+  - growMs: 150000     # sapling
+  - growMs: 180000     # young tree
+  - {}                 # grown: becomes the tree

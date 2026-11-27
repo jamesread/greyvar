@@ -86,3 +86,20 @@ func TestMaskRectsSnapAndMerge(t *testing.T) {
 		t.Fatalf("want the bottom half as one rect, got %+v", got)
 	}
 }
+
+// A cliff face (an opaque overlay) drawn over a shore hides its water: the
+// hidden water does not block (the face has its own collision, and the
+// steps cut into it stay walkable); water still showing beside it does.
+func TestWaterHiddenUnderAnOverlayDoesNotBlock(t *testing.T) {
+	water := &Tile{Water: true}
+	edge := &Tile{Texture: "sand-edge", SeeThrough: leftHalf()} // water shows on the left
+	var face tiled.PixelMask                                    // opaque over the top 12 rows
+	for y := 12; y < 16; y++ {
+		face[y] = 0xffff
+	}
+	cliff := &Tile{Texture: "cliff-extension", Overlay: true, SeeThrough: &face}
+	applyWaterCollision(oneCell(water, edge, cliff))
+	if len(edge.Collision) != 1 || edge.Collision[0] != (CollisionRect{X: 0, Y: 12, W: 8, H: 4}) {
+		t.Fatalf("only the water below the face should block: %+v", edge.Collision)
+	}
+}

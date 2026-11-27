@@ -146,6 +146,44 @@ Breaks it: the **rift lever** (base and handle drawn at an angle), the
 **wooden chair** (turned three-quarters), and a **table drawn side-on**
 (only its front edge and legs, no table top).
 
+## 3b. Resources (deposits and resource icons)
+
+Resource deposits (stone, iron, copper, coal, wood, water, sand, clay) and
+the raw resource icons follow one style, so a deposit on the map and the
+item in your bag read as the same thing. Breaks it: the old 48 px side-on
+boulder (all front face, standing up out of the ground).
+
+- **One cell, 16×16.** A deposit is an entity on one cell (16, not 15:
+  see §2), and the whole cell is solid. The large size fills the cell.
+- **Straight down, like the ground tiles.** No front face: height shows
+  only in the shading, lit facets top left (highlight, top) and shaded
+  facets bottom right (side, shade, the darkest underside). Edges are
+  horizontal, vertical or 45° steps; no perspective.
+- **Rough, not clean.** Rock is angular: flat facets with hard edges,
+  chipped corners and a jagged outline, and the large rock has dark
+  fracture lines, so it reads as stone you can quarry. A smooth rounded
+  blob is wrong.
+- **Sizes give amounts.** Stone comes large (fills the cell), medium
+  (about 13×11) and small (a few loose stones); a gather gives 3, 2 and 1
+  stone (the entdef's `deposit.amount`). A bigger deposit must look bigger.
+- **One shape per family.** The ores (iron, copper, coal) are the large
+  rock with coloured seams on its facets; coal's stone is a step darker.
+  Wood is a **tree stump** (bark rim, pale cut top with growth rings, a
+  split, roots), what a felled tree leaves.
+- **Pixels.** Closed 1 px black outline; light from the top left. 8
+  colours or fewer (an ore adds its seam colours), from the ramps in
+  `res/sprites/workshop/resources_gen.py` (push-block stone, the chest and
+  cliff browns, the water tile's blues, sand).
+- **Icons** are 16×16 in the same view and palette and show **one piece**
+  of the resource: a rock chunk (with seams for ore), a coal lump, a clay
+  lump, a heap of sand, a log, a bucket of water. The piece is 10-12 px
+  wide, centred, and its body must stand out from the menu panel (dark
+  materials such as coal get large lit facets).
+- **Contrast** (§5) on every ground a deposit can be placed on: grass,
+  sand, hill, mud. Grey rock is too close to castle stone; keep it off it.
+- **Made by hand**, as character grids in `resources_gen.py` (not
+  PixelLab), then `build.py`. Check: `python3 res/tools/artcheck.py --resources`.
+
 ## 4. Pixels and colour
 
 - **Binary alpha**: every pixel is fully opaque or fully transparent. No
@@ -228,6 +266,60 @@ layer**, the object layer with the Spawn object. So, in Tiled:
 `python3 res/tools/fix_draw_order.py` moves objects into this layout
 (keeping how the game drew them); `make datlint` runs it with `--check`.
 
+## 5c. Map layers
+
+Tile layers are named by **level** (elevation), bottom to top:
+
+| Level | Name | Holds |
+|---|---|---|
+| 0 | `0_base` | The fill under everything: sea, or a full fill of ground (inland grass, a room's floor, a cave) |
+| 1 | `1_ground` | Land at sea level: sand, grass, mud, ravine, paths |
+| 2 | `2_hill` | Raised land, and the steps cut into it |
+| 3 | `3_wall` | Castle walls |
+
+- More layers on one level are numbered after it, bottom to top:
+  `1_ground` (sand), `1_1_ground` (the grass over it: there are no
+  grass/sand transition tiles, so grass needs its own layer).
+- Decor (`decor=true` tiles: flowers) goes on its level's `_decor` layer,
+  last on that level: `1_2_ground_decor`, `0_1_base_decor`.
+- Generated layers sit at their level: `2_hill faces (generated)` above
+  every layer of level 2 or below, `3_wall faces (generated)` directly
+  under `3_wall` (`res/sprites/faces`, kept live by the Tall Faces
+  extension).
+- Object layers keep their own names (5b) and come after every tile layer.
+- Never call a layer `crops` or `sand_holes` (the server's own layers).
+
+A tile's level comes from its tileset: the `level` property of its wang
+colours in `grass_terrains.tsx` (water 0; sand, grass, mud, ravine, path 1;
+high 2; wall 3; a mixed tile takes its highest corner), or of the whole
+tileset (`water.tsx` 0, `steps.tsx` 2). Every tile must sit on a layer of its
+own level. The base also takes full fills, and edges of its own fill terrain.
+Interior tiles have no level and are not checked.
+
+### Bridges
+
+Bridges are tiles (`res/img/textures/tilesets/bridges.tsx`, drawn by
+`res/sprites/bridges/bridges_gen.py`), level 1, on a ground layer above the
+sand they land on (e.g. `1_2_ground`). Paint them with the terrain brush
+(Terrain Sets: `bridges`, an edge set): colour `bridge` for whole spans,
+`broken` for washed-out ones.
+
+- A bridge is a **strip one tile wide**, running N-S or E-W; no bridge tile
+  beside it.
+- Its tiles **join up**: every side a tile joins on meets a bridge tile
+  joining back (a strip may run off the map edge).
+- **Spans** stand over open water (nothing but the base under them);
+  **ends** land on the shore (ground under them).
+- **Broken** spans block. A map's broken tiles are repaired by the project
+  whose `repairs` lists the map (`server/dat/unlocks.yml`): using a broken
+  tile opens it, and once done every broken tile there turns whole.
+
+`python3 res/tools/map_layers.py` renames and reorders layers, and moves
+tiles on the wrong level to their own level, so each map looks the same
+(decor the game hides anyway is removed; anything it can't move without a
+visible change is reported for a hand fix). Run `make sprites` after it.
+`make datlint` runs it with `--check`.
+
 ## 6. Making art with PixelLab
 
 - Ask for the view explicitly: *"flat 2D top-down RPG sprite, front view,
@@ -265,6 +357,9 @@ python3 res/tools/artcheck.py --interiors
 # every prop (res/sprites/interiors/props.yml): pixels, contrast on the house
 # floor, canvas on the 8 px grid, footprint inside its canvas
 python3 res/tools/artcheck.py --props
+# every resource deposit on grass, sand, hill and mud, and every raw
+# resource icon on the menu panel (section 3b)
+python3 res/tools/artcheck.py --resources
 ```
 
 It fails on canvas size and footprint, binary alpha, and outline and body

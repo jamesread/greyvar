@@ -9,7 +9,8 @@ import (
 )
 
 // visibleWater reports whether pixel (x, y) of the grid shows water: the
-// topmost terrain tile that is opaque there is water, or water-coloured.
+// topmost terrain tile that is opaque there is water, or water-coloured
+// (an overlay drawn there, such as a cliff face, hides it).
 func visibleWater(g *gridfiles.Grid, x, y int32) bool {
 	r, c := uint32(y/16), uint32(x/16)
 	px, py := uint(x%16), y%16
@@ -18,7 +19,13 @@ func visibleWater(g *gridfiles.Grid, x, y int32) bool {
 			continue
 		}
 		t := g.Layers[li].TileAt(r, c)
-		if t == nil || t.Decor || t.Overlay {
+		if t == nil || t.Decor {
+			continue
+		}
+		if t.Overlay {
+			if t.SeeThrough != nil && t.SeeThrough[py]&(1<<px) == 0 {
+				return false // drawn over (a cliff face): no water shows
+			}
 			continue
 		}
 		if t.SeeThrough != nil && t.SeeThrough[py]&(1<<px) != 0 {
@@ -40,13 +47,13 @@ func TestPlayerStaysOutOfWater(t *testing.T) {
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
 	saved := playerHitbox
 	defer func() { playerHitbox = saved }()
-	s := newServer()
+	s := newTestServer(t)
 	const world = "isleOfStarting_dev_tiled"
 	// The 4px collision grid may leave a sliver of the waterline under the
 	// hitbox (8x16 = 128px); wading in would put far more of it in water.
 	const maxWaterPx = 24
 
-	for _, grid := range []string{"0.0.tmj", "0.1.tmj", "0.2.tmj", "1.0.tmj", "1.1.tmj", "1.2.tmj", "2.0.tmj", "2.1.tmj"} {
+	for _, grid := range []string{"0.0.tmj", "0.1.tmj", "0.2.tmj", "1.0.tmj", "1.1.tmj", "1.2.tmj", "2.0.tmj", "2.1.tmj", "2.2.tmj", "0.3.tmj", "1.3.tmj", "2.3.tmj", "3.2.tmj"} {
 		rp := &RemotePlayer{CurrentWorldId: world, CurrentGridId: grid, KnownEntities: map[int64]*Entity{}, currentFrame: &pb.ServerUpdate{}}
 		g := s.gridById(world, grid)
 		type pos struct{ x, y int32 }
@@ -94,7 +101,7 @@ func TestShoreAnimatesOverWaterOnly(t *testing.T) {
 	t.Setenv("GREYVAR_RES_DIR", res)
 	t.Setenv("GREYVAR_STATE_DIR", t.TempDir())
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
-	s := newServer()
+	s := newTestServer(t)
 	const world = "isleOfStarting_dev_tiled"
 	still := func(grid string) map[[2]uint32]bool {
 		rp := &RemotePlayer{CurrentWorldId: world, CurrentGridId: grid, KnownEntities: map[int64]*Entity{}, currentFrame: &pb.ServerUpdate{}}

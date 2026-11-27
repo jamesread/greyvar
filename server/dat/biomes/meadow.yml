@@ -17,7 +17,29 @@ decor:
   tileset: flora.tsx
   terrain: grass
   density: 0.08
-# Scattered on whole cells of a terrain, per map (fewer if there's no room).
+# Entities on whole cells of a terrain, per map (fewer if there's no room).
+# Options (gridgen.EntityPlacement): type, or types with weights; per_map;
+# chance (share of maps that get it at all); cluster [min, max] (per_map
+# clusters of min-max touching cells); spacing [min, max] (one group, each
+# min-max empty cells from another); near and near_chance (put next to these
+# types, that share of the time). Clusters, groves and near entries keep off
+# the map's edge cells, so the way between maps stays open.
 entities:
-  - {type: deposit_wood, terrain: grass, per_map: 1}
-  - {type: deposit_stone, terrain: grass, per_map: 1}
+  # Trees grow together, 3-4 cells apart (stumps until there are trees to
+  # fell: greyvar-soe).
+  - {type: deposit_wood, terrain: grass, per_map: 5, spacing: [3, 4]}
+  # Rocks in little clusters of mixed sizes (3, 2 and 1 stone a gather).
+  - terrain: grass
+    per_map: 2
+    cluster: [2, 4]
+    types:
+      - {type: deposit_stone, weight: 1}
+      - {type: deposit_stone_medium, weight: 2}
+      - {type: deposit_stone_small, weight: 2}
+  # Iron is rarer: on about a third of maps, usually beside the rocks.
+  - type: deposit_iron
+    terrain: grass
+    per_map: 1
+    chance: 0.35
+    near: [deposit_stone, deposit_stone_medium, deposit_stone_small]
+    near_chance: 0.8

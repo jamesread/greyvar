@@ -11,37 +11,50 @@ import (
 )
 
 func (s *serverInterface) frame() {
-	start := time.Now()
-	s.frameTime = start.UnixNano();
+	s.frameAt(time.Time{}, 0)
+}
 
-	s.processPlayerRequests();
-	tRequests := time.Now()
+// frameAt runs one frame: due is when its tick was due (zero outside the
+// ticker) and lockWait how long it waited for the server lock
+// (frame_stats.go).
+func (s *serverInterface) frameAt(due time.Time, lockWait time.Duration) {
+	s.beginFrame(due, lockWait)
+	start := s.clock.start
+	s.frameTime = start.UnixNano()
+	t := newPhaseTimer(start)
+
+	s.processPlayerRequests()
+	t.mark("requests")
 
 	s.tickEvents(s.frameTime)
 	s.checkAreas()
 	s.tickLuaTimers(s.frameTime)
+	t.mark("events+lua")
 
 	s.tickCrops(nowMs())
+	s.tickSandHoles(nowMs())
+	t.mark("crops+holes")
 
 	s.tickNPCs(nowMs())
+	t.mark("npcs")
 
 	s.tickTimers(nowMs())
+	s.tickBreaking(nowMs())
+	t.mark("timers")
 
 	s.sweepSavedRifts(time.Unix(0, s.frameTime))
+	t.mark("rifts")
 	s.mountEndlessMaps() // maps prepared in the background (endless.go)
-	tTicks := time.Now()
+	s.mountReadyRifts()  // rifts generated in the background (rift_async.go)
+	s.unloadFarEndlessMaps(time.Unix(0, s.frameTime)) // endless maps nobody is near
+	t.mark("endless+rifts")
 
-	s.createServerUpdates();
-	tUpdates := time.Now()
+	s.createServerUpdates(t)
+	s.sendServerUpdates()
+	t.mark("send")
 
-	s.sendServerUpdates();
-
-	s.noteSlowFrame(start, []framePhase{
-		{"requests", tRequests.Sub(start)},
-		{"ticks", tTicks.Sub(tRequests)},
-		{"updates", tUpdates.Sub(tTicks)},
-		{"send", time.Since(tUpdates)},
-	})
+	s.endFrame(t.phases)
+	s.noteSlowFrame(start, t.phases)
 }
 
 // slowFrame is how long a frame may take before it is logged: a third of
@@ -68,9 +81,12 @@ func (s *serverInterface) noteSlowFrame(start time.Time, phases []framePhase) {
 		return
 	}
 	slowest := phases[0]
-	fields := log.Fields{"took": total.Round(time.Millisecond), "slowFramesSinceLast": s.slowFrames}
+	fields := log.Fields{"frame": s.clock.n, "took": total.Round(100 * time.Microsecond), "slowFramesSinceLast": s.slowFrames,
+		"late": s.clock.late.Round(100 * time.Microsecond), "lockWait": s.clock.lockWait.Round(100 * time.Microsecond)}
 	for _, p := range phases {
-		fields[p.name] = p.took.Round(100 * time.Microsecond)
+		if p.took >= 100*time.Microsecond {
+			fields[p.name] = p.took.Round(100 * time.Microsecond)
+		}
 		if p.took > slowest.took {
 			slowest = p
 		}
@@ -204,24 +220,42 @@ func (s *serverInterface) processPlayerRequests() {
 	}
 }
 
-func (s *serverInterface) createServerUpdates() {
+// frameUpdateSteps build each player's update, in order; their times are
+// summed over players into the frame's phases ("update:<name>").
+var frameUpdateSteps = []struct {
+	name string
+	run  func(*serverInterface, *RemotePlayer)
+}{
+	{"entdefs", frameNewEntdefs},
+	{"spawnPlayer", frameSpawnPlayer},
+	{"despawns", frameEntityDespawns},
+	{"grid", frameGridUpdates},
+	{"spawns", frameSpawnEntities},
+	{"positions", frameEntityPositions},
+	{"appearance", frameAppearanceChanges},
+	{"tileChanges", frameTileChanges},
+	{"console", frameConsoleMessages},
+	{"hud", frameHudMessages},
+	{"inventory", frameInventoryUpdates},
+	{"useHint", frameUseHint},
+	{"quests", func(_ *serverInterface, p *RemotePlayer) { frameQuestLog(p) }},
+	{"items", frameItemDefinitions},
+	{"recipes", frameRecipeDefinitions},
+}
+
+func (s *serverInterface) createServerUpdates(t *phaseTimer) {
+	took := make([]time.Duration, len(frameUpdateSteps))
 	for _, p := range s.remotePlayers {
-		frameNewEntdefs(s, p)
-		frameSpawnPlayer(s, p)
-		frameEntityDespawns(s, p)
-		frameGridUpdates(s, p)
-		frameSpawnEntities(s, p)
-		frameEntityPositions(s, p);
-		frameAppearanceChanges(s, p)
-		frameTileChanges(s, p)
-		frameConsoleMessages(s, p)
-		frameHudMessages(s, p)
-		frameInventoryUpdates(s, p)
-		frameUseHint(s, p)
-		frameQuestLog(p)
-		frameItemDefinitions(s, p)
-		frameRecipeDefinitions(s, p)
+		for i, step := range frameUpdateSteps {
+			at := time.Now()
+			step.run(s, p)
+			took[i] += time.Since(at)
+		}
 	}
+	for i, step := range frameUpdateSteps {
+		t.add("update:"+step.name, took[i])
+	}
+	t.last = time.Now()
 }
 
 func (s *serverInterface) sendServerUpdates() {
@@ -231,6 +265,7 @@ func (s *serverInterface) sendServerUpdates() {
 }
 
 func (s *serverInterface) sendServerFrameForPlayer(p *RemotePlayer) {
+	p.currentFrame.FrameStats = s.frameStatsFor(p)
 	s.sendServerFrame(p.currentFrame, p)
 }
 
@@ -240,6 +275,8 @@ func (s *serverInterface) sendServerFrameForPlayer(p *RemotePlayer) {
 // writeQueue frames behind, or whose write fails or takes writeTimeout, is
 // disconnected (its read loop ends and onDisconnected removes it).
 const (
+	// slowWrite: a frame write taking this long is logged (writeFrames).
+	slowWrite    = 50 * time.Millisecond
 	writeQueue   = 32 // about two seconds of frames
 	writeTimeout = 5 * time.Second
 )
@@ -270,10 +307,19 @@ func (s *serverInterface) sendServerFrame(frame *pb.ServerUpdate, p *RemotePlaye
 // writeFrames sends a player's queued frames until the queue is closed
 // (removePlayer) or a write fails.
 func writeFrames(c *websocket.Conn, out <-chan []byte, player string) {
+	var slowLogged time.Time
 	for data := range out {
 		ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+		at := time.Now()
 		err := c.Write(ctx, websocket.MessageText, data)
 		cancel()
+		// A slow write (the network, or compressing a big frame) holds up
+		// this player's later frames: logged, at most every few seconds.
+		if took := time.Since(at); took >= slowWrite && time.Since(slowLogged) >= slowFrameLogEvery {
+			log.WithFields(log.Fields{"player": player, "took": took.Round(time.Millisecond), "bytes": len(data), "queued": len(out)}).
+				Warn("Slow frame write to a client")
+			slowLogged = time.Now()
+		}
 		if err != nil {
 			log.WithField("player", player).Warnf("Frame write failed: %v", err)
 			_ = c.CloseNow()

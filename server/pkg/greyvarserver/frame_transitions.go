@@ -11,18 +11,6 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// transitionPlayerToGrid moves rp to an adjacent grid it walked into: the
-// client scrolls across (world-file placements give the offset).
-func (s *serverInterface) transitionPlayerToGrid(rp *RemotePlayer, destGridId string, x int32, y int32) bool {
-	// Closed until the players open it together (unlocks.go).
-	if msg := s.gridLocked(rp.CurrentWorldId, destGridId); msg != "" {
-		rp.PendingHudMessage = &msg
-		rp.PendingHudEntityId = 0
-		return false
-	}
-	return s.moveToGrid(rp, destGridId, x, y, true)
-}
-
 // warpPlayerToGrid moves rp through a door, pad or warp tile: no scroll
 // offset, so the client fades through black even when both grids sit side by
 // side in the world file.
@@ -141,6 +129,49 @@ func (s *serverInterface) resolveEntryPosition(worldId string, gridId string, x 
 	return x, y
 }
 
+// edgeTransition (map-pan) walks rp off an edge onto the next map (the
+// client scrolls across; a map closed by a project refuses), entering
+// at the facing edge. The entry must be open ground, found by sliding along
+// the edge only (alongX: the edge runs across x): never further in, which
+// would step over water or a wall at the seam (a channel between two
+// islands is not crossed by walking off the map).
+func (s *serverInterface) edgeTransition(rp *RemotePlayer, destId string, x, y int32, alongX bool) bool {
+	if msg := s.gridLocked(rp.CurrentWorldId, destId); msg != "" {
+		rp.PendingHudMessage = &msg
+		rp.PendingHudEntityId = 0
+		return false
+	}
+	ex, ey, ok := s.edgeEntry(rp.CurrentWorldId, destId, x, y, alongX)
+	if !ok {
+		return false
+	}
+	return s.moveToGrid(rp, destId, ex, ey, true)
+}
+
+func (s *serverInterface) edgeEntry(worldId, gridId string, x, y int32, alongX bool) (int32, int32, bool) {
+	grid := s.gridById(worldId, gridId)
+	if grid == nil {
+		return x, y, false
+	}
+	_, _, maxX, maxY := gridPixelBounds(grid)
+	x, y = min(max(x, 0), maxX), min(max(y, 0), maxY)
+	for _, d := range []int32{0, 4, -4, 8, -8, 12, -12, 16, -16} {
+		nx, ny := x, y
+		if alongX {
+			nx += d
+		} else {
+			ny += d
+		}
+		if nx < 0 || ny < 0 || nx > maxX || ny > maxY {
+			continue
+		}
+		if s.isTraversableOnGrid(worldId, gridId, nx, ny) {
+			return nx, ny, true
+		}
+	}
+	return x, y, false
+}
+
 func (s *serverInterface) tryEdgeTransition(rp *RemotePlayer, mr *pb.MoveRequest, newX int32, newY int32) bool {
 	grid := s.gridForPlayer(rp)
 	world := s.worldForPlayer(rp)
@@ -160,7 +191,7 @@ func (s *serverInterface) tryEdgeTransition(rp *RemotePlayer, mr *pb.MoveRequest
 
 		dest := world.Grids[destId]
 		_, _, _, entryY := gridPixelBounds(dest)
-		return s.transitionPlayerToGrid(rp, destId, ent.X, entryY)
+		return s.edgeTransition(rp, destId, ent.X, entryY, true)
 	}
 
 	if mr.Y > 0 && (ent.Y >= maxY || newY > maxY) {
@@ -169,7 +200,7 @@ func (s *serverInterface) tryEdgeTransition(rp *RemotePlayer, mr *pb.MoveRequest
 			return false
 		}
 
-		return s.transitionPlayerToGrid(rp, destId, ent.X, 0)
+		return s.edgeTransition(rp, destId, ent.X, 0, true)
 	}
 
 	if mr.X < 0 && (ent.X <= 0 || newX < 0) {
@@ -180,7 +211,7 @@ func (s *serverInterface) tryEdgeTransition(rp *RemotePlayer, mr *pb.MoveRequest
 
 		dest := world.Grids[destId]
 		_, _, entryX, _ := gridPixelBounds(dest)
-		return s.transitionPlayerToGrid(rp, destId, entryX, ent.Y)
+		return s.edgeTransition(rp, destId, entryX, ent.Y, false)
 	}
 
 	if mr.X > 0 && (ent.X >= maxX || newX > maxX) {
@@ -189,7 +220,7 @@ func (s *serverInterface) tryEdgeTransition(rp *RemotePlayer, mr *pb.MoveRequest
 			return false
 		}
 
-		return s.transitionPlayerToGrid(rp, destId, 0, ent.Y)
+		return s.edgeTransition(rp, destId, 0, ent.Y, false)
 	}
 
 	return false

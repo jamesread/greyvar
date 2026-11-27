@@ -275,11 +275,11 @@ nodes:
       - {label: "Bun", wear: {hair: bun}}
       - {label: "Blonde", wear: {hair: blonde}}
       - {label: "Beard", wear: {beard: beard}}
-      - {label: "Mohawk", wear: {hair: mohawk}}
+      - {label: "Beehive", wear: {hair: beehive}}
       - {label: "Cape", wear: {cape: red}}
 `)
 	write("entdefs/good.yml", "title: good\nstates: {idle: {}}\nappearance:\n  parts: {hair: bob, beard: beard}\n  palettes: {hair: grey}\n")
-	write("entdefs/bad.yml", "title: bad\nstates: {idle: {}}\nappearance:\n  parts: {hair: mohawk}\n")
+	write("entdefs/bad.yml", "title: bad\nstates: {idle: {}}\nappearance:\n  parts: {hair: beehive}\n")
 	write("entdefs/tiny.yml", "title: tiny\nstates: {idle: {}}\nappearance:\n  rig: giant\n")
 
 	var errs []string
@@ -291,7 +291,7 @@ nodes:
 		}
 	}
 	joined := strings.Join(errs, "\n")
-	for _, want := range []string{`option "Mohawk"`, `option "Cape"`, "bad.yml: appearance", `tiny.yml: appearance rig "giant"`} {
+	for _, want := range []string{`option "Beehive"`, `option "Cape"`, "bad.yml: appearance", `tiny.yml: appearance rig "giant"`} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("want an error mentioning %s; got:\n%s", want, joined)
 		}

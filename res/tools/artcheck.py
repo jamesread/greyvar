@@ -126,9 +126,49 @@ def check_props(verbose=False):
     return ok
 
 
+# Resources (res/ART_RULES.md 3b): the grounds deposits are placed on, the
+# menu panel the icons are shown on (webclient/js/ui/tokens.js), and the
+# colour budget per deposit.
+RESOURCE_GROUNDS = ['grass', 'sand', 'hill', 'mud']
+MENU_PANEL = (0x1b, 0x20, 0x38)
+RESOURCE_COLOURS = 12   # 8 for the rock, plus an ore's seam colours
+RESOURCE_ITEMS = ['stone', 'iron_ore', 'copper_ore', 'coal', 'clay', 'sand', 'wood', 'water', 'pickaxe', 'axe', 'shovel']
+
+
+def check_resources():
+    """Every deposit (res/sprites/workshop/art/deposit_*.png): 16x16, binary
+    alpha, 8 colours or fewer (an ore adds its seams), contrast on every resource ground. Every raw
+    resource icon: 16x16, binary alpha, its body clear of the menu panel."""
+    here = os.path.join(ROOT, 'res', 'sprites', 'workshop')
+    ok = True
+    for f in sorted(os.listdir(os.path.join(here, 'art'))):
+        if not f.startswith('deposit_'):
+            continue
+        im = Image.open(os.path.join(here, 'art', f)).convert('RGBA')
+        res = [('resource canvas', im.size == (16, 16), f'{im.width}x{im.height} (16x16)')]
+        for g in RESOURCE_GROUNDS:
+            res += [(f'{rule} [{g}]', r, d) for rule, r, d in check(im, g, canvas=False) if 'contrast' in rule]
+        base = check(im, None, canvas=False)
+        res += [r for r in base if r[0] == 'binary alpha']
+        n = len({p[:3] for p in im.getdata() if p[3]})
+        res.append(('colours', True if n <= RESOURCE_COLOURS else 'warn', f'{n} (aim for 8, ores up to {RESOURCE_COLOURS})'))
+        ok = report(f'deposit {f[8:-4]}', res) and ok
+    for name in RESOURCE_ITEMS:
+        im = Image.open(os.path.join(here, 'icons', name + '.png')).convert('RGBA')
+        res = [('icon canvas', im.size == (16, 16), f'{im.width}x{im.height} (16x16)')]
+        res += [r for r in check(im, None, canvas=False) if r[0] == 'binary alpha']
+        body = [p for p in im.getdata() if p[3] and p[:3] != (0, 0, 0)]
+        mean = sum(de(p, MENU_PANEL) for p in body) / max(len(body), 1)
+        res.append(('panel contrast', mean >= BODY_MEAN_DE, f'body mean ΔE {mean:.0f} vs the menu panel (min {BODY_MEAN_DE})'))
+        ok = report(f'icon {name}', res) and ok
+    return ok
+
+
 def main():
     if '--props' in sys.argv:
         sys.exit(0 if check_props() else 1)
+    if '--resources' in sys.argv:
+        sys.exit(0 if check_resources() else 1)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('png', nargs='?')
     ap.add_argument('--ground', choices=sorted(GROUNDS))

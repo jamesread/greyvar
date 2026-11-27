@@ -39,23 +39,39 @@ func generateGridUpdate(s *serverInterface, p *RemotePlayer) *pb.Grid {
 	// it; tiles only for maps this client hasn't been sent (camera.go).
 	g.OriginX, g.OriginY = s.worldOrigin(p.CurrentWorldId, p.CurrentGridId)
 	if p.sentGrids == nil || p.sentGridsWorld != p.CurrentWorldId {
-		p.sentGrids = map[string]bool{}
+		p.sentGrids = map[string]uint64{}
 		p.sentGridsWorld = p.CurrentWorldId
 	}
-	p.sentGrids[p.CurrentGridId] = true
+	p.sentGrids[p.CurrentGridId] = s.gridVersion(p.CurrentWorldId, p.CurrentGridId)
 	for _, v := range s.visibleGrids(p)[1:] {
-		if p.sentGrids[v.gridId] {
+		// Cached unless it changed since (a crop planted, a bridge
+		// repaired): tile changes only reach players on that map.
+		if sent, ok := p.sentGrids[v.gridId]; ok && sent == s.gridVersion(p.CurrentWorldId, v.gridId) {
 			g.Neighbours = append(g.Neighbours, &pb.NeighbourGrid{
 				Grid: &pb.Grid{GridId: v.gridId, WorldId: p.CurrentWorldId}, OffsetX: v.dx, OffsetY: v.dy, Cached: true})
 			continue
 		}
 		if n := gridMessage(s, p, p.CurrentWorldId, v.gridId); n != nil {
 			n.Transition = nil
-			p.sentGrids[v.gridId] = true
+			p.sentGrids[v.gridId] = s.gridVersion(p.CurrentWorldId, v.gridId)
 			g.Neighbours = append(g.Neighbours, &pb.NeighbourGrid{Grid: n, OffsetX: v.dx, OffsetY: v.dy})
 		}
 	}
 	return g
+}
+
+// gridVersion counts the changes to a map's tiles since the server started
+// (touchGrid), so a client's copy of it can be told stale.
+func (s *serverInterface) gridVersion(worldId, gridId string) uint64 {
+	return s.gridVersions[worldId+"/"+gridId]
+}
+
+// touchGrid: a map's tiles changed (every TileChange comes with one).
+func (s *serverInterface) touchGrid(worldId, gridId string) {
+	if s.gridVersions == nil {
+		s.gridVersions = map[string]uint64{}
+	}
+	s.gridVersions[worldId+"/"+gridId]++
 }
 
 // gridMessage is one map's tiles, layers, props and tilesets for p.
@@ -94,6 +110,8 @@ func gridMessage(s *serverInterface, p *RemotePlayer, worldId, gridId string) *p
 	}
 
 	defer s.addCropsToGridUpdate(gridToSend, worldId, gridId)
+	// (deferred calls run last first: the holes' layer goes under the crops)
+	defer s.addSandHolesToGridUpdate(gridToSend, worldId, gridId)
 
 	// Layers go as cells into a palette of the map's distinct tiles.
 	palette := newTilePalette()

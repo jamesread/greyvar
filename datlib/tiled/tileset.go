@@ -109,6 +109,12 @@ type tileInfo struct {
 	// Above (property above=true, e.g. a tree's canopy) draws over
 	// characters; for collision it acts like an overlay.
 	Above bool
+	// Ladder: climbed (players face away and are centred on it): see
+	// isLadder.
+	Ladder bool
+	// RepairedGID: a broken tile's whole counterpart (property repaired, a
+	// tile id in the same tileset, e.g. a broken bridge span), or 0.
+	RepairedGID uint32
 	// SeeThrough marks the tile's transparent pixels; WaterPixels those drawn
 	// in the tileset's water colour. Nil when none (16x16 atlases only).
 	SeeThrough  *PixelMask
@@ -122,9 +128,17 @@ type tileInfo struct {
 	PropCanvas string
 	// PropSeats: how many can sit on it side by side (tile property seats).
 	PropSeats int
+	// UseMsg: what using it says (tile property use_msg; a placed object's
+	// own use_msg overrides it).
+	UseMsg string
 	TileW     int
 	TileH      int
 }
+
+// UseMsgProperty is the property (on a tile, or on a placed object or
+// entity, which overrides the tile's) holding what using it says: a
+// fireplace's "The fire crackles." Shown when using does nothing else.
+const UseMsgProperty = "use_msg"
 
 // PropTypeName is the tile type that marks a prop (furniture, decor).
 const PropTypeName = "prop"
@@ -145,6 +159,8 @@ type PropInfo struct {
 	Footprint        []CollisionRect
 	// Seats: how many can sit on it side by side (0: not a seat).
 	Seats int
+	// UseMsg: what using it says (tile property use_msg).
+	UseMsg string
 }
 
 func seatsProperty(v string) int {
@@ -162,7 +178,7 @@ func (c *TilesetCatalog) Prop(gid uint32) (PropInfo, bool) {
 		return PropInfo{}, false
 	}
 	p := PropInfo{Name: info.PropName, Kind: info.PropKind, AtlasKey: info.AtlasKey, FrameIndex: info.FrameIndex,
-		TileW: info.TileW, TileH: info.TileH, CanvasW: info.TileW, CanvasH: info.TileH, Footprint: info.Collision, Seats: info.PropSeats}
+		TileW: info.TileW, TileH: info.TileH, CanvasW: info.TileW, CanvasH: info.TileH, Footprint: info.Collision, Seats: info.PropSeats, UseMsg: info.UseMsg}
 	var w, h int
 	if n, _ := fmt.Sscanf(info.PropCanvas, "%dx%d", &w, &h); n == 2 && w > 0 && h > 0 {
 		p.CanvasW, p.CanvasH = w, h
@@ -375,14 +391,17 @@ func (c *TilesetCatalog) loadExternalTileset(mapDir string, ref tilesetRef) erro
 			NeedsWaterBelow:  boolProperty(tsxPropsToEntries(tile.Properties.Properties), "needs_water_below"),
 			Overlay:          boolProperty(tsxPropsToEntries(tile.Properties.Properties), "overlay"),
 			Above:            boolProperty(tsxPropsToEntries(tile.Properties.Properties), "above"),
+			Ladder:           isLadder(tile.Type, tsxPropsToEntries(tile.Properties.Properties)),
 			SeeThrough:       masks[tile.ID].seeThrough,
 			WaterPixels:      masks[tile.ID].water,
 			PropName:         stringProperty(tsxPropsToEntries(tile.Properties.Properties), "name"),
 			PropKind:         stringProperty(tsxPropsToEntries(tile.Properties.Properties), "kind"),
 			PropCanvas:       stringProperty(tsxPropsToEntries(tile.Properties.Properties), "canvas"),
 			PropSeats:        seatsProperty(stringProperty(tsxPropsToEntries(tile.Properties.Properties), "seats")),
+			UseMsg:           stringProperty(tsxPropsToEntries(tile.Properties.Properties), UseMsgProperty),
 			TileW:            ts.TileWidth,
 			TileH:            ts.TileHeight,
+			RepairedGID:      repairedGID(ref.FirstGID, tsxPropsToEntries(tile.Properties.Properties)),
 		}
 
 		if tile.Image.Source != "" {
@@ -467,12 +486,15 @@ func (c *TilesetCatalog) loadEmbeddedTileset(ref tilesetRef) {
 			NeedsWaterBelow:  boolProperty(tile.Properties, "needs_water_below"),
 			Overlay:          boolProperty(tile.Properties, "overlay"),
 			Above:            boolProperty(tile.Properties, "above"),
+			Ladder:           isLadder(tile.Type, tile.Properties),
 			PropName:         stringProperty(tile.Properties, "name"),
 			PropKind:         stringProperty(tile.Properties, "kind"),
 			PropCanvas:       stringProperty(tile.Properties, "canvas"),
 			PropSeats:        seatsProperty(stringProperty(tile.Properties, "seats")),
+			UseMsg:           stringProperty(tile.Properties, UseMsgProperty),
 			TileW:            ref.TileWidth,
 			TileH:            ref.TileHeight,
+			RepairedGID:      repairedGID(ref.FirstGID, tile.Properties),
 		}
 
 		if tile.Image != "" {

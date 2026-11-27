@@ -35,6 +35,7 @@ export default class SplashScene extends Phaser.Scene {
     this.load.image('logo', 'img/logo32.png')
     preloadMenuBorder(this.load)
     window.backgroundMusic?.queueLoad(this)
+    window.soundEffects?.queueLoad(this)
   }
 
   create () {

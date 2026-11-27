@@ -22,6 +22,8 @@ nodes:
       - {label: "Bun", wear: {hair: bun}, goto: done}
       - {label: "Curly", wear: {hair: curly}, goto: done}
       - {label: "Bob", wear: {hair: bob}, goto: done}
+      - {label: "Spiky", wear: {hair: spiky}, goto: done}
+      - {label: "Mohawk", wear: {hair: mohawk}, goto: done}
       - {label: "Shave it all off", wear: {hair: bald}, goto: done}
       - {label: "Never mind", goto: hello}
   colours:

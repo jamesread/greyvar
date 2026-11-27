@@ -123,7 +123,8 @@ export function buildGridFromMessage (netGrid) {
 
 /**
  * Fill in cached neighbours from the maps this client was sent before
- * (cache: Map of "world/grid" -> Grid), and remember the new ones. The
+ * (cache: Map of "world/grid" -> Grid), and remember the new ones; the
+ * maps cached before lose their own neighbour lists. The
  * cache is dropped when the world changes (the server's record of what it
  * sent is too).
  */
@@ -136,6 +137,14 @@ export function resolveNeighbours (grid, cache) {
     cache.world = grid.worldId
   }
   const key = (id) => `${grid.worldId}/${id}`
+  // Only the current map has neighbours: a map you were on keeps none, or
+  // each would point at the maps around it then, and those at theirs, a
+  // chain through every map visited (kept in memory, and walked).
+  for (const other of cache.values()) {
+    if (other !== grid && other.neighbours?.length > 0) {
+      other.neighbours = []
+    }
+  }
   cache.set(key(grid.gridId), grid)
   for (const n of grid.neighbours ?? []) {
     if (n.cached) {

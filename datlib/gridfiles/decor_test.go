@@ -1,6 +1,9 @@
 package gridfiles
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCollisionTileAtSkipsDecor(t *testing.T) {
 	g := &Grid{RowCount: 2, ColCount: 2}
@@ -23,7 +26,8 @@ func TestCollisionTileAtSkipsDecor(t *testing.T) {
 }
 
 // isleOfStarting 1.1 after `spritegen flora migrate`: every flower is an
-// animated decor tile on top of walkable full grass.
+// animated decor tile, on a _decor layer (res/tools/map_layers.py), on top of
+// walkable full grass.
 func TestMigratedMapFlowersAreDecor(t *testing.T) {
 	g, err := ReadGridTMJ("../../server/dat/worlds/isleOfStarting_dev_tiled/1.1.tmj")
 	if err != nil {
@@ -35,7 +39,7 @@ func TestMigratedMapFlowersAreDecor(t *testing.T) {
 			for _, tile := range cols {
 				if tile != nil && tile.Decor {
 					flowers++
-					if layer.Name != "decor" || tile.AtlasKey != "flora" {
+					if !strings.HasSuffix(layer.Name, "_decor") || tile.AtlasKey != "flora" {
 						t.Fatalf("decor tile on layer %q atlas %q", layer.Name, tile.AtlasKey)
 					}
 				}

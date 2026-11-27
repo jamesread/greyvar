@@ -50,11 +50,58 @@ type Look struct {
 	HeldItem string            `json:"heldItem,omitempty" yaml:"heldItem,omitempty"`
 }
 
-// Deposit: what a resource deposit gives, and its tier (1 hub, 2 the first
-// island, 3 further islands).
+// Deposit: what a resource deposit gives, how many per hand gather (Amount,
+// default 1: bigger rocks give more), and its tier (1 hub, 2 the first
+// island, 3 further islands). Tool is an item the player must carry to
+// gather (pickaxe, axe). Breaks: one gather takes the lot and the deposit is
+// gone for good (a smashed rock), instead of resting between gathers.
 type Deposit struct {
-	Item string `json:"item" yaml:"item"`
-	Tier int    `json:"tier,omitempty" yaml:"tier,omitempty"`
+	Item   string `json:"item" yaml:"item"`
+	Amount int    `json:"amount,omitempty" yaml:"amount,omitempty"`
+	Tier   int    `json:"tier,omitempty" yaml:"tier,omitempty"`
+	Tool   string `json:"tool,omitempty" yaml:"tool,omitempty"`
+	Breaks bool   `json:"breaks,omitempty" yaml:"breaks,omitempty"`
+	// Hits: tool hits a breaking deposit takes (default 1); before the
+	// last it cracks (states crack1, crack2).
+	Hits int `json:"hits,omitempty" yaml:"hits,omitempty"`
+	// With: a tool that works this deposit when carried, but is not
+	// needed (an axe on a stump, a shovel in sand or clay): the player
+	// swings it instead of gathering by hand.
+	With string `json:"with,omitempty" yaml:"with,omitempty"`
+	// Becomes: what a breaking deposit leaves where it stood (an entdef:
+	// a felled tree's stump, deposit_wood), for good like the break.
+	Becomes string `json:"becomes,omitempty" yaml:"becomes,omitempty"`
+	// DigUp: holding this tool, using the deposit digs it out for good (a
+	// stump, with a shovel), for DigAmount of its item (default 1).
+	DigUp     string `json:"digUp,omitempty" yaml:"digUp,omitempty"`
+	DigAmount int    `json:"digAmount,omitempty" yaml:"digAmount,omitempty"`
+	// Drops: more items a breaking deposit gives when it breaks (a felled
+	// tree's seeds: acorns, pine cones), item -> count.
+	Drops map[string]int `json:"drops,omitempty" yaml:"drops,omitempty"`
+}
+
+// ToolFor is the tool a player swings at this deposit: the one it needs,
+// else its optional one (With) if has says they carry it, else "" (by
+// hand).
+func (d *Deposit) ToolFor(has func(tool string) bool) string {
+	if d == nil {
+		return ""
+	}
+	if d.Tool != "" {
+		return d.Tool
+	}
+	if d.With != "" && has(d.With) {
+		return d.With
+	}
+	return ""
+}
+
+// GatherAmount is how many of Item one hand gather gives (at least 1).
+func (d *Deposit) GatherAmount() int32 {
+	if d == nil || d.Amount < 1 {
+		return 1
+	}
+	return int32(d.Amount)
 }
 
 // Wander: strolls to a random spot within RangePx left or right of home at

@@ -6,37 +6,97 @@ import "github.com/jamesread/greyvar/datlib/tiled"
 //   - its own pixels drawn in water colour (e.g. a lake edge), and
 //   - its see-through pixels where the tiles beneath show water there
 //     (e.g. a sand or grass edge painted over a water layer).
-// The same see-through edge over grass stays walkable. Rects are snapped to
-// 4px blocks (a block blocks if at least half of it is water).
+// The same see-through edge over grass stays walkable, and so does water
+// hidden under an opaque overlay drawn over the cell (e.g. a tall cliff face
+// and the steps cut into it: the face's own rects block, its steps do not).
+// Rects are snapped to 4px blocks (a block blocks if at least half of it is
+// water).
 
 const waterBlock = 4
 
 func applyWaterCollision(g *Grid) {
+	terrain := terrainLayers(g)
+	for row := uint32(0); row < g.RowCount; row++ {
+		for col := uint32(0); col < g.ColCount; col++ {
+			waterCollisionAt(g, terrain, row, col)
+		}
+	}
+}
+
+func terrainLayers(g *Grid) []int {
 	var terrain []int
 	for i, l := range g.Layers {
 		if l.Kind == LayerKindTerrain {
 			terrain = append(terrain, i)
 		}
 	}
-	for row := uint32(0); row < g.RowCount; row++ {
-		for col := uint32(0); col < g.ColCount; col++ {
-			k, top := baseTerrainTile(g, terrain, len(terrain)-1, row, col)
-			if top == nil || top.Water {
-				continue
-			}
-			var mask tiled.PixelMask
-			if top.WaterPixels != nil {
-				mask = *top.WaterPixels
-			}
-			if top.SeeThrough != nil {
-				shown := exposedWater(g, terrain, k-1, row, col, *top.SeeThrough)
-				for y := range mask {
-					mask[y] |= shown[y]
-				}
-			}
-			top.Collision = append(top.Collision, maskRects(mask)...)
+	return terrain
+}
+
+// waterCollisionAt gives the cell's top terrain tile its water collision.
+func waterCollisionAt(g *Grid, terrain []int, row, col uint32) {
+	k, top := baseTerrainTile(g, terrain, len(terrain)-1, row, col)
+	if top == nil || top.Water {
+		return
+	}
+	var mask tiled.PixelMask
+	if top.WaterPixels != nil {
+		mask = *top.WaterPixels
+	}
+	if top.SeeThrough != nil {
+		shown := exposedWater(g, terrain, k-1, row, col, *top.SeeThrough)
+		for y := range mask {
+			mask[y] |= shown[y]
 		}
 	}
+	cover := overlayCover(g, terrain[k], row, col)
+	for y := range mask {
+		mask[y] &^= cover[y]
+	}
+	top.Collision = append(top.Collision, maskRects(mask)...)
+}
+
+// RepairAt puts a broken tile's whole counterpart (Tile.Repaired: a broken
+// bridge span) in its place, on layer li, with its water collision (the
+// water either side of the deck still blocks). Returns the new tile, or nil
+// if there was nothing to repair.
+func (g *Grid) RepairAt(li int, row, col uint32) *Tile {
+	if li < 0 || li >= len(g.Layers) {
+		return nil
+	}
+	old := g.Layers[li].TileAt(row, col)
+	if old == nil || old.Repaired == nil {
+		return nil
+	}
+	whole := *old.Repaired
+	whole.Row, whole.Col = row, col
+	whole.Rot, whole.FlipH, whole.FlipV = old.Rot, old.FlipH, old.FlipV
+	whole.Collision = append([]CollisionRect(nil), old.Repaired.Collision...)
+	whole.Repaired = nil
+	g.Layers[li].Tiles[row][col] = &whole
+	terrain := terrainLayers(g)
+	if _, top := baseTerrainTile(g, terrain, len(terrain)-1, row, col); top == &whole {
+		waterCollisionAt(g, terrain, row, col)
+	}
+	g.SyncTopTiles()
+	return &whole
+}
+
+// overlayCover is the pixels hidden by opaque overlay tiles drawn over the
+// cell above layer `from` (only overlays with a pixel mask, i.e. drawn art,
+// not collision-only footprints).
+func overlayCover(g *Grid, from int, row, col uint32) tiled.PixelMask {
+	var cover tiled.PixelMask
+	for i := from + 1; i < len(g.Layers); i++ {
+		t := g.Layers[i].TileAt(row, col)
+		if t == nil || !t.Overlay || t.Decor || t.SeeThrough == nil {
+			continue
+		}
+		for y := range cover {
+			cover[y] |= ^t.SeeThrough[y]
+		}
+	}
+	return cover
 }
 
 // baseTerrainTile is the topmost tile at or below terrain[k] that is not

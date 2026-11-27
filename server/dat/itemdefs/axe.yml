@@ -1,0 +1,6 @@
+id: axe
+title: Axe
+# A tool (kept in the bag, not used up). For felling trees (greyvar-soe); stumps are gathered by hand.
+stackMax: 1
+category: tool
+icon: img/textures/items/icons/axe.png

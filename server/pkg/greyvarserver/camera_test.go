@@ -7,7 +7,7 @@ import (
 )
 
 func TestCameraModeFromEnv(t *testing.T) {
-	for v, want := range map[string]string{"": cameraMapPan, "map-pan": cameraMapPan, "continuous-pan": cameraContinuousPan, "continious-pan": cameraContinuousPan, "nonsense": cameraMapPan} {
+	for v, want := range map[string]string{"": cameraContinuousPan, "map-pan": cameraMapPan, "continuous-pan": cameraContinuousPan, "continious-pan": cameraContinuousPan, "nonsense": cameraContinuousPan} {
 		t.Setenv("CAMERA_MODE", v)
 		if got := cameraModeFromEnv(); got != want {
 			t.Errorf("CAMERA_MODE=%q: %s, want %s", v, got, want)
@@ -155,5 +155,43 @@ func TestContinuousPanSeamIsSmooth(t *testing.T) {
 	}
 	if rp.CurrentGridId != "1.1.tmj" || rp.Entity.X < 240 {
 		t.Fatalf("back on 1.1 at its east edge: %s x=%d", rp.CurrentGridId, rp.Entity.X)
+	}
+}
+
+// A neighbour sent before goes as its id only (the client has it), unless
+// its tiles changed since (a crop planted there): then it is sent again, as
+// tile changes reach only the players on that map.
+func TestChangedNeighbourIsSentAgain(t *testing.T) {
+	s := tailorServer(t)
+	s.cameraMode = cameraContinuousPan
+	rp := playerOnFor(s, "p-cam-stale") // on 1.1
+	cached := func() map[string]bool {
+		out := map[string]bool{}
+		for _, n := range generateGridUpdate(s, rp).Neighbours {
+			out[n.Grid.GridId] = n.Cached
+		}
+		return out
+	}
+	if c := cached(); c["1.0.tmj"] {
+		t.Fatal("first time: sent in full")
+	}
+	if c := cached(); !c["1.0.tmj"] || !c["1.2.tmj"] {
+		t.Fatalf("then cached: %v", c)
+	}
+	s.touchGrid(rp.CurrentWorldId, "1.0.tmj")
+	if c := cached(); c["1.0.tmj"] || !c["1.2.tmj"] {
+		t.Fatalf("changed since: sent again, the rest cached: %v", c)
+	}
+}
+
+// The ring of maps shown goes two out, nearest first.
+func TestViewRing(t *testing.T) {
+	if len(viewRing) != 24 {
+		t.Fatalf("5x5 less the middle: %d", len(viewRing))
+	}
+	for i, d := range viewRing {
+		if r := max(abs(d[0]), abs(d[1])); (i < 8) != (r == 1) {
+			t.Fatalf("%d: %v out of order", i, d)
+		}
 	}
 }

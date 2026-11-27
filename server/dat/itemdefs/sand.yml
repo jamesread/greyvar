@@ -1,6 +1,6 @@
 id: sand
 title: Sand
-# A raw resource (GDD section 4). Sifted from beaches (sifter).
+# A raw resource (GDD section 4). Dug from any sand tile with a shovel (server sand_holes.go), or sifted (a sifter built on sand).
 stackMax: 999
 category: material
 icon: img/textures/items/icons/sand.png

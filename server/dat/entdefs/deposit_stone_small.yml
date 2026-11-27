@@ -1,0 +1,14 @@
+# A few loose stones: one stone, picked up by hand (no tool: this is how a
+# player with no pickaxe gets the stone to make one). Then it is gone for good.
+# A resource deposit (server deposits.go, GDD section 4). Art:
+# res/sprites/workshop (entdefs/deposits.tsx).
+title: deposit_stone_small
+solid: true
+initialState: idle
+states:
+  idle: {}
+deposit:
+  item: stone
+  amount: 1
+  tier: 1
+  breaks: true

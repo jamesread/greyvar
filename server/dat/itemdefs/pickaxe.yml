@@ -1,0 +1,6 @@
+id: pickaxe
+title: Pickaxe
+# A tool (kept in the bag, not used up). Smashes rocks for their stone and ore (deposits that break, deposits.go).
+stackMax: 1
+category: tool
+icon: img/textures/items/icons/pickaxe.png

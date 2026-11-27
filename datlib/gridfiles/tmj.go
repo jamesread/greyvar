@@ -223,10 +223,16 @@ func tileFromCatalog(decoded tiled.GID, catalog *tiled.TilesetCatalog, row, col 
 		tile.NeedsWaterBelow = info.NeedsWaterBelow
 		tile.Overlay = info.Overlay
 		tile.Above = info.Above
+		tile.Ladder = info.Ladder
 		tile.SeeThrough = info.SeeThrough
 		tile.WaterPixels = info.WaterPixels
 		if len(info.Collision) > 0 {
 			tile.Collision = append([]CollisionRect(nil), info.Collision...)
+		}
+		if info.RepairedGID != 0 && info.RepairedGID != decoded.ID {
+			whole := decoded
+			whole.ID = info.RepairedGID
+			tile.Repaired = tileFromCatalog(whole, catalog, row, col)
 		}
 	}
 	tile.Texture = texture
@@ -401,15 +407,18 @@ func isSpawnMarker(entityName string, obj tmjMapObject) bool {
 // object (one with a gid, or from a tile template) is anchored at its
 // bottom-left corner, any other object at its top-left; the object goes to
 // the nearest cell (objects dragged in Tiled sit a few pixels off the grid,
-// sometimes just above or left of the map's edge).
+// sometimes just above or left of the map's edge). A tile object larger
+// than a cell (a 48x32 tree) is in the cell under the middle of its
+// bottom edge, where the client draws it standing (bottom-centred).
 func objectCell(obj tmjMapObject, isTile bool, tileW, tileH int) (col, row uint32) {
 	left, top := obj.X, obj.Y
 	if isTile {
-		h := obj.Height
-		if h <= 0 {
-			h = float64(tileH)
+		w := obj.Width
+		if w <= 0 {
+			w = float64(tileW)
 		}
-		top -= h
+		left += w/2 - float64(tileW)/2
+		top -= float64(tileH)
 	}
 	snap := func(v float64, size int) uint32 {
 		if size <= 0 {

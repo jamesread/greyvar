@@ -10,6 +10,8 @@ import { onQuestLog } from './menu/questsMenu.js'
 import { plainText } from './ui/richText.js'
 import { setCameraMode } from './cameraMode.js'
 import { noteServerMessage } from './debugFps.js'
+import { noteMessage } from './perfTrace.js'
+import { effectForWorldChange } from './SoundEffects.js'
 
 export default class ServerConnection {
   isOk = false
@@ -77,8 +79,22 @@ export default class ServerConnection {
       console.error('ServerConnection failed to parse message', e, m.data)
       return
     }
-    noteServerMessage(m.data?.length ?? 0, performance.now() - parseStart)
+    const parsed = performance.now()
+    noteServerMessage(m.data?.length ?? 0, parsed - parseStart)
+    try {
+      this.handleMessage(receivedMessage)
+    } finally {
+      // Timed whole, with the server's frame stats (perfTrace.js).
+      noteMessage({
+        bytes: m.data?.length ?? 0,
+        parseMs: parsed - parseStart,
+        handleMs: performance.now() - parsed,
+        stats: receivedMessage.frameStats ?? null
+      }, parseStart)
+    }
+  }
 
+  handleMessage (receivedMessage) {
     if (receivedMessage.connectionResponse != null) {
       setCameraMode(receivedMessage.connectionResponse.cameraMode)
       window.gameState.addMessage(receivedMessage.connectionResponse)
@@ -103,6 +119,11 @@ export default class ServerConnection {
         (nextGridId != null && previousGridId !== nextGridId) ||
         (nextWorldId != null && previousWorldId !== nextWorldId)
       )
+      // Stepping through a rift portal, or back out: its sound.
+      const portalSound = effectForWorldChange(previousWorldId, nextWorldId)
+      if (portalSound != null) {
+        window.soundEffects?.play?.(portalSound)
+      }
       const scrollX = newGrid.transition?.scrollDeltaX ?? 0
       const scrollY = newGrid.transition?.scrollDeltaY ?? 0
       const hasScrollTransition = isTransition && newGrid.transition != null && (scrollX !== 0 || scrollY !== 0)

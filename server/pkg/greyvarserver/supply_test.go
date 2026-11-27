@@ -24,7 +24,7 @@ func TestSupplyCartRift(t *testing.T) {
 
 	onPortal()
 	d := ann.currentFrame.Dialog
-	if d == nil || !strings.Contains(d.Text, "{item:planks:3:short}: workbench on 1.2") || !strings.Contains(d.Text, "(you carry 0)") {
+	if d == nil || !strings.Contains(d.Text, "{item:planks:3:short}: workbench in the carpenter's workshop (2.2)") || !strings.Contains(d.Text, "(you carry 0)") {
 		t.Fatalf("the portal should say what level 4 needs: %+v", d)
 	}
 	choose(0) // Enter the rift

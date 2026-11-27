@@ -1,0 +1,12 @@
+title: riftTotem
+# The rift totem stands in front of a rift portal (server rift_totem.go).
+# Use it to place an item from your bag on it (rift_offerings.yml says which
+# items it takes and what each does); use it again to take the item back.
+# The next rift the portal opens follows the offering, which it uses up:
+# with nothing on it, the portal opens a puzzle rift. Art:
+# res/sprites/rift/totem_gen.py (entdefs/riftTotem.tsx).
+solid: true
+initialState: empty
+states:
+  empty: {}
+  offered: {}

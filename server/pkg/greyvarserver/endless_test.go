@@ -33,24 +33,35 @@ func explorer(t *testing.T, s *serverInterface, name string) *RemotePlayer {
 	return rp
 }
 
-// walkOff moves rp off its map's edge in one direction (dRow, dCol).
+// walkOff moves rp off its map's edge in one direction (dRow, dCol), at
+// the first spot along that edge where there is open ground on both sides
+// (walking off onto water is refused).
 func walkOff(t *testing.T, s *serverInterface, rp *RemotePlayer, dRow, dCol int32) {
 	t.Helper()
 	grid := s.gridForPlayer(rp)
 	_, _, maxX, maxY := gridPixelBounds(grid)
-	switch {
-	case dRow < 0:
-		rp.Entity.Y = 0
-	case dRow > 0:
-		rp.Entity.Y = maxY
-	case dCol < 0:
-		rp.Entity.X = 0
-	default:
-		rp.Entity.X = maxX
-	}
 	from := rp.CurrentGridId
 	mr := &pb.MoveRequest{X: dCol, Y: dRow}
-	if !s.tryEdgeTransition(rp, mr, rp.Entity.X+dCol*4, rp.Entity.Y+dRow*4) {
+	crossed := false
+	for along := int32(0); along <= max(maxX, maxY) && !crossed; along += 4 {
+		x, y := along, along
+		switch {
+		case dRow < 0:
+			y = 0
+		case dRow > 0:
+			y = maxY
+		case dCol < 0:
+			x = 0
+		default:
+			x = maxX
+		}
+		if x > maxX || y > maxY || !s.isTraversableOnGrid(rp.CurrentWorldId, from, x, y) {
+			continue
+		}
+		rp.Entity.X, rp.Entity.Y = x, y
+		crossed = s.tryEdgeTransition(rp, mr, x+dCol*4, y+dRow*4)
+	}
+	if !crossed {
 		t.Fatalf("walking (%d,%d) off %s found no map", dRow, dCol, from)
 	}
 	rp.currentFrame = &pb.ServerUpdate{}
@@ -111,7 +122,7 @@ func TestEndlessWorldPersists(t *testing.T) {
 
 	// A second server on the same state directory.
 	t.Setenv("GREYVAR_STATE_DIR", filepath.Dir(filepath.Dir(dir)))
-	s2 := newServer()
+	s2 := newTestServer(t)
 	t.Cleanup(s2.stopEndlessWorkers)
 	if s2.endless[exploreWorld] == nil || s2.endless[exploreWorld].seed != seed {
 		t.Fatal("the restarted world keeps its seed")
@@ -226,7 +237,7 @@ func BenchmarkEnsureEndlessMap(b *testing.B) {
 	} {
 		b.Setenv(k, v)
 	}
-	s := newServer()
+	s := newTestServer(b)
 	b.Cleanup(s.stopEndlessWorkers)
 	ew, world := s.endless[exploreWorld], s.loadedWorlds[exploreWorld]
 	b.Run("generate", func(b *testing.B) {

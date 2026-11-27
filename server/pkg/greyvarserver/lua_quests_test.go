@@ -88,7 +88,7 @@ func TestQuestLibrary(t *testing.T) {
 	s.publish(&Event{Name: "rift_cleared", Player: rp, Level: 3})
 
 	// Progress survives a restart.
-	s2 := newServer()
+	s2 := newTestServer(t)
 	rp2 := playerOn(s2, "1.0.tmj", 14*16, 12*16)
 	rp2.Username = "p-quest1"
 	if got := s2.callLua("status", s2.mode.L.GetGlobal("status").(*lua_LFunction), lstr("next")).String(); got != "done" {

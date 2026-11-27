@@ -1,0 +1,6 @@
+id: shovel
+title: Shovel
+# A tool (kept in the bag, not used up). For digging. Not used yet.
+stackMax: 1
+category: tool
+icon: img/textures/items/icons/shovel.png

@@ -119,6 +119,7 @@ func (s *serverInterface) mountWorld(world *worlds.World) {
 	for gridId, grid := range world.Grids {
 		s.instantiateGridEntities(world.ID, gridId, grid)
 	}
+	s.applyDoneRepairs(world.ID)
 }
 
 func (s *serverInterface) isPlayerEntity(ent *Entity) bool {

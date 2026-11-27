@@ -12,6 +12,7 @@ import yaml
 
 WD = sys.argv[1]           # worlds/isleOfStarting_dev_tiled
 IDX = json.load(open(sys.argv[2]))
+ONLY = set(sys.argv[3:])   # optional: only these houses (e.g. 2.2.smithy.tmj)
 TSX_REL = '../../../../res/img/textures/tilesets/house_interior.tsx'
 
 F = {(int(k) if k.isdigit() else k): v for k, v in IDX['furn'].items()}
@@ -48,11 +49,36 @@ HOUSES = {
         props=[('painting', 2, 2), ('wall_clock', 5, 2), ('ledger_desk', 2, 3), ('vault', 8, 3),
                ('teller_counter', 4.5, 6), ('coin_table', 2, 7), ('coin_table', 9, 7),
                ('bench', 2, 10), ('armchair', 8, 10), ('grandfather_clock', 10, 10)]),
+    # The craft quarter on 2.2 (each workshop holds its station; its door
+    # on 2.2 is the cell above the way out's teleport). entities: map
+    # objects for a new house (type, name, col, row, properties): the station,
+    # and the way out in the doorway (row R1, column door).
+    '2.2.carpentry.tmj': dict(  # the workbench
+        box=(2, 11, 1, 11), door=6, paper='cream', seed=6,
+        props=[('window', 3, 2), ('window', 8, 2), ('crate', 2, 4), ('crate', 2, 5), ('barrel', 9.5, 4),
+               ('wardrobe', 9, 7), ('desk', 2, 8), ('stool', 3, 9), ('plant', 10, 10)],
+        entities=[('workbench', 'workbench', 6, 5, {}),
+                  ('houseExit', 'way out', 6, 11, {'teleport_destination': '2.2.tmj', 'teleport_x': 3, 'teleport_y': 7})]),
+    '2.2.pottery.tmj': dict(  # the kiln
+        box=(2, 11, 1, 11), door=6, paper='rose', seed=7,
+        props=[('window', 3, 2), ('painting', 8, 2), ('drawers', 2, 4), ('fabric_shelf', 9, 4),
+               ('side_table', 2, 8), ('stool', 3, 8), ('barrel', 9.5, 7), ('plant', 2, 10), ('crate', 9.5, 10)],
+        entities=[('kiln', 'kiln', 6, 5, {}),
+                  ('houseExit', 'way out', 6, 11, {'teleport_destination': '2.2.tmj', 'teleport_x': 11, 'teleport_y': 7})]),
+    '2.2.smithy.tmj': dict(  # the forge
+        box=(2, 11, 1, 11), door=6, paper='sage', seed=8,
+        props=[('window', 8, 2), ('fireplace', 2, 4), ('barrel', 8.5, 4), ('barrel', 9.5, 4),
+               ('crate', 2, 8), ('crate', 3, 8), ('coat_stand', 10, 8), ('bench', 8, 10)],
+        entities=[('forge', 'forge', 6, 5, {}),
+                  ('houseExit', 'way out', 6, 11, {'teleport_destination': '2.2.tmj', 'teleport_x': 7, 'teleport_y': 15})]),
 }
 
 PROPS_REL = '../../../../res/img/textures/tilesets/props.tsx'
 PROPS_YML = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'props.yml')
-PROP_NAMES = sorted(yaml.safe_load(open(PROPS_YML))['props'])
+# Prop gids follow props.tsx (build_props.py keeps its ids stable).
+_PROPS_TSX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'textures', 'tilesets', 'props.tsx')
+import re as _re
+PROP_NAMES = _re.findall(r'<property name="name" value="([^"]+)"', open(_PROPS_TSX).read())
 PROP_TILE = 48  # props.tsx tile size
 
 
@@ -118,7 +144,17 @@ def build(name, h, base_doc):
                                  'rotation': 0, 'type': '', 'visible': True, 'width': PROP_TILE, 'height': PROP_TILE,
                                  'x': int(col * 16), 'y': int((row + 1) * 16)})
         next_id += 1
-    doc['layers'] = [layer(1, 'room', room), props, objects]
+    if not objects['objects'] and h.get('entities'):
+        for typ, nm, col, row, props_ in h['entities']:
+            # an entity object (no tile) is placed by its top-left corner
+            o = {'height': 16, 'id': next_id, 'name': nm, 'rotation': 0, 'type': typ, 'visible': True,
+                 'width': 16, 'x': col * 16, 'y': row * 16}
+            if props_:
+                o['properties'] = [{'name': k, 'type': 'int' if isinstance(v, int) else 'string', 'value': v}
+                                   for k, v in props_.items()]
+            objects['objects'].append(o)
+            next_id += 1
+    doc['layers'] = [layer(1, '0_base', room), props, objects]
     doc['tilesets'] = [{'firstgid': 1, 'source': TSX_REL}, {'firstgid': props_first, 'source': PROPS_REL}]
     doc['nextlayerid'] = 7
     doc['nextobjectid'] = next_id
@@ -128,6 +164,8 @@ def build(name, h, base_doc):
 
 if __name__ == '__main__':
     for name, h in HOUSES.items():
+        if ONLY and name not in ONLY:
+            continue
         path = os.path.join(WD, name)
         if os.path.exists(path):
             base = json.load(open(path))

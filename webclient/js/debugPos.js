@@ -1,4 +1,4 @@
-// `debug pos`: the local player's position, bottom-left of the screen.
+// `debug pos`: the local player's position, top-right of the screen.
 
 const KEY = 'greyvar.debugPos'
 const TILE = 16
@@ -61,8 +61,8 @@ export function updateDebugPos (scene) {
     el.id = 'greyvar-debug-pos'
     Object.assign(el.style, {
       position: 'fixed',
-      left: '8px',
-      bottom: '8px',
+      right: '8px',
+      top: '8px',
       padding: '4px 8px',
       background: 'rgba(20, 18, 24, 0.75)',
       color: '#e8f0e0',

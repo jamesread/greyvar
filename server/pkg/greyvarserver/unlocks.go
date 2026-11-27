@@ -30,6 +30,9 @@ type unlockDef struct {
 	Needs     map[string]int `yaml:"needs"`
 	RiftLevel int            `yaml:"riftLevel"`
 	Blocked   string         `yaml:"blocked"`
+	// Repairs: maps whose broken tiles (broken bridges) this project
+	// repairs; using one opens the project (bridges.go).
+	Repairs []string `yaml:"repairs"`
 }
 
 type unlockProgress struct {
@@ -244,7 +247,10 @@ func (s *serverInterface) checkUnlock(name string) {
 	p.Done = true
 	s.saveUnlocks()
 	s.showUnlockSites(name)
-	msg := u.Title + " is open! The causeway is rebuilt."
+	msg := u.Title + " is open!"
+	if s.repairGrids(name, true) > 0 {
+		msg += " The bridge is repaired."
+	}
 	for _, other := range s.remotePlayers {
 		if other.CurrentWorldId == u.World {
 			m := msg

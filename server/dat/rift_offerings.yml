@@ -1,0 +1,12 @@
+# What the rift totem (entdefs/riftTotem.yml, server rift_totem.go) accepts.
+# Placing one of these items on a portal's totem changes the next rift that
+# portal opens; the item is used up when the rift opens. With no offering,
+# a portal opens a puzzle rift.
+#
+#   <item>: {rift: <kind>, says: <what the totem tells the player>}
+#
+# Rift kinds: resource (a small island of resources to gather, no puzzle).
+offerings:
+  rift_coin:
+    rift: resource
+    says: "The coin settles on the totem and the glyph glows. The portal will open a resource rift: an island to gather from."

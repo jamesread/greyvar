@@ -1,0 +1,16 @@
+# A pine's stump (what an axe leaves of a tree: entdefs/tree.yml): wood. A
+# resource deposit (server deposits.go): gather it by hand every few
+# seconds, or chop it with an axe if you carry one, or build a machine on
+# it. Holding a shovel, dig it out for good (2 wood, its roots). Art:
+# res/sprites/trees/tree_gen.py (entdefs/stump_pine.tsx).
+title: stump_pine
+solid: true
+initialState: idle
+states:
+  idle: {}
+deposit:
+  item: wood
+  tier: 1
+  with: axe
+  digUp: shovel
+  digAmount: 2

@@ -54,7 +54,14 @@ layers:
       - bun
       - curly
       - bob
+      - spiky
+      - mohawk
       - bald
+  - name: tool
+    # A tool in the hands while swinging it (the swing<Dir> clips; empty in
+    # every other pose), in the fixed tool colours. From PixelLab's swing.
+    variants:
+      - default
 slots:
   # Key ramps, dark -> light. Skin, hair and shirt match the child rig; the
   # trouser keys are blue so they never mix with the outline when the
@@ -107,9 +114,16 @@ slotOrder:
   - trim
   - form
   - shoes
+# Outline and eyes, then a held tool's colours (the pickaxe icon's steel and
+# handle): the import puts those on the tool layer; never recoloured.
 fixed:
   - '#151215'
   - '#1f1a1f'
+  - '#ffffff'
+  - '#c4ccdc'
+  - '#707a8e'
+  - '#a06622'
+  - '#683206'
 palettes:
   # Each palette replaces its slot's key ramp, dark -> light, same length.
   skin:
@@ -193,6 +207,7 @@ defaults:
     outfit: none
     pants: default
     shoes: laced
+    tool: default
 # Collision box [x, y, w, h] in the character's 16px cell (its feet): the
 # same footprint as the child rig, so doors and corridors work unchanged.
 hitbox: [4, 0, 8, 16]

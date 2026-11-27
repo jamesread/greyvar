@@ -2,6 +2,7 @@ package tiled
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -87,4 +88,29 @@ func tsxPropsToEntries(props []tsxProperty) []propertyEntry {
 		})
 	}
 	return out
+}
+
+// isLadder: a tile players climb (facing away, centred on it): property
+// ladder=true, the steps up a hill cliff (tile type steps), or a generated
+// cliff face that extends steps downwards (face "cap steps#0",
+// "extension steps#1"...).
+func isLadder(tileType string, props []propertyEntry) bool {
+	if boolProperty(props, "ladder") || strings.EqualFold(strings.TrimSpace(tileType), "steps") {
+		return true
+	}
+	return strings.Contains(stringProperty(props, "face"), " steps#")
+}
+
+// repairedGID is the gid of a broken tile's whole counterpart (property
+// repaired: a tile id in the same tileset), or 0.
+func repairedGID(first uint32, props []propertyEntry) uint32 {
+	v := stringProperty(props, "repaired")
+	if v == "" {
+		return 0
+	}
+	id, err := strconv.Atoi(v)
+	if err != nil || id < 0 {
+		return 0
+	}
+	return first + uint32(id)
 }

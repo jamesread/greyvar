@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -52,7 +53,13 @@ func faceBelows(tsx string) map[int][2]int {
 }
 
 func isGenerated(name string) bool {
-	return name == CapLayer || name == FaceLayer || strings.HasSuffix(name, WallSuffix)
+	return name == CapLayer || name == FaceLayer || name == OldFaceLayer || strings.HasSuffix(name, WallSuffix)
+}
+
+// isWallFaces reports whether a generated layer holds wall faces (not the
+// hill faces, whose name has the same form).
+func isWallFaces(name string) bool {
+	return strings.HasSuffix(name, WallSuffix) && name != FaceLayer
 }
 
 // faceShort: corners are TL, TR, BR, BL (as readTsx stores them).
@@ -129,7 +136,7 @@ func applyWallFaces(text, dir, skip string) (string, int, error) {
 			continue
 		}
 		if isGenerated(l.Name) {
-			if strings.HasSuffix(l.Name, WallSuffix) {
+			if isWallFaces(l.Name) {
 				existing[strings.TrimSuffix(l.Name, WallSuffix)] = true
 			}
 			continue
@@ -181,14 +188,21 @@ func applyWallFaces(text, dir, skip string) (string, int, error) {
 				placed++
 			}
 		}
-		if cells != nil {
+		if cells != nil && l.Name+WallSuffix != FaceLayer {
 			byLayer[l.Name] = cells
 			order = append(order, l.Name)
 		}
 	}
+	var stale []string
 	for name := range existing {
 		if _, ok := byLayer[name]; !ok {
-			order = append(order, name) // clear a stale layer
+			stale = append(stale, name)
+		}
+	}
+	sort.Strings(stale)
+	for _, name := range stale { // no walls (left) on that layer: drop its faces
+		if text, err = removeLayer(text, name+WallSuffix); err != nil {
+			return "", 0, err
 		}
 	}
 	if len(order) == 0 {

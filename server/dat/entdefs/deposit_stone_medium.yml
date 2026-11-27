@@ -1,0 +1,17 @@
+# A medium rock: stone, two a gather. A resource deposit (server deposits.go, GDD section 4): smash it with a
+# pickaxe for its stone or ore (it is gone for good), or build a machine on it first. Art:
+# res/sprites/workshop (entdefs/deposits.tsx).
+title: deposit_stone_medium
+solid: true
+initialState: idle
+states:
+  idle: {}
+  crack1: {}
+deposit:
+  item: stone
+  amount: 2
+  tier: 1
+  tool: pickaxe
+  breaks: true
+  # pickaxe hits to break it; it cracks (crack1, crack2) until then
+  hits: 2

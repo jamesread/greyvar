@@ -16,7 +16,11 @@ import (
 // or 0 (transparent), so it needs those "overlay" transitions.
 type Palette struct {
 	Terrains []string
-	colors   []int // wangset color index per level
+	// Elevation is each terrain's level in the standard map layers (the
+	// wang colour's level property; res/tools/map_layers.py): the first
+	// terrain is always the base (0), and levels never go down the stack.
+	Elevation []int
+	colors    []int // wangset color index per level
 	// overlay[L][mask] lists tile ids for level L, where mask bit i is set
 	// when corner i (NW, NE, SE, SW) is at or above level L.
 	overlay []map[uint8][]int
@@ -62,6 +66,17 @@ func LoadPalette(ws *tiled.WangSet, terrains []string, skip map[int]bool) (*Pale
 			return nil, fmt.Errorf("terrain %q is not a color in wangset %q (have %s)", name, ws.Name, colorNames(ws))
 		}
 		p.colors = append(p.colors, color)
+		elev := 0
+		if level > 0 {
+			elev = 1
+			for _, c := range ws.Colors {
+				if c.Name == name && c.Level >= 0 {
+					elev = c.Level
+				}
+			}
+			elev = max(elev, p.Elevation[level-1])
+		}
+		p.Elevation = append(p.Elevation, elev)
 
 		masks := map[uint8][]int{}
 		for mask := uint8(1); mask <= fullMask; mask++ {

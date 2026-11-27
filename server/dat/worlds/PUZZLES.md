@@ -10,6 +10,7 @@ needed per map. `cellOfEscape_dev_tiled` is the worked example.
 | `requires`    | entdefs with `interact.open` (chest) | Item needed (and used up) to open. |
 | `msg`         | chest, signpost          | Text shown when opened / touched. |
 | `locked_msg`  | chest                    | Text shown when `requires` is missing (default "It's locked."). |
+| `use_msg`     | any object: a prop (furniture) or an entity, or its tile in the tileset | Text shown when the player uses it and using does nothing else (the Use button says "Look"). On a tile, every one placed says it; on a placed object, just that one (it wins over the tile's). E.g. the fireplace in `2.2.smithy.tmj`. |
 | `open_when`   | doors (`cellDoor`)       | `id=state, id=state`: open while all hold, closed otherwise. Re-checked whenever any state changes. |
 | `reset_after` | toggles (`lever`, `wallSwitch`) | Milliseconds: once flipped away from its initial state the lever springs back (a timed switch). The flipping player sees "Tick, tock... hurry!". Flipping it back by hand stops the countdown. |
 | `teleport_world`, `teleport_destination` | `teleportPad` | Where the pad warps to. |

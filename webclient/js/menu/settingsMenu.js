@@ -66,6 +66,24 @@ export function settingsItems () {
       format: pct,
       onChange: (v) => window.backgroundMusic?.setVolume?.(v)
     },
+    {
+      id: 'soundEffects',
+      type: 'yesno',
+      label: 'Sound effects',
+      value: () => !(window.soundEffects?.muted ?? false),
+      onChange: (on) => window.soundEffects?.setMuted?.(!on)
+    },
+    {
+      id: 'soundEffectsVolume',
+      type: 'slider',
+      label: 'Effects volume',
+      min: 0,
+      max: 1,
+      step: 0.05,
+      value: () => window.soundEffects?.volume ?? 0.6,
+      format: pct,
+      onChange: (v) => window.soundEffects?.setVolume?.(v)
+    },
     { type: 'heading', text: 'Help' },
     {
       id: 'diagnostics',

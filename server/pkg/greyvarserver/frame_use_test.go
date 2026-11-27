@@ -26,7 +26,7 @@ func TestInteractBroadcastsUse(t *testing.T) {
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
 	saved := playerHitbox // newServer sets it from the rig; other tests expect the default
 	t.Cleanup(func() { playerHitbox = saved })
-	s := newServer()
+	s := newTestServer(t)
 	me := &Entity{ServerId: 1, Definition: "player", WorldId: "w", GridId: "g"}
 	s.entityInstances[me.ServerId] = me
 	rp := &RemotePlayer{Username: "me", Entity: me, CurrentWorldId: "w", CurrentGridId: "g", KnownEntities: map[int64]*Entity{}, currentFrame: &pb.ServerUpdate{}}

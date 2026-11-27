@@ -19,7 +19,7 @@ func TestRedHouseDoorRoundTrip(t *testing.T) {
 	saved := playerHitbox
 	defer func() { playerHitbox = saved }()
 
-	s := newServer()
+	s := newTestServer(t)
 	const world = "isleOfStarting_dev_tiled"
 	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", X: 4 * 16, Y: 7 * 16, WorldId: world, GridId: "1.2.tmj", State: "idle"}
 	s.entityInstances[player.ServerId] = player
@@ -74,7 +74,7 @@ func TestWalkOnEntitiesAreFloor(t *testing.T) {
 	t.Setenv("GREYVAR_RES_DIR", res)
 	t.Setenv("GREYVAR_STATE_DIR", t.TempDir())
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
-	s := newServer()
+	s := newTestServer(t)
 	for _, def := range []string{"houseDoor", "stoneDoorway", "teleportPad", "chest", "bill", "player"} {
 		s.loadEntdef(def)
 	}
@@ -99,7 +99,7 @@ func TestItemIconsAreSent(t *testing.T) {
 	t.Setenv("GREYVAR_RES_DIR", res)
 	t.Setenv("GREYVAR_STATE_DIR", t.TempDir())
 	t.Setenv("GREYVAR_WORLD", "isleOfStarting_dev_tiled")
-	s := newServer()
+	s := newTestServer(t)
 	s.loadItemCatalog()
 	rp := &RemotePlayer{currentFrame: &pb.ServerUpdate{}}
 	frameItemDefinitions(s, rp)

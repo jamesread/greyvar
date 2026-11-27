@@ -10,6 +10,16 @@ export function clampZoom (z) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z)))
 }
 
+/**
+ * continuous-pan: the least zoom whose view stays within the maps the
+ * server sends (two maps out, server camera.go viewRadius): wherever the
+ * player stands on their map, the view reaches at most `reach` world px
+ * past them each way. A wider view would show the void past the last map.
+ */
+export function minZoomForView (viewW, viewH, reach = 512) {
+  return Math.max(MIN_ZOOM, Math.ceil(Math.max(viewW, viewH) / (2 * reach)))
+}
+
 /** The saved zoom, or the default. */
 export function loadZoom (storage = globalThis.localStorage) {
   try {

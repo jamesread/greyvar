@@ -34,23 +34,23 @@ func TestImpulse101FillsResourcesToStackMax(t *testing.T) {
 	}
 }
 
-func TestImpulse102BuildsTheCausewayForFree(t *testing.T) {
+func TestImpulse102RepairsTheBridgeForFree(t *testing.T) {
 	s := tailorServer(t)
+	t.Setenv("GREYVAR_STATE_DIR", t.TempDir())
 	const world = "isleOfStarting_dev_tiled"
-	site := entityOn(t, s, "1.0.tmj", "causeway")
-	rp := playerOn(s, "1.0.tmj", site.X+16, site.Y) // carries nothing, no rift cleared
+	rp := playerOn(s, "1.0.tmj", bridgeCol*16, (bridgeRow-1)*16) // carries nothing, no rift cleared
 
 	processCheatRequest(s, rp, &pb.CheatRequest{Impulse: 102})
 	if !s.freeBuild {
 		t.Fatal("impulse 102 should turn free build on")
 	}
-	processEntityInteract(s, rp, site.ServerId)
-	if d := rp.currentFrame.Dialog; !strings.Contains(d.Text, "nothing is needed") {
-		t.Fatalf("project text: %q", d.Text)
+	processInteractRequest(s, rp, &pb.InteractRequest{Cell: &pb.CellTarget{Row: bridgeRow, Col: bridgeCol}})
+	if d := rp.currentFrame.Dialog; d == nil || !strings.Contains(d.Text, "nothing is needed") {
+		t.Fatalf("project text: %+v", d)
 	}
-	processDialogChoiceRequest(s, rp, &pb.DialogChoiceRequest{EntityId: site.ServerId, Node: "project", Option: 0})
-	if !s.unlockProgressFor("south").Done || s.gridLocked(world, "2.0.tmj") != "" || site.State != "built" {
-		t.Fatalf("the causeway should be built (state %q)", site.State)
+	processDialogChoiceRequest(s, rp, &pb.DialogChoiceRequest{Node: "project", Option: 0})
+	if !s.unlockProgressFor("south").Done || s.gridLocked(world, "2.0.tmj") != "" || !repairedBridge(s, world) {
+		t.Fatal("the bridge should be repaired")
 	}
 
 	processCheatRequest(s, rp, &pb.CheatRequest{Impulse: 102})

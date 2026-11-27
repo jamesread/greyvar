@@ -1,7 +1,9 @@
 package greyvarserver
 
 import (
+	"github.com/jamesread/greyvar/datlib/gridfiles"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	pb "github.com/jamesread/greyvar/server/gen/greyvarprotocol"
@@ -18,7 +20,7 @@ func TestHillStepsAreTheWayUp(t *testing.T) {
 	saved := playerHitbox
 	defer func() { playerHitbox = saved }()
 
-	s := newServer()
+	s := newTestServer(t)
 	const world, grid = "isleOfStarting_dev_tiled", "1.0.tmj"
 	player := &Entity{ServerId: s.nextEntityId(), Definition: "player", WorldId: world, GridId: grid}
 	s.entityInstances[player.ServerId] = player
@@ -65,43 +67,74 @@ func TestHillStepsAreTheWayUp(t *testing.T) {
 		return false
 	}
 
-	if tile := g.CollisionTileAt(6, 13); tile.AtlasKey != "steps" || len(tile.Collision) != 0 {
-		t.Fatalf("(6,13) should be walkable steps, got %s %+v", tile.AtlasKey, tile.Collision)
+	// Every set of steps is walkable and leads from the beach below its
+	// cliff face onto the plateau above.
+	var steps [][2]int32
+	for r := uint32(1); r+2 < g.RowCount; r++ {
+		for c := uint32(0); c < g.ColCount; c++ {
+			if tile := g.CollisionTileAt(r, c); tile.AtlasKey == "steps" {
+				if len(tile.Collision) != 0 {
+					t.Errorf("steps at (%d,%d) should be walkable, got %+v", r, c, tile.Collision)
+				}
+				steps = append(steps, [2]int32{int32(r), int32(c)})
+			}
+		}
 	}
-	for _, rc := range [][2]uint32{{6, 9}, {6, 10}, {6, 14}, {4, 4}} {
-		if tile := g.CollisionTileAt(rc[0], rc[1]); len(tile.Collision) == 0 {
-			t.Errorf("cliff/corner at %v should have collision", rc)
+	if len(steps) < 2 {
+		t.Fatalf("1.0 should have steps up its hill, found %v", steps)
+	}
+	for _, st := range steps {
+		if !reachable(st[0]+2, st[1], st[0]-1, st[1]) {
+			t.Errorf("the steps at %v should lead up onto the hill", st)
 		}
 	}
 
-	// The taller face (res/sprites/faces) hangs 12px into the sand below the
+	// The taller face (res/sprites/faces) hangs 12px into the cell below the
 	// cliff: blocked at its top, walkable beneath it.
-	if s.isTraversableAt(rp, 11*16, 7*16) {
-		t.Error("the face extension under the cliff at (6,11) should block the top of (7,11)")
+	checked := false
+	for r := uint32(1); r+2 < g.RowCount && !checked; r++ {
+		for c := uint32(1); c+1 < g.ColCount && !checked; c++ {
+			face := g.CollisionTileAt(r, c)
+			if !strings.HasPrefix(face.Texture, "grass_terrains") || len(face.Collision) == 0 || g.LadderAt(r+1, c) ||
+				!s.isTraversableAt(rp, int32(c)*16, int32(r+2)*16) || !g.LadderAt(r, c) && !hasExtension(g, r+1, c) {
+				continue
+			}
+			checked = true
+			if s.isTraversableAt(rp, int32(c)*16, int32(r+1)*16) {
+				t.Errorf("the face extension under the cliff at (%d,%d) should block the top of the cell below", r, c)
+			}
+		}
 	}
-	if !s.isTraversableAt(rp, 11*16, 8*16) {
-		t.Error("the sand a tile further down should stay walkable")
+	if !checked {
+		t.Error("found no cliff face with open ground below it to check")
 	}
 
-	// Beach (7,13) -> plateau (5,13) via the steps; dip (3,7) -> plateau (1,7).
-	if !reachable(7, 13, 5, 13) {
-		t.Error("the beach steps at (6,13) should lead up onto the hill")
+	// Without the steps there is no way up: the cliffs (and corners) hold.
+	for _, st := range steps {
+		blocked[[2]int32{st[0], st[1]}] = true
+		blocked[[2]int32{st[0] + 1, st[1]}] = true
 	}
-	if !reachable(3, 7, 1, 7) {
-		t.Error("the dip steps at (2,7) should lead up onto the hill")
-	}
-	// Without the steps there is no way up: the cliffs (and fixed corners) hold.
-	blocked[[2]int32{6, 13}] = true
-	blocked[[2]int32{2, 7}] = true
-	if reachable(7, 13, 5, 13) {
-		t.Error("with the steps closed, the hill must not be reachable from the beach")
-	}
-	if reachable(3, 7, 1, 7) {
-		t.Error("with the steps closed, the hill must not be reachable from the dip")
+	for _, st := range steps {
+		if reachable(st[0]+2, st[1], st[0]-1, st[1]) {
+			t.Errorf("with the steps closed, the hill must not be reachable from below the steps at %v", st)
+		}
 	}
 	// Between the taller cliff face and the water the beach stays wide enough
-	// to walk along: the steps' beach (7,13) still reaches the west beach.
-	if !reachable(7, 13, 7, 4) {
-		t.Error("the beach under the cliff should connect the steps to the west beach")
+	// to walk along: the beach below the steps connects them.
+	for i := 1; i < len(steps); i++ {
+		a, b := steps[0], steps[i]
+		if !reachable(a[0]+2, a[1], b[0]+2, b[1]) {
+			t.Errorf("the beach below the steps at %v should reach the steps at %v", a, b)
+		}
 	}
+}
+
+// hasExtension reports whether a generated cliff face hangs into (row, col).
+func hasExtension(g *gridfiles.Grid, row, col uint32) bool {
+	for _, l := range g.Layers {
+		if t := l.TileAt(row, col); t != nil && t.Overlay && strings.Contains(t.Texture, "cliff_faces") {
+			return true
+		}
+	}
+	return false
 }

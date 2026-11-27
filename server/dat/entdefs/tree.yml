@@ -1,0 +1,23 @@
+# A pine: cut it down with an axe (three hits; it is notched, crack1 and
+# crack2, until it falls) for wood, leaving its stump (stump_pine) to gather
+# wood from by hand, or dig out with a shovel. Felled for good: saved in state/broken.json (server
+# deposits.go). Only the trunk's cell blocks; you walk under the canopy.
+# Art: res/sprites/trees/tree_gen.py (entdefs/tree.tsx, 48x32 drawn
+# bottom-centred on the trunk's cell; the stump is its trunk cut short).
+title: tree
+solid: true
+initialState: idle
+states:
+  idle: {}
+  crack1: {}
+  crack2: {}
+deposit:
+  item: wood
+  amount: 4
+  tier: 1
+  tool: axe
+  breaks: true
+  hits: 3
+  # and its seeds, to plant new trees (cropdefs: pine.yml)
+  drops: {pine_cone: 2}
+  becomes: stump_pine

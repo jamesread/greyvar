@@ -1,3 +1,5 @@
+import { noBake, setNoBake, showPanel, showRenderReport } from './renderDiag.js'
+
 // Diagnostics (Settings > Diagnostics): how this device is drawing the game
 // and what hardware acceleration it gets, for "it's slow on my phone"
 // reports. Everything is read from the browser at the moment it opens.
@@ -117,6 +119,39 @@ export function diagnosticsItems (rows) {
       id: 'refresh',
       label: 'Refresh',
       action: ({ menuSystem: ms }) => openDiagnostics(ms, true)
+    },
+    {
+      // What the renderer and the map views report, over the game
+      // (renderDiag.js): the menu closes so the map shows behind it.
+      id: 'render-report',
+      label: 'Show render report',
+      action: ({ menuSystem: ms }) => {
+        ms.close()
+        showRenderReport()
+      }
+    },
+    {
+      id: 'movement-state',
+      label: 'Show movement state',
+      action: ({ menuSystem: ms }) => {
+        ms.close()
+        // (movementDebug.js, loaded by the game, publishes it)
+        showPanel(JSON.stringify(window.dumpMovementDebug?.() ?? 'not available', null, 2))
+      }
+    },
+    {
+      // Draw the maps around without baking them (a GPU that bakes wrong).
+      id: 'bake',
+      label: `Bake neighbouring maps: ${noBake() ? 'off' : 'on'}`,
+      action: ({ menuSystem: ms }) => {
+        setNoBake(!noBake())
+        const scene = window.gameState?.gridScene
+        if (scene?.clearMapViews != null) {
+          scene.clearMapViews()
+          scene.renderGrid()
+        }
+        openDiagnostics(ms, true)
+      }
     }
   ]
 }

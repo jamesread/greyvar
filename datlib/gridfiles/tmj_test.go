@@ -1,7 +1,9 @@
 package gridfiles
 
 import (
+	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -185,5 +187,97 @@ func TestObjectCellMatchesTiled(t *testing.T) {
 		if col != c.col || row != c.row {
 			t.Errorf("object at (%v,%v) tile=%v: cell (%d,%d), want (%d,%d)", c.x, c.y, c.tile, col, row, c.col, c.row)
 		}
+	}
+}
+
+// A broken bridge span knows its whole tile (tile property repaired) and
+// blocks; the whole one doesn't (the deck is walkable, its sides are water).
+func TestBrokenTilesKnowTheirRepair(t *testing.T) {
+	dir := t.TempDir()
+	abs, _ := filepath.Abs("../../res/img/textures/tilesets/bridges.tsx")
+	tsx, _ := filepath.Rel(dir, abs)
+	m := `{"width":1,"height":1,"tilewidth":16,"tileheight":16,"orientation":"orthogonal","type":"map",
+"tilesets":[{"firstgid":1,"source":` + strconv.Quote(tsx) + `}],
+"layers":[{"type":"tilelayer","name":"1_ground","width":1,"height":1,"data":[7]}]}`
+	path := filepath.Join(dir, "m.tmj")
+	if err := os.WriteFile(path, []byte(m), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	g, err := ReadGridTMJ(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := g.Layers[0].TileAt(0, 0)
+	if broken == nil || broken.Repaired == nil {
+		t.Fatalf("broken span should know its repair: %+v", broken)
+	}
+	if len(broken.Collision) == 0 {
+		t.Error("a broken span blocks")
+	}
+	if broken.Repaired.FrameIndex != 0 || broken.Repaired.Repaired != nil {
+		t.Errorf("repaired to the whole span (tile 0), got %+v", broken.Repaired)
+	}
+}
+
+// Repairing a broken span over water: its full collision goes, the deck
+// walks.
+func TestRepairAtKeepsTheWaterCollision(t *testing.T) {
+	dir := t.TempDir()
+	rel := func(p string) string {
+		abs, _ := filepath.Abs(p)
+		r, _ := filepath.Rel(dir, abs)
+		return strconv.Quote(r)
+	}
+	m := `{"width":1,"height":1,"tilewidth":16,"tileheight":16,"orientation":"orthogonal","type":"map",
+"tilesets":[{"firstgid":1,"source":` + rel("../../res/img/textures/tilesets/water.tsx") + `},
+{"firstgid":10,"source":` + rel("../../res/img/textures/tilesets/bridges.tsx") + `}],
+"layers":[{"type":"tilelayer","name":"0_base","width":1,"height":1,"data":[1]},
+{"type":"tilelayer","name":"1_ground","width":1,"height":1,"data":[16]}]}`
+	path := filepath.Join(dir, "m.tmj")
+	if err := os.WriteFile(path, []byte(m), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	g, err := ReadGridTMJ(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := g.RepairAt(1, 0, 0)
+	if whole == nil || whole.Repaired != nil || g.Layers[1].TileAt(0, 0) != whole {
+		t.Fatalf("RepairAt should put the whole span in place: %+v", whole)
+	}
+	got := g.CollisionTileAt(0, 0)
+	blocks := func(x, y float64) bool {
+		for _, r := range got.Collision {
+			if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
+				return true
+			}
+		}
+		return false
+	}
+	// The deck fills the tile but for a 1px margin, under half a 4px water
+	// block: the whole width walks (the water beside the strip is its
+	// neighbours' cells).
+	for _, x := range []float64{1, 8, 14} {
+		if blocks(x, 8) {
+			t.Errorf("the repaired deck should be walkable at x %v: %+v", x, got.Collision)
+		}
+	}
+	if g.RepairAt(1, 0, 0) != nil {
+		t.Error("a whole tile has nothing to repair")
+	}
+}
+
+// A tile object larger than a cell (a 48x32 tree) is in the cell under the
+// middle of its bottom edge (the client draws it bottom-centred there); a
+// cell-sized one is where it always was.
+func TestObjectCellOfLargeTileObjects(t *testing.T) {
+	if col, row := objectCell(tmjMapObject{X: 16, Y: 80, Width: 48, Height: 32}, true, 16, 16); col != 2 || row != 4 {
+		t.Fatalf("a 48x32 tree placed at x 16, bottom 80: cell (%d,%d), want (2,4)", col, row)
+	}
+	if col, row := objectCell(tmjMapObject{X: 32, Y: 48, Width: 16, Height: 16}, true, 16, 16); col != 2 || row != 2 {
+		t.Fatalf("a 16x16 tile object: cell (%d,%d), want (2,2)", col, row)
+	}
+	if col, row := objectCell(tmjMapObject{X: 32, Y: 48, Width: 16, Height: 16}, false, 16, 16); col != 2 || row != 3 {
+		t.Fatalf("a plain object, top-left anchored: cell (%d,%d), want (2,3)", col, row)
 	}
 }

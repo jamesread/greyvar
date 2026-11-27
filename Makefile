@@ -11,8 +11,11 @@ proto:
 
 datlint:
 	$(MAKE) -C datlint
+	cd datlint && ./greyvar-datlint
 	# maps draw the same in Tiled and the game (res/tools/fix_draw_order.py)
 	python3 res/tools/fix_draw_order.py --check
+	# map tile layers follow res/ART_RULES.md "Map layers" (res/tools/map_layers.py)
+	python3 res/tools/map_layers.py --check
 
 dat-editor:
 	$(MAKE) -C dat-editor build
@@ -53,6 +56,8 @@ sprites-check:
 	go run ./sprite-generator tiles faces-check res/sprites/faces
 
 test: sprites-check
+	python3 -m unittest discover -s res/tools -p 'test_*.py'
 	cd sprite-generator && go test ./...
 	cd datlib && go test ./...
+	cd datlint && go test ./...
 	cd server && go test ./...

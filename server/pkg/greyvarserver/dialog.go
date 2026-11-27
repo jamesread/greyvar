@@ -2,6 +2,7 @@ package greyvarserver
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/jamesread/greyvar/datlib/dialogs"
@@ -15,6 +16,25 @@ type activeDialog struct {
 	entityId int64
 	name     string
 	node     string
+	// cell anchors a dialog opened at a map cell, not an NPC (a broken
+	// bridge's repair project): the player must stay in reach of it.
+	cell *dialogCell
+}
+
+type dialogCell struct {
+	grid     string
+	row, col uint32
+}
+
+// startCellDialog opens a dialog at a map cell (no NPC; bridges.go).
+func (s *serverInterface) startCellDialog(rp *RemotePlayer, row, col uint32, name string) bool {
+	d := s.dialogFor(rp, name)
+	if d == nil {
+		return false
+	}
+	rp.dialog = &activeDialog{name: name, cell: &dialogCell{grid: rp.CurrentGridId, row: row, col: col}}
+	s.sendDialogNode(rp, nil, name, d, d.Start)
+	return true
 }
 
 func (s *serverInterface) dialog(name string) *dialogs.Dialog {
@@ -75,7 +95,14 @@ func (s *serverInterface) sendDialogNode(rp *RemotePlayer, ent *Entity, name str
 		}
 	}
 	text = strings.TrimPrefix(text, "\n")
-	msg := &pb.Dialog{EntityId: ent.ServerId, Node: nodeName, Speaker: d.Speaker, Text: text}
+	var entityId int64
+	var cell *dialogCell
+	if ent != nil {
+		entityId = ent.ServerId
+	} else if rp.dialog != nil && rp.dialog.name == name {
+		cell = rp.dialog.cell
+	}
+	msg := &pb.Dialog{EntityId: entityId, Node: nodeName, Speaker: d.Speaker, Text: text}
 	studied := rp.studied[d.Studied()]
 	for _, o := range node.Options {
 		label := o.Label
@@ -88,9 +115,17 @@ func (s *serverInterface) sendDialogNode(rp *RemotePlayer, ent *Entity, name str
 		msg.Options = append(msg.Options, &pb.DialogOption{Label: label, Ends: o.Goto == "", Wear: o.Wear, Item: o.Item, Status: o.Status})
 	}
 	msg.Layout = node.Layout
-	rp.dialog = &activeDialog{entityId: ent.ServerId, name: name, node: nodeName}
+	if node.ShowCoins {
+		// What the player can spend: carried, then banked with Herman.
+		carried, banked := s.coinsAvailable(rp)
+		msg.ShowCoins, msg.Coins = true, carried+banked
+	}
+	rp.dialog = &activeDialog{entityId: entityId, name: name, node: nodeName, cell: cell}
 	rp.currentFrame.Dialog = msg
 }
+
+// npcRiftGoto: a dialog option's goto that sends the player into a rift.
+const npcRiftGoto = "@rift"
 
 // processDialogChoiceRequest follows the picked option. The choice must be
 // for the node this player was last shown, and the NPC still within reach.
@@ -104,11 +139,20 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 	if at == nil || at.entityId != req.GetEntityId() || at.node != req.GetNode() {
 		return
 	}
-	ent := s.entityInstances[at.entityId]
 	d := s.dialogFor(rp, at.name)
-	if ent == nil || d == nil || ent.WorldId != rp.CurrentWorldId || ent.GridId != rp.CurrentGridId || !s.inInteractRange(rp.Entity, ent) {
-		rp.dialog = nil
-		return
+	var ent *Entity
+	if at.cell != nil {
+		// Opened at a cell: still on that map, still in reach of it.
+		if d == nil || rp.Entity == nil || rp.CurrentGridId != at.cell.grid || !cellInReach(rp.Entity, at.cell.row, at.cell.col) {
+			rp.dialog = nil
+			return
+		}
+	} else {
+		ent = s.entityInstances[at.entityId]
+		if ent == nil || d == nil || ent.WorldId != rp.CurrentWorldId || ent.GridId != rp.CurrentGridId || !s.inInteractRange(rp.Entity, ent) {
+			rp.dialog = nil
+			return
+		}
 	}
 	node := d.Nodes[at.node]
 	i := int(req.GetOption())
@@ -150,7 +194,33 @@ func processDialogChoiceRequest(s *serverInterface, rp *RemotePlayer, req *pb.Di
 	if next == "" {
 		return
 	}
-	s.faceTowards(ent, rp)
+	// "@rift" (or "@rift:<level>"): the NPC sends the player into their
+	// next puzzle rift; everyone sent by this NPC while it runs joins the
+	// same one (a party), formed off the frame loop (rift_async.go).
+	if (next == npcRiftGoto || strings.HasPrefix(next, npcRiftGoto+":")) && ent != nil {
+		rp.dialog = nil
+		req := RiftRequest{Key: "npc:" + ent.Definition}
+		if lvl, err := strconv.Atoi(strings.TrimPrefix(next, npcRiftGoto+":")); err == nil && lvl > 0 {
+			req.Level = lvl
+		}
+		if err := s.enterRiftSoon(rp, req); err != nil {
+			msg := "Not now: " + err.Error()
+			rp.PendingHudMessage = &msg
+			rp.PendingHudEntityId = ent.ServerId
+		}
+		return
+	}
+	// "@shop:seeds": another dialog takes the conversation over (an NPC
+	// who also keeps a shop).
+	if strings.HasPrefix(next, "@") && ent != nil {
+		if !s.startDialog(rp, ent, next) {
+			rp.dialog = nil
+		}
+		return
+	}
+	if ent != nil {
+		s.faceTowards(ent, rp)
+	}
 	s.sendDialogNode(rp, ent, at.name, d, next)
 }
 

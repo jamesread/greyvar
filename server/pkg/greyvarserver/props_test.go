@@ -10,7 +10,8 @@ import (
 func TestInteriorPropsLeaveRoomForNPCs(t *testing.T) {
 	s := tailorServer(t)
 	const world = "isleOfStarting_dev_tiled"
-	houses := []string{"1.2.redHouse.tmj", "0.0.tailorShop.tmj", "0.0.professorHouse.tmj", "1.2.salon.tmj", "0.1.hermanHouse.tmj"}
+	houses := []string{"1.2.redHouse.tmj", "0.0.tailorShop.tmj", "0.0.professorHouse.tmj", "1.2.salon.tmj", "0.1.hermanHouse.tmj",
+		"2.2.carpentry.tmj", "2.2.pottery.tmj", "2.2.smithy.tmj"}
 	for _, grid := range houses {
 		g := s.gridById(world, grid)
 		if g == nil || len(g.Props) == 0 {

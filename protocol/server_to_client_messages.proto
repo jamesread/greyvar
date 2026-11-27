@@ -25,6 +25,41 @@ message ServerUpdate {
 	Dialog dialog = 19;
 	UseHint useHint = 20;
 	QuestLog questLog = 21;
+	FrameStats frameStats = 22;
+}
+
+// Timing of the server frame this update came from (server frame_stats.go),
+// on every update, so the client can tell whose a hitch is (webclient
+// perfTrace.js): a late or slow server frame, the network (frames sent on
+// time arriving bunched), or the client itself.
+message FrameStats {
+	// The server's frame counter (one every 1/15 s).
+	uint64 frame = 1;
+	// When this update was encoded, server clock (unix ms).
+	int64 sentAtMs = 2;
+	// Since the previous frame started (nominally 66667).
+	uint32 intervalUs = 3;
+	// How late the frame started after its tick was due.
+	uint32 lateUs = 4;
+	// Of that, waiting for the server lock (held by a join, a save, ...).
+	uint32 lockWaitUs = 5;
+	// This frame's work before encoding this update.
+	uint32 buildUs = 6;
+	// The previous frame, start to end (sends included).
+	uint32 prevTookUs = 7;
+	// The previous frame's phases, only when it was slow.
+	repeated FramePhase prevPhases = 8;
+	// Updates waiting to be written to this client (a backlog: the network).
+	uint32 queued = 9;
+	// Who held the server lock longest since the previous frame, and for how
+	// long, when it was held long enough to delay frames.
+	string lockHolder = 10;
+	uint32 lockHeldUs = 11;
+}
+
+message FramePhase {
+	string name = 1;
+	uint32 us = 2;
 }
 
 // A player's quests, set by the game mode (server lua_quests.go, the
@@ -65,6 +100,10 @@ message Dialog {
 	repeated DialogOption options = 5;
 	// "grid": options with an item show as a grid of item icons (crafting).
 	string layout = 6;
+	// A shop: the client shows the player's rift coins (carried and banked,
+	// what they can spend) in the top left while it is open.
+	bool showCoins = 7;
+	int64 coins = 8;
 }
 
 message DialogOption {

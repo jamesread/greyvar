@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jamesread/greyvar/datlib/tiled"
@@ -229,7 +230,7 @@ func TestGenerateScattersDecor(t *testing.T) {
 				if g == 0 {
 					continue
 				}
-				if l.Name == "decor" {
+				if strings.HasSuffix(l.Name, "_decor") {
 					if !isDecorGID[g] {
 						t.Fatalf("%s: decor layer has non-decor gid %d", name, g)
 					}

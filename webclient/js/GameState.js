@@ -1,5 +1,6 @@
 import GridScene from './scenes/GridScene.js'
 import { continuousPan, toWorld } from './cameraMode.js'
+import { perfEvent } from './perfTrace.js'
 import { loadSavedAppearance, restoreRequest } from './sprites/appearanceStore.js'
 import { normalizeEntitySpawn, normalizeEntityPosition, entityId } from './entityUtils.js'
 import { logGreyvar, sceneSnapshot } from './sceneDebug.js'
@@ -78,6 +79,7 @@ export default class GameState {
 
   applyGrid (g, { resetLocalPlayer }) {
     const manager = window.phaser.scene
+    perfEvent('new scene', { detail: g?.gridId })
 
     logGreyvar('applyGrid()', {
       tileCount: g?.tiles?.length,

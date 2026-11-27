@@ -5,7 +5,7 @@ import AnimationController from './AnimationController.js'
 import IdleScheduler from './IdleScheduler.js'
 import { resolveAppearance } from './appearance.js'
 import { layerTexture } from './PlayerRig.js'
-import { facingFromState, idleClipForFacing, useClipForFacing } from './facing.js'
+import { clipForFacing, facingFromState, idleClipForFacing } from './facing.js'
 
 // Walking and bumping are transient: remote players only get move/bump
 // messages, never an explicit "stopped", so fall back to idle when none has
@@ -55,6 +55,9 @@ export default class LayeredSprite extends Phaser.GameObjects.Container {
     this.state = null
     this.facing = null
     this.sinceWalk = 0
+    // On a ladder (server state climb, ladder.go): moving plays the climb
+    // clip and standing still holds its first frame, seen from behind.
+    this.climbing = false
 
     this.setAppearance(appearance)
     this.playState(state ?? rig.initialState)
@@ -113,10 +116,39 @@ export default class LayeredSprite extends Phaser.GameObjects.Container {
     this.applyFrame()
   }
 
+  /**
+   * Climbing a ladder (the server's climb state) or not. While climbing,
+   * walk states play the rig's climb clip and idle holds climbIdle.
+   */
+  setClimbing (on) {
+    on = on === true && Array.isArray(this.rig.clips.climb)
+    if (on === this.climbing) {
+      return
+    }
+    this.climbing = on
+    this.state = null
+    this.playState(on ? 'climb' : this.rig.initialState)
+  }
+
   /** Map an entity state (idle, walkLeft...) to its clip and play it. */
   playState (state) {
     if (isTransientState(state)) {
       this.sinceWalk = 0
+    }
+    if (this.climbing) {
+      // A swing or use on a ladder plays out; anything else is climbing.
+      if (this.state === 'use' && !isTransientState(state)) {
+        return
+      }
+      const clip = isTransientState(state) ? 'climb' : 'climbIdle'
+      if (clip === this.state) {
+        return
+      }
+      this.state = clip
+      this.idle.stop()
+      this.controller.play(clip, { restart: true })
+      this.applyFrame()
+      return
     }
     if (state === this.state) {
       return
@@ -156,8 +188,8 @@ export default class LayeredSprite extends Phaser.GameObjects.Container {
    * Play the one-shot use (action key) animation for a facing, then return
    * to the facing idle. A move arriving meanwhile takes over as usual.
    */
-  playUse (facing) {
-    const clip = useClipForFacing(this.rig.clips, facing ?? this.facing)
+  playUse (facing, prefix = 'use') {
+    const clip = clipForFacing(this.rig.clips, prefix, facing ?? this.facing)
     if (clip == null) {
       return false
     }
@@ -176,6 +208,31 @@ export default class LayeredSprite extends Phaser.GameObjects.Container {
     })
     this.applyFrame()
     return true
+  }
+
+  /**
+   * Swing a tool (the server's <tool swing><Facing> event: swing for a
+   * pickaxe, chop for an axe, dig for a spade), once, then idle. A rig
+   * without that tool's clips swings the pickaxe; without any, it plays
+   * the use gesture.
+   */
+  playSwing (facing, prefix = 'swing') {
+    return this.playUse(facing, prefix) || this.playUse(facing, 'swing') || this.playUse(facing)
+  }
+
+  /**
+   * When a tool swing (prefix: swing, chop, dig) lands: ms from its start
+   * to its clip's last frame, as the server times it (deposits.go
+   * swingLastFrameMs). Undefined without such a clip.
+   */
+  swingLandsAtMs (facing, prefix = 'swing') {
+    const clips = this.rig?.clips ?? {}
+    const clip = clipForFacing(clips, prefix, facing ?? 'Down') ?? clipForFacing(clips, 'swing', facing ?? 'Down')
+    const steps = clip != null ? clips[clip] : null
+    if (steps == null || steps.length === 0) {
+      return undefined
+    }
+    return steps.slice(0, -1).reduce((ms, step) => ms + (step.ms ?? 0), 0)
   }
 
   applyFrame () {
@@ -200,7 +257,7 @@ export default class LayeredSprite extends Phaser.GameObjects.Container {
   }
 
   preUpdate (_time, delta) {
-    if (isTransientState(this.state)) {
+    if (isTransientState(this.state) || this.state === 'climb') {
       this.sinceWalk += delta
       if (this.sinceWalk > WALK_IDLE_TIMEOUT_MS) {
         this.playState(this.rig.initialState)

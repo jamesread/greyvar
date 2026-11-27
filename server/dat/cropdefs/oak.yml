@@ -1,0 +1,14 @@
+# An oak from an acorn: plant it in grass or on a hill's grass top; it grows
+# through three stages into a tree (growsInto: the tree_oak entity, which can
+# be felled like any other). Acorns come from felled oaks.
+id: oak
+title: Oak sapling
+seed: acorn
+starterSeeds: 2
+ground: [grass, high]
+growsInto: tree_oak
+stages:
+  - growMs: 120000     # sprout
+  - growMs: 180000     # sapling
+  - growMs: 240000     # young tree
+  - {}                 # grown: becomes the tree

@@ -48,3 +48,60 @@ func TestMachinistSellsKitsForCarriedAndBankedCoins(t *testing.T) {
 		t.Fatalf("can't afford the drill: %q", d.Text)
 	}
 }
+
+// Bill the farmer also sells tree seeds: from his conversation ("Got any
+// tree seeds?") his shop takes over, and the seeds cost rift coins.
+func TestBillSellsTreeSeeds(t *testing.T) {
+	s := tailorServer(t)
+	bill := entityOn(t, s, "1.2.redHouse.tmj", "bill")
+	rp := playerOn(s, "1.2.redHouse.tmj", bill.X+16, bill.Y)
+	rp.Username = "planter"
+	rp.addInventoryItem("rift_coin", 10)
+	rp.removeInventoryItem("acorn", rp.inventoryCount("acorn"))
+	rp.removeInventoryItem("pine_cone", rp.inventoryCount("pine_cone"))
+	if !processEntityInteract(s, rp, bill.ServerId) {
+		t.Fatal("talking to Bill should start his conversation")
+	}
+	pick := func(label string) *pb.Dialog {
+		t.Helper()
+		for i, o := range rp.currentFrame.Dialog.Options {
+			if strings.HasPrefix(o.Label, label) {
+				node := rp.currentFrame.Dialog.Node
+				rp.currentFrame = &pb.ServerUpdate{}
+				processDialogChoiceRequest(s, rp, &pb.DialogChoiceRequest{EntityId: bill.ServerId, Node: node, Option: int32(i)})
+				return rp.currentFrame.Dialog
+			}
+		}
+		t.Fatalf("no option %q in %+v", label, rp.currentFrame.Dialog.Options)
+		return nil
+	}
+	if rp.currentFrame.Dialog.ShowCoins {
+		t.Fatal("his ordinary conversation shows no coins")
+	}
+	d := pick("Got any tree seeds?")
+	if d == nil || d.Speaker != "Bill" || d.Node != "shop" || !strings.Contains(d.Text, "Tree seeds?") {
+		t.Fatalf("his seed shop should open: %+v", d)
+	}
+	if !d.ShowCoins || d.Coins != 10 {
+		t.Fatalf("a shop shows the player's coins (10): %v %d", d.ShowCoins, d.Coins)
+	}
+	d = pick("Acorn: {item:rift_coin:3:ok}")
+	if d.Coins != 7 {
+		t.Fatalf("after buying, the coins shown: %d", d.Coins)
+	}
+	if rp.inventoryCount("acorn") != 1 || rp.inventoryCount("rift_coin") != 7 || !strings.Contains(d.Text, "Bought Acorn") {
+		t.Fatalf("buying an acorn for 3: acorns %d coins %d, %q", rp.inventoryCount("acorn"), rp.inventoryCount("rift_coin"), d.Text)
+	}
+	pick("Pine Cone: {item:rift_coin:2:ok}")
+	pick("Pine Cone: {item:rift_coin:2:ok}") // again, straight away
+	if rp.inventoryCount("pine_cone") != 2 || rp.inventoryCount("rift_coin") != 3 {
+		t.Fatalf("two pine cones for 2 each: %d, coins %d", rp.inventoryCount("pine_cone"), rp.inventoryCount("rift_coin"))
+	}
+	// His hay seeds are still a gift.
+	processEntityInteract(s, rp, bill.ServerId)
+	before := rp.inventoryCount("hay_seeds")
+	pick("Got any seeds to spare?")
+	if rp.inventoryCount("hay_seeds") != before+5 {
+		t.Fatal("Bill still gives hay seeds away")
+	}
+}

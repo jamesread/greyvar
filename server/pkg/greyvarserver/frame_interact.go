@@ -28,8 +28,20 @@ func processInteractRequest(s *serverInterface, rp *RemotePlayer, req *pb.Intera
 	if s.trySit(rp) {
 		return
 	}
+	// Then a prop that says something when used (a fireplace: use_msg.go).
+	if s.tryUseMsgProp(rp) {
+		return
+	}
 	// Nothing to do with the entity (or none sent): act on the faced cell.
 	if cell := req.GetCell(); cell != nil {
+		// Repair a broken bridge; dig sand (or build a sifter on it), else
+		// plant or harvest.
+		if s.tryBrokenBridge(rp, cell.GetRow(), cell.GetCol()) {
+			return
+		}
+		if s.trySandCell(rp, cell.GetRow(), cell.GetCol()) {
+			return
+		}
 		s.processCellInteract(rp, cell.GetRow(), cell.GetCol())
 	}
 }
@@ -62,6 +74,9 @@ func processEntityInteract(s *serverInterface, rp *RemotePlayer, entityId int64)
 	if wear := entityWear(ent); len(wear) > 0 && ent.Appearance != nil {
 		return s.tryOn(rp, ent, wear)
 	}
+	if isRiftTotem(ent) {
+		return s.useRiftTotem(rp, ent)
+	}
 	if entdef.Dialog != "" {
 		return s.startDialog(rp, ent, entdef.Dialog)
 	}
@@ -86,6 +101,11 @@ func processEntityInteract(s *serverInterface, rp *RemotePlayer, entityId int64)
 		return s.interactBehaviour(rp, ent, entdef)
 	}
 	if len(lootFor(ent, entdef)) == 0 {
+		// Nothing else to do with it: what it says when used (use_msg.go).
+		if msg := s.entityUseMsg(ent); msg != "" {
+			showUseMsg(rp, msg, ent.ServerId)
+			return true
+		}
 		return false
 	}
 

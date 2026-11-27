@@ -1,4 +1,4 @@
-// `debug fps`: the frame rate, bottom-left of the screen (above `debug pos`
+// `debug fps`: the frame rate, top-right of the screen (below `debug pos`
 // when both are on). Remembered across reloads like `debug pos`.
 //
 // Besides the average it shows what averages hide, over the last second:
@@ -129,7 +129,7 @@ export function updateDebugFps (scene, now = performance.now()) {
     el.id = 'greyvar-debug-fps'
     Object.assign(el.style, {
       position: 'fixed',
-      left: '8px',
+      right: '8px',
       padding: '4px 8px',
       background: theme.panel,
       color: theme.text,
@@ -143,7 +143,7 @@ export function updateDebugFps (scene, now = performance.now()) {
     lastAt = 0
   }
   noteFrame(scene.game?.loop?.delta ?? 0, now)
-  el.style.bottom = isDebugPosEnabled() ? '36px' : '8px'
+  el.style.top = isDebugPosEnabled() ? '36px' : '8px'
   if (now - lastAt < REFRESH_MS) {
     return
   }

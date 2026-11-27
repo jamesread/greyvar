@@ -45,6 +45,13 @@ type Tile struct {
 	// For collision they act like overlays: their own rects (the trunk) are
 	// added, and they do not hide the ground beneath.
 	Above bool `yaml:"-"`
+	// Ladder tiles (steps up a cliff, tiled.isLadder) are climbed: the
+	// player faces away and is centred on them.
+	Ladder bool `yaml:"-"`
+	// Repaired is a broken tile's whole counterpart (tile property
+	// repaired: a broken bridge span), put in its place by a repair
+	// project (server unlocks.go); nil for other tiles.
+	Repaired *Tile `yaml:"-"`
 	// SeeThrough / WaterPixels: the tile art's transparent and water-coloured
 	// pixels, used to give water collision where it shows (water_collision.go).
 	SeeThrough  *tiled.PixelMask `yaml:"-"`
@@ -171,6 +178,19 @@ func (g *Grid) BuildEmpty() {
 	for row := uint32(0); row < g.RowCount; row++ {
 		g.Tiles[row] = make(map[uint32]*Tile)
 	}
+}
+
+// LadderAt reports whether any layer has a ladder tile at a cell.
+func (g *Grid) LadderAt(row, col uint32) bool {
+	if row >= g.RowCount || col >= g.ColCount {
+		return false
+	}
+	for _, l := range g.Layers {
+		if t := l.TileAt(row, col); t != nil && t.Ladder {
+			return true
+		}
+	}
+	return false
 }
 
 // TopTileAt returns the topmost non-empty tile at a cell across all layers.

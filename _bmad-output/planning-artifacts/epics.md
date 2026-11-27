@@ -1,5 +1,6 @@
 ---
 stepsCompleted: [1, 2]
+step3Progress: "epics 1-2 written; epics 3-11 to do"
 inputDocuments:
   - _bmad-output/planning-artifacts/gdds/gdd-Greyvar-2026-11-21/gdd.md
   - _bmad-output/game-architecture.md
@@ -210,3 +211,166 @@ A real LLM adapts the Custodian mode safely: proposals, checks, gifts, comfort o
 starts at a default, which Epic 4 then tunes. Epic 10's Custodian guide
 (FR53) needs Epic 11. Whichever of Epics 1 and 5 comes first adds
 `progress()`; the other reuses it.
+
+## Epic 1: TV Shared Screen
+
+A room with a TV can see the group's progress, and new people can join from
+across the room. Covers FR1-FR4 and AR8, and adds Lua `progress()` (Epic 5
+reuses it). The GDD's open designer note (world map, who is where, a live
+rift view) is decided: **group progress only** for now; any of those can be
+a later bead.
+
+### Story 1.1: TV view joins as a spectator
+
+As a host,
+I want to open the game on a TV with `?view=tv`,
+So that the room has a shared screen without adding a player.
+
+**Acceptance Criteria:**
+
+**Given** a browser opens the web client with `?view=tv`
+**When** it connects
+**Then** the server registers it as a spectator: no character or entity, not in player lists, `playersInWorld`, party checks or the 16-player limit, and no `player_joined` event is raised
+**And** move, use, chat and dialog requests from a spectator are ignored (NFR7)
+**And** the TV shows a title screen until progress arrives, and reconnects by itself after a server restart
+**And** a server test covers a spectator joining and leaving without changing any player count
+
+### Story 1.2: Join QR code on the TV
+
+As a newcomer in the room,
+I want to scan a code on the TV,
+So that I can join from my phone without asking for the link.
+
+**Acceptance Criteria:**
+
+**Given** the TV view is open
+**When** its Join panel shows
+**Then** the server's Join QR code (existing `/api/join-qr`) fills at least 40% of the screen height, with the join URL beneath it in text of 32 px or more
+**And** the code is on a white card with a quiet zone, and the panel passes `res/UI_RULES.md` contrast checks (NFR5)
+**And** the code and URL are fetched again when the join URL changes
+
+### Story 1.3: World progress summary and Lua progress()
+
+As a mode author,
+I want one summary of the world's shared progress,
+So that the TV and game modes read the same numbers.
+
+**Acceptance Criteria:**
+
+**Given** a world with cleared rifts, projects and studied shards
+**When** the server builds its progress summary
+**Then** it has the deepest rift level cleared (`bestRiftLevel`), every project (title, materials given and needed, done) and the world total of shards studied, counting offline players too
+**And** Lua `greyvar.progress()` returns the same table (`deepest_rift`, `projects`, `shards_studied`)
+**And** `progress()` is documented in `server/dat/modes/README.md` and covered by a test with fixed state (NFR13)
+
+### Story 1.4: GroupProgress message and the current objective
+
+As a spectator,
+I want the TV to receive progress as it changes,
+So that it always shows where the group is.
+
+**Acceptance Criteria:**
+
+**Given** a spectator is connected
+**When** it joins, or the summary, objective or join URL changes
+**Then** the server sends it a generic `GroupProgress` message (defined in `protocol/`, no mode-specific fields, NFR12), at most once per frame
+**And** the objective is the first open project (with what it still needs), or "reach rift level N+1" when every project is done
+**And** the message has no player ids, and players are never ranked (FR3)
+**And** the TV shows the objective and each project's progress (bar plus numbers, not colour alone)
+
+### Story 1.5: Recent group achievements
+
+As the group,
+We want our shared wins shown on the TV,
+So that we celebrate them together.
+
+**Acceptance Criteria:**
+
+**Given** a world in play
+**When** a new deepest rift level is cleared, a project is finished or the first machine is built
+**Then** an achievement is added, worded for the group ("The island reached rift level 4"), keeping the last 5
+**And** achievements are saved in `state/achievements.json` through `writeJSONAtomic` (added by this story; Epic 3 moves the other writers onto it) and survive a restart (NFR9)
+**And** achievements are sent in `GroupProgress` and shown on the TV's Achievements panel
+
+### Story 1.6: Panels that cycle on their own
+
+As a host,
+I want the TV to rotate through its panels with no input,
+So that I can leave it running all evening.
+
+**Acceptance Criteria:**
+
+**Given** the TV view has progress
+**When** it runs
+**Then** it cycles Join, Objective and projects, and Achievements, about 12 s each, skipping Achievements while there are none
+**And** it ignores all input (FR4)
+**And** with `prefers-reduced-motion` the panels change without animation; text is 24 px or more and colours come only from `webclient/js/ui/tokens.js` (NFR5)
+**And** a client unit test covers the rotation order and timing
+
+## Epic 2: First Session
+
+A new player has a guided, rewarding first session, and a returning player
+sees what happened while they were away. Covers FR5 and FR6. Decided: the
+first session is a **shared Lua library** (`lualib/first_session.lua`) that
+modes require (`island_tour` now, the Custodian mode in Epic 5), so a server
+with no mode has none; controls are taught with **generic hint prompts**
+that name an action, not a key.
+
+### Story 2.1: Hints that name an action, not a key
+
+As a new player on any device,
+I want prompts that show my own control for an action,
+So that I learn by doing rather than reading.
+
+**Acceptance Criteria:**
+
+**Given** the server sends a hint naming an action (`move`, `use`, `menu`) and optional text and target
+**When** the client shows it
+**Then** it shows that action's binding for the device in use: the key, the touch button or the gamepad button (NFR6)
+**And** the hint never blocks play: one press or doing the action waves it away, and at most one hint shows at a time
+**And** the client reads its current bindings, so hints stay correct when key remapping arrives (Epic 9)
+**And** the message is generic (NFR12), Lua gets `player:hint(action, text)`, documented in `server/dat/modes/README.md`, and both server and client have tests
+
+### Story 2.2: First-session library: movement, Use, the portal and the first rift
+
+As a new player,
+I want a short guided start that gets me into a rift quickly,
+So that I know what the game is within minutes.
+
+**Acceptance Criteria:**
+
+**Given** a mode requires `lualib/first_session.lua` (built on `quests.lua`)
+**When** an account joins for the first time
+**Then** it runs once per account: walk to Ivan, Use to talk, gather by hand, step on the portal, clear rift level 1
+**And** the first reward (coins) comes after the gathering step, within the first few minutes
+**And** every step uses a hint from Story 2.1; nothing can be lost or failed, and any way of doing a step counts (Core Design Rules)
+**And** the lines live in a data file a mode can override (NFR16); `island_tour` is rebuilt on the library; a test drives a scripted player through the chain
+
+### Story 2.3: First machine within the session
+
+As a new player,
+I want to build my first machine before I leave,
+So that I have a reason to come back.
+
+**Acceptance Criteria:**
+
+**Given** a player has finished the first rift step of the first session
+**When** the chain continues
+**Then** it leads to buying a machine kit from Mabel and building it on a matching deposit
+**And** the rewards up to this point cover the cheapest kit (10-12 coins) without grinding
+**And** finishing it tells the player the machine keeps working while they are away and that checking it fills the depot
+
+### Story 2.4: While you were away
+
+As a returning player,
+I want a short summary when I come back,
+So that I see my progress at once.
+
+**Acceptance Criteria:**
+
+**Given** an account's last-seen time is saved with the account
+**When** the player rejoins after at least 10 minutes away
+**Then** they see one dismissible card: output waiting in machines they built, crops ready, today's new request, and projects or rift records the group reached meanwhile
+**And** empty sections are left out, and no card shows if nothing changed
+**And** it is generic (works with or without a mode) and uses the existing message or dialog UI (NFR5)
+**And** a test with a fixed clock covers the summary's contents and the threshold

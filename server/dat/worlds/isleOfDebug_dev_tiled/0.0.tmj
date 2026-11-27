@@ -1,9 +1,10 @@
-{ "compressionlevel":-1,
- "height":16,
- "infinite":false,
- "layers":[
-        {
-         "data":[124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
+{
+ "compressionlevel": -1,
+ "height": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "data": [124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
             124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
             124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
             124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
@@ -19,44 +20,126 @@
             124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
             124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124,
             124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124],
-         "height":16,
-         "id":3,
-         "name":"Tile Layer 1",
-         "opacity":1,
-         "type":"tilelayer",
-         "visible":true,
-         "width":16,
-         "x":0,
-         "y":0
-        }, 
-        {
-         "data":[0, 763, 767, 771, 763, 771, 0, 0, 771, 763, 771, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 771, 767, 0, 767, 0, 0, 0, 0, 767, 0, 0, 771,
-            767, 0, 771, 0, 763, 0, 771, 763, 771, 771, 0, 0, 0, 0, 0, 0,
-            0, 0, 763, 0, 0, 767, 0, 0, 0, 763, 0, 767, 771, 0, 763, 767,
-            0, 767, 0, 0, 0, 0, 0, 763, 771, 0, 767, 771, 771, 0, 0, 0,
-            767, 0, 763, 767, 767, 0, 771, 0, 0, 0, 771, 0, 771, 0, 0, 0,
-            0, 0, 0, 763, 771, 0, 0, 771, 0, 0, 0, 0, 767, 0, 0, 0,
-            771, 0, 0, 767, 0, 763, 771, 763, 767, 0, 0, 0, 767, 0, 0, 771,
-            767, 771, 0, 0, 763, 0, 0, 0, 0, 0, 771, 771, 763, 0, 0, 0,
-            0, 767, 767, 0, 767, 767, 763, 763, 767, 0, 763, 0, 0, 767, 763, 0,
-            771, 763, 0, 0, 0, 0, 763, 0, 767, 763, 767, 0, 763, 763, 767, 0,
+   "height": 16,
+   "id": 3,
+   "name": "0_base",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [0, 763, 767, 771, 763, 771, 0, 0, 771, 763, 771, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 771,
+            767, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 767,
+            0, 767, 0, 0, 0, 0, 0, 0, 0, 0, 767, 0, 0, 0, 0, 0,
+            767, 0, 0, 0, 0, 0, 771, 0, 0, 0, 771, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            771, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 771,
+            767, 771, 0, 0, 0, 0, 0, 0, 0, 0, 771, 0, 0, 0, 0, 0,
+            0, 767, 0, 0, 0, 0, 763, 0, 0, 0, 763, 0, 0, 0, 0, 0,
+            771, 763, 0, 0, 0, 0, 763, 0, 767, 763, 767, 0, 0, 0, 767, 0,
             767, 767, 763, 771, 771, 0, 0, 0, 767, 771, 0, 763, 763, 763, 0, 767,
             763, 0, 763, 0, 0, 767, 763, 763, 0, 0, 0, 763, 0, 763, 763, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 771, 0, 0,
             0, 0, 0, 767, 0, 0, 0, 0, 0, 0, 0, 771, 767, 0, 767, 763,
             0, 0, 0, 0, 771, 771, 0, 0, 771, 0, 0, 0, 0, 0, 763, 771],
+   "height": 16,
+   "id": 6,
+   "name": "0_1_base_decor",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 97, 99, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 97, 79, 78, 99, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 137, 59, 58, 139, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 137, 139, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 100, 101, 101, 102, 0, 100, 102, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 120, 189, 191, 122, 100, 82, 81, 102, 0, 0, 0, 0, 0, 0,
+            0, 0, 120, 229, 231, 122, 140, 62, 61, 142, 0, 0, 0, 0, 0, 0,
+            0, 0, 140, 141, 141, 142, 0, 140, 142, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "height": 16,
+   "id": 5,
+   "name": "1_ground",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 106, 107, 107, 108, 0, 0, 0, 0, 0, 0, 106, 108, 0, 0,
+            0, 0, 126, 249, 251, 128, 0, 0, 0, 0, 0, 106, 88, 87, 108, 0,
+            0, 0, 126, 289, 291, 128, 0, 0, 0, 0, 0, 146, 68, 67, 148, 0,
+            0, 0, 146, 147, 147, 148, 0, 0, 0, 0, 0, 0, 146, 148, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "height": 16,
+   "id": 10,
+   "name": "2_hill",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 859, 881, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 860, 882, 0, 0, 0, 0, 0, 0, 807, 789, 779, 825, 0,
+            0, 0, 799, 811, 813, 825, 0, 0, 0, 0, 0, 808, 957, 943, 826, 0,
+            0, 0, 800, 812, 814, 826, 0, 0, 0, 0, 0, 0, 800, 820, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
          "height":16,
-         "id":6,
-         "name":"decor",
+         "id":8,
+         "locked":true,
+         "name":"2_hill faces (generated)",
          "opacity":1,
          "type":"tilelayer",
          "visible":true,
          "width":16,
          "x":0,
          "y":0
-        }, 
-        {
+        },
+  {
          "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -74,9 +157,9 @@
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
          "height":16,
-         "id":9,
+         "id":12,
          "locked":true,
-         "name":"Tile Layer 2 faces (generated)",
+         "name":"3_wall faces (generated)",
          "opacity":1,
          "type":"tilelayer",
          "visible":true,
@@ -85,607 +168,556 @@
          "y":0
         }, 
         {
-         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 106, 107, 107, 108, 0, 97, 99, 0, 0, 0, 106, 108, 0, 0,
-            0, 0, 126, 249, 251, 128, 97, 79, 78, 99, 0, 106, 88, 87, 108, 0,
-            0, 0, 126, 289, 291, 128, 137, 59, 58, 139, 0, 146, 68, 67, 148, 0,
-            0, 0, 146, 147, 147, 148, 0, 137, 139, 0, 0, 0, 146, 148, 0, 0,
+   "data": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 100, 101, 101, 102, 0, 100, 102, 0, 0, 0, 109, 111, 0, 0,
-            0, 0, 120, 189, 191, 122, 100, 82, 81, 102, 0, 109, 91, 90, 111, 0,
-            0, 0, 120, 229, 231, 122, 140, 62, 61, 142, 0, 149, 71, 70, 151, 0,
-            0, 0, 140, 141, 141, 142, 0, 140, 142, 0, 0, 0, 149, 151, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 109, 111, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 109, 91, 90, 111, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 149, 71, 70, 151, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 149, 151, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-         "height":16,
-         "id":5,
-         "name":"Tile Layer 2",
-         "opacity":1,
-         "type":"tilelayer",
-         "visible":true,
-         "width":16,
-         "x":0,
-         "y":0
-        }, 
-        {
-         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 795, 799, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 783, 781, 779, 787, 0,
-            0, 0, 783, 785, 785, 787, 0, 0, 0, 0, 0, 0, 783, 787, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-         "height":16,
-         "id":7,
-         "locked":true,
-         "name":"face caps (generated)",
-         "opacity":1,
-         "type":"tilelayer",
-         "visible":true,
-         "width":16,
-         "x":0,
-         "y":0
-        }, 
-        {
-         "data":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 796, 800, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 784, 782, 780, 788, 0,
-            0, 0, 784, 786, 786, 788, 0, 0, 0, 0, 0, 0, 784, 788, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-         "height":16,
-         "id":8,
-         "locked":true,
-         "name":"faces (generated)",
-         "opacity":1,
-         "type":"tilelayer",
-         "visible":true,
-         "width":16,
-         "x":0,
-         "y":0
-        }, 
-        {
-         "draworder":"topdown",
-         "id":4,
-         "name":"Object Layer 1",
-         "objects":[
-                {
-                 "gid":742,
-                 "height":15,
-                 "id":1,
-                 "name":"",
-                 "opacity":1,
-                 "properties":[
-                        {
-                         "name":"label",
-                         "type":"string",
-                         "value":"Cell of Escape"
-                        }, 
-                        {
-                         "name":"teleport_destination",
-                         "type":"string",
-                         "value":"0.0.tmj"
-                        }, 
-                        {
-                         "name":"teleport_world",
-                         "type":"string",
-                         "value":"cellOfEscape_dev_tiled"
-                        }],
-                 "rotation":0,
-                 "type":"teleportPad",
-                 "visible":true,
-                 "width":15,
-                 "x":193.897668963495,
-                 "y":206.972584665006
-                }, 
-                {
-                 "gid":742,
-                 "height":15,
-                 "id":2,
-                 "name":"",
-                 "opacity":1,
-                 "properties":[
-                        {
-                         "name":"label",
-                         "type":"string",
-                         "value":"Collision Debug"
-                        }, 
-                        {
-                         "name":"teleport_destination",
-                         "type":"string",
-                         "value":"0.tmj"
-                        }, 
-                        {
-                         "name":"teleport_world",
-                         "type":"string",
-                         "value":"collisionDebug_dev_tiled"
-                        }],
-                 "rotation":0,
-                 "type":"teleportPad",
-                 "visible":true,
-                 "width":15,
-                 "x":24.8292039290427,
-                 "y":176.947661633191
-                }, 
-                {
-                 "gid":742,
-                 "height":15,
-                 "id":3,
-                 "name":"",
-                 "opacity":1,
-                 "properties":[
-                        {
-                         "name":"label",
-                         "type":"string",
-                         "value":"Isle of Concept"
-                        }, 
-                        {
-                         "name":"teleport_destination",
-                         "type":"string",
-                         "value":"0.0.tmj"
-                        }, 
-                        {
-                         "name":"teleport_world",
-                         "type":"string",
-                         "value":"isleOfConcept_dev_tiled"
-                        }],
-                 "rotation":0,
-                 "type":"teleportPad",
-                 "visible":true,
-                 "width":15,
-                 "x":25.0262424864386,
-                 "y":238.123442310512
-                }, 
-                {
-                 "gid":742,
-                 "height":15,
-                 "id":4,
-                 "name":"",
-                 "opacity":1,
-                 "properties":[
-                        {
-                         "name":"label",
-                         "type":"string",
-                         "value":"Isle of Starting"
-                        }, 
-                        {
-                         "name":"teleport_destination",
-                         "type":"string",
-                         "value":"1.1.tmj"
-                        }, 
-                        {
-                         "name":"teleport_world",
-                         "type":"string",
-                         "value":"isleOfStarting_dev_tiled"
-                        }],
-                 "rotation":0,
-                 "type":"teleportPad",
-                 "visible":true,
-                 "width":15,
-                 "x":144.197038557396,
-                 "y":134.912769388653
-                }, 
-                {
-                 "gid":747,
-                 "height":16,
-                 "id":5,
-                 "name":"",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":16,
-                 "x":119.605922885207,
-                 "y":135.981234423105
-                }],
-         "opacity":1,
-         "type":"objectgroup",
-         "visible":true,
-         "x":0,
-         "y":0
-        }],
- "nextlayerid":10,
- "nextobjectid":6,
- "orientation":"orthogonal",
- "renderorder":"right-down",
- "tiledversion":"1.12.2",
- "tileheight":16,
- "tilesets":[
-        {
-         "columns":56,
-         "firstgid":1,
-         "margin":0,
-         "name":"export",
-         "spacing":0,
-         "tilecount":56,
-         "tileheight":16,
-         "tiles":[
-                {
-                 "id":0,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grass.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":1,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/doorBottom.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":2,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/dirtHillsideCornerDarkOpposite.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":3,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/black.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":4,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/dirtHillsideDarkGrass.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":5,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/dirtHillsideDarkCornerInsideSmall.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":6,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassWaterCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":7,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/hill.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":8,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/fenceSideConnectTop.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":9,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/fence.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":10,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassWaterSide.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":11,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/dirtHillsideCornerDark.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":12,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/dirtHillsideDark.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":13,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/dirtHillsideDarkCornerInside.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":14,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassMudCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":15,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassMud.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                },
-            
-                {
-                 "id":16,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/fenceSide.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":17,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassWaterCornerInverse.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":18,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassWaterTop.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":19,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/mud.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":20,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassMudCornerInside.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":21,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/fenceEndUp.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":22,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassWaterCornerBottom.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":23,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassWaterCornerNocliff.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":24,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/wallSideCornerTop.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":25,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/hillSideCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":26,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/hillside.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":27,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassPathEnd.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":28,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/wallSideTop.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":29,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/hillSideCornerInverse.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":30,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassPath.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":31,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/wallTJunction.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                },
-            
-                {
-                 "id":32,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassPathT.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":33,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/stone.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":34,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/grassPathCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":35,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/wallCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":36,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/wall.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":37,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/wallCornerConnector.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":38,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseRoofCornerBlue.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":39,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseRoofBlue.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":40,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/sandyGrass.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":41,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/sandGrassCornerInverse.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":42,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseRoofBottom.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":43,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseRoofBottomMiddle.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":44,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/sand.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":45,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/sandGrassCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":46,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseSide.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":47,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseWindows.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                },
-            
-                {
-                 "id":48,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseWindowsTop.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":49,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/waterSand.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":50,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/waterSandCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":51,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseCorner.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":52,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseBottom.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":53,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/houseDoor.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":54,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/water.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }, 
-                {
-                 "id":55,
-                 "image":"..\/..\/..\/..\/res\/img\/textures\/tiles\/waterSandCornerInverse.png",
-                 "imageheight":16,
-                 "imagewidth":16
-                }],
-         "tilewidth":16
-        }, 
-        {
-         "firstgid":57,
-         "source":"..\/..\/..\/..\/res\/img\/textures\/tilesets\/grass_terrains.tsx"
-        }, 
-        {
-         "firstgid":717,
-         "source":"..\/..\/entdefs\/general-entities.tsx"
-        }, 
-        {
-         "firstgid":747,
-         "source":"..\/..\/entdefs\/gameplay.tsx"
-        }, 
-        {
-         "firstgid":763,
-         "source":"..\/..\/..\/..\/res\/img\/textures\/tilesets\/flora.tsx"
-        }, 
-        {
-         "firstgid":779,
-         "source":"..\/..\/..\/..\/res\/img\/textures\/tilesets\/cliff_faces.tsx"
-        }],
- "tilewidth":16,
- "type":"map",
- "version":"1.10",
- "width":16
+   "height": 16,
+   "id": 11,
+   "name": "3_wall",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 16,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 4,
+   "name": "Object Layer 1",
+   "objects": [
+    {
+     "gid": 742,
+     "height": 15,
+     "id": 1,
+     "name": "",
+     "opacity": 1,
+     "properties": [
+      {
+       "name": "label",
+       "type": "string",
+       "value": "Cell of Escape"
+      },
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "0.0.tmj"
+      },
+      {
+       "name": "teleport_world",
+       "type": "string",
+       "value": "cellOfEscape_dev_tiled"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleportPad",
+     "visible": true,
+     "width": 15,
+     "x": 193.897668963495,
+     "y": 206.972584665006
+    },
+    {
+     "gid": 742,
+     "height": 15,
+     "id": 2,
+     "name": "",
+     "opacity": 1,
+     "properties": [
+      {
+       "name": "label",
+       "type": "string",
+       "value": "Collision Debug"
+      },
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "0.tmj"
+      },
+      {
+       "name": "teleport_world",
+       "type": "string",
+       "value": "collisionDebug_dev_tiled"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleportPad",
+     "visible": true,
+     "width": 15,
+     "x": 24.8292039290427,
+     "y": 176.947661633191
+    },
+    {
+     "gid": 742,
+     "height": 15,
+     "id": 3,
+     "name": "",
+     "opacity": 1,
+     "properties": [
+      {
+       "name": "label",
+       "type": "string",
+       "value": "Isle of Concept"
+      },
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "0.0.tmj"
+      },
+      {
+       "name": "teleport_world",
+       "type": "string",
+       "value": "isleOfConcept_dev_tiled"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleportPad",
+     "visible": true,
+     "width": 15,
+     "x": 25.0262424864386,
+     "y": 238.123442310512
+    },
+    {
+     "gid": 742,
+     "height": 15,
+     "id": 4,
+     "name": "",
+     "opacity": 1,
+     "properties": [
+      {
+       "name": "label",
+       "type": "string",
+       "value": "Isle of Starting"
+      },
+      {
+       "name": "teleport_destination",
+       "type": "string",
+       "value": "1.1.tmj"
+      },
+      {
+       "name": "teleport_world",
+       "type": "string",
+       "value": "isleOfStarting_dev_tiled"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleportPad",
+     "visible": true,
+     "width": 15,
+     "x": 144.197038557396,
+     "y": 134.912769388653
+    },
+    {
+     "gid": 747,
+     "height": 16,
+     "id": 5,
+     "name": "",
+     "opacity": 1,
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 119.605922885207,
+     "y": 135.981234423105
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 13,
+ "nextobjectid": 6,
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "tiledversion": "1.12.2",
+ "tileheight": 16,
+ "tilesets": [
+  {
+   "columns": 56,
+   "firstgid": 1,
+   "margin": 0,
+   "name": "export",
+   "spacing": 0,
+   "tilecount": 56,
+   "tileheight": 16,
+   "tiles": [
+    {
+     "id": 0,
+     "image": "../../../../res/img/textures/tiles/grass.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 1,
+     "image": "../../../../res/img/textures/tiles/doorBottom.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 2,
+     "image": "../../../../res/img/textures/tiles/dirtHillsideCornerDarkOpposite.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 3,
+     "image": "../../../../res/img/textures/tiles/black.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 4,
+     "image": "../../../../res/img/textures/tiles/dirtHillsideDarkGrass.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 5,
+     "image": "../../../../res/img/textures/tiles/dirtHillsideDarkCornerInsideSmall.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 6,
+     "image": "../../../../res/img/textures/tiles/grassWaterCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 7,
+     "image": "../../../../res/img/textures/tiles/hill.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 8,
+     "image": "../../../../res/img/textures/tiles/fenceSideConnectTop.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 9,
+     "image": "../../../../res/img/textures/tiles/fence.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 10,
+     "image": "../../../../res/img/textures/tiles/grassWaterSide.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 11,
+     "image": "../../../../res/img/textures/tiles/dirtHillsideCornerDark.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 12,
+     "image": "../../../../res/img/textures/tiles/dirtHillsideDark.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 13,
+     "image": "../../../../res/img/textures/tiles/dirtHillsideDarkCornerInside.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 14,
+     "image": "../../../../res/img/textures/tiles/grassMudCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 15,
+     "image": "../../../../res/img/textures/tiles/grassMud.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 16,
+     "image": "../../../../res/img/textures/tiles/fenceSide.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 17,
+     "image": "../../../../res/img/textures/tiles/grassWaterCornerInverse.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 18,
+     "image": "../../../../res/img/textures/tiles/grassWaterTop.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 19,
+     "image": "../../../../res/img/textures/tiles/mud.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 20,
+     "image": "../../../../res/img/textures/tiles/grassMudCornerInside.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 21,
+     "image": "../../../../res/img/textures/tiles/fenceEndUp.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 22,
+     "image": "../../../../res/img/textures/tiles/grassWaterCornerBottom.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 23,
+     "image": "../../../../res/img/textures/tiles/grassWaterCornerNocliff.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 24,
+     "image": "../../../../res/img/textures/tiles/wallSideCornerTop.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 25,
+     "image": "../../../../res/img/textures/tiles/hillSideCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 26,
+     "image": "../../../../res/img/textures/tiles/hillside.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 27,
+     "image": "../../../../res/img/textures/tiles/grassPathEnd.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 28,
+     "image": "../../../../res/img/textures/tiles/wallSideTop.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 29,
+     "image": "../../../../res/img/textures/tiles/hillSideCornerInverse.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 30,
+     "image": "../../../../res/img/textures/tiles/grassPath.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 31,
+     "image": "../../../../res/img/textures/tiles/wallTJunction.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 32,
+     "image": "../../../../res/img/textures/tiles/grassPathT.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 33,
+     "image": "../../../../res/img/textures/tiles/stone.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 34,
+     "image": "../../../../res/img/textures/tiles/grassPathCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 35,
+     "image": "../../../../res/img/textures/tiles/wallCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 36,
+     "image": "../../../../res/img/textures/tiles/wall.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 37,
+     "image": "../../../../res/img/textures/tiles/wallCornerConnector.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 38,
+     "image": "../../../../res/img/textures/tiles/houseRoofCornerBlue.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 39,
+     "image": "../../../../res/img/textures/tiles/houseRoofBlue.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 40,
+     "image": "../../../../res/img/textures/tiles/sandyGrass.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 41,
+     "image": "../../../../res/img/textures/tiles/sandGrassCornerInverse.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 42,
+     "image": "../../../../res/img/textures/tiles/houseRoofBottom.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 43,
+     "image": "../../../../res/img/textures/tiles/houseRoofBottomMiddle.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 44,
+     "image": "../../../../res/img/textures/tiles/sand.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 45,
+     "image": "../../../../res/img/textures/tiles/sandGrassCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 46,
+     "image": "../../../../res/img/textures/tiles/houseSide.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 47,
+     "image": "../../../../res/img/textures/tiles/houseWindows.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 48,
+     "image": "../../../../res/img/textures/tiles/houseWindowsTop.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 49,
+     "image": "../../../../res/img/textures/tiles/waterSand.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 50,
+     "image": "../../../../res/img/textures/tiles/waterSandCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 51,
+     "image": "../../../../res/img/textures/tiles/houseCorner.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 52,
+     "image": "../../../../res/img/textures/tiles/houseBottom.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 53,
+     "image": "../../../../res/img/textures/tiles/houseDoor.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 54,
+     "image": "../../../../res/img/textures/tiles/water.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    },
+    {
+     "id": 55,
+     "image": "../../../../res/img/textures/tiles/waterSandCornerInverse.png",
+     "imageheight": 16,
+     "imagewidth": 16
+    }
+   ],
+   "tilewidth": 16
+  },
+  {
+   "firstgid": 57,
+   "source": "../../../../res/img/textures/tilesets/grass_terrains.tsx"
+  },
+  {
+   "firstgid": 717,
+   "source": "../../entdefs/general-entities.tsx"
+  },
+  {
+   "firstgid": 747,
+   "source": "../../entdefs/gameplay.tsx"
+  },
+  {
+   "firstgid": 763,
+   "source": "../../../../res/img/textures/tilesets/flora.tsx"
+  },
+  {
+   "firstgid": 779,
+   "source": "../../../../res/img/textures/tilesets/cliff_faces.tsx"
+  }
+ ],
+ "tilewidth": 16,
+ "type": "map",
+ "version": "1.10",
+ "width": 16
 }

@@ -1,4 +1,4 @@
-# A kiln on isleOfStarting 1.2 (GDD section 6): use it to craft its
+# A kiln in its workshop in the craft quarter, isleOfStarting 2.2 (GDD section 6): use it to craft its
 # recipes (server/dat/recipes with station: kiln; server crafting.go).
 # Art: res/sprites/workshop.
 title: kiln

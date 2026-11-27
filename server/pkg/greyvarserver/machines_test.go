@@ -73,7 +73,7 @@ func TestBuildAndRunAMachine(t *testing.T) {
 	m.Stored = 0
 	m.LastAt = nowMs() - 100_000
 	s.saveMachines()
-	s3 := newServer()
+	s3 := newTestServer(t)
 	c2 := entityOn(t, s3, "1.0.tmj", "woodcutter")
 	m2 := s3.machineFor(c2)
 	if m2 == nil {
@@ -131,11 +131,11 @@ func TestDrillRunsOnWaterAndUpgrades(t *testing.T) {
 	}
 
 	// Efficiency on a machine without fuel is refused.
-	sand := entityOn(t, s, "1.0.tmj", "deposit_sand")
-	rp2 := playerOn(s, "1.0.tmj", sand.X, sand.Y+16)
+	rp2, row, col := sandSpot(t, s, "1.0.tmj")
 	holding(rp2, "kit_sifter", 1)
-	useOn(s, rp2, sand)
+	useCell(s, rp2, row, col)
 	sifter := entityOn(t, s, "1.0.tmj", "sifter")
+	rp2.Entity.X, rp2.Entity.Y = sifter.X, sifter.Y+16
 	holding(rp2, "upgrade_efficiency", 1)
 	if msg := useOn(s, rp2, sifter); !strings.Contains(msg, "uses no fuel") {
 		t.Fatalf("efficiency on a sifter: %q", msg)

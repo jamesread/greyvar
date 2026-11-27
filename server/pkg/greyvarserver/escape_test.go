@@ -20,7 +20,7 @@ func TestCellOfEscapeIsSolvable(t *testing.T) {
 	saved := playerHitbox
 	defer func() { playerHitbox = saved }()
 
-	s := newServer()
+	s := newTestServer(t)
 	const world, grid = "cellOfEscape_dev_tiled", "0.0.tmj"
 	find := func(def string, row, col int32) *Entity {
 		for _, e := range s.entitiesOnGrid(world, grid) {

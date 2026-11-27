@@ -40,6 +40,86 @@ clips:
           ms: 120
         - pose: idle_east_0
           ms: 120
+    chopDown:
+        - pose: chop_south_0
+          ms: 80
+        - pose: chop_south_1
+          ms: 160
+        - pose: chop_south_2
+          ms: 80
+        - pose: chop_south_3
+          ms: 160
+    chopLeft:
+        - pose: chop_west_0
+          ms: 80
+        - pose: chop_west_1
+          ms: 160
+        - pose: chop_west_2
+          ms: 80
+        - pose: chop_west_3
+          ms: 160
+    chopRight:
+        - pose: chop_east_0
+          ms: 80
+        - pose: chop_east_1
+          ms: 160
+        - pose: chop_east_2
+          ms: 80
+        - pose: chop_east_3
+          ms: 160
+    chopUp:
+        - pose: chop_north_0
+          ms: 80
+        - pose: chop_north_1
+          ms: 160
+        - pose: chop_north_2
+          ms: 160
+    climb:
+        - pose: climb_north_0
+          ms: 110
+        - pose: climb_north_1
+          ms: 110
+        - pose: climb_north_2
+          ms: 110
+        - pose: climb_north_3
+          ms: 110
+        - pose: climb_north_4
+          ms: 110
+    climbIdle:
+        - pose: climb_north_0
+          ms: 1000
+    digDown:
+        - pose: dig_south_0
+          ms: 80
+        - pose: dig_south_1
+          ms: 160
+        - pose: dig_south_2
+          ms: 80
+        - pose: dig_south_3
+          ms: 160
+    digLeft:
+        - pose: dig_west_0
+          ms: 80
+        - pose: dig_west_1
+          ms: 160
+        - pose: dig_west_2
+          ms: 80
+        - pose: dig_west_3
+          ms: 160
+    digRight:
+        - pose: dig_east_0
+          ms: 80
+        - pose: dig_east_1
+          ms: 160
+        - pose: dig_east_2
+          ms: 160
+    digUp:
+        - pose: dig_north_0
+          ms: 80
+        - pose: dig_north_1
+          ms: 160
+        - pose: dig_north_2
+          ms: 160
     idle:
         - pose: breathe_south_0
           ms: 600
@@ -118,6 +198,40 @@ clips:
     stand:
         - pose: idle_south_0
           ms: 1000
+    swingDown:
+        - pose: swing_south_0
+          ms: 80
+        - pose: swing_south_1
+          ms: 160
+        - pose: swing_south_2
+          ms: 80
+        - pose: swing_south_3
+          ms: 160
+    swingLeft:
+        - pose: swing_west_0
+          ms: 80
+        - pose: swing_west_1
+          ms: 160
+        - pose: swing_west_2
+          ms: 80
+        - pose: swing_west_3
+          ms: 160
+    swingRight:
+        - pose: swing_east_0
+          ms: 80
+        - pose: swing_east_1
+          ms: 160
+        - pose: swing_east_2
+          ms: 80
+        - pose: swing_east_3
+          ms: 160
+    swingUp:
+        - pose: swing_north_0
+          ms: 80
+        - pose: swing_north_1
+          ms: 160
+        - pose: swing_north_2
+          ms: 160
     useDown:
         - pose: bumpDown
           ms: 150
@@ -281,6 +395,7 @@ idle:
         - 4000
         - 9000
 states:
+    climb: climbIdle
     idle: idle
     pockets: pockets
     sit: sit

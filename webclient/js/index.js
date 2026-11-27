@@ -1,3 +1,4 @@
+import { watchContext } from './renderDiag.js'
 import './ui/ui.css'
 import './movementDebug.js'
 import GameState from './GameState.js'
@@ -13,6 +14,7 @@ import GameConsole from './console/GameConsole.js'
 import { registerDefaultCommands } from './console/commands.js'
 import ConsoleScene from './scenes/ConsoleScene.js'
 import BackgroundMusic from './BackgroundMusic.js'
+import SoundEffects from './SoundEffects.js'
 import Phaser from 'phaser'
 import { sceneSnapshot } from './sceneDebug.js'
 
@@ -59,6 +61,7 @@ export function init() {
     }
   })
 
+  watchContext(window.phaser.canvas)
   window.phaser.scene.add('hud', HudScene, false)
   window.phaser.scene.add('console', ConsoleScene, false)
   window.phaser.scene.add('splash', SplashScene, true)
@@ -77,6 +80,7 @@ export function init() {
 
   const backgroundMusic = BackgroundMusic.init(window.phaser)
   backgroundMusic.bindUnlock()
+  SoundEffects.init(window.phaser)
 
   // Fit the world camera after Phaser has the new size (the window's resize
   // event can come first, e.g. entering fullscreen or rotating a phone).

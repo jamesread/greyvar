@@ -31,7 +31,7 @@ func (s *serverInterface) supplySources() map[string]string {
 	return s.sources
 }
 
-// supplyLine is "3 Planks: workbench on 1.2, from wood (...)".
+// supplyLine is "3 Planks: workbench in the carpenter's workshop (2.2), from wood (...)".
 func (s *serverInterface) supplyLine(item string, n int) string {
 	line := itemAmount(item, n)
 	if src := s.supplySources()[item]; src != "" {

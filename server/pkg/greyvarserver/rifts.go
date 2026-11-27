@@ -48,7 +48,11 @@ type riftOrigin struct {
 }
 
 type rift struct {
-	id   string
+	id string
+	// kind: riftKindPuzzle ("", spec set) or riftKindResource (an island
+	// to gather from, resource_rift.go; spec unused).
+	kind string
+	seed int64
 	spec puzzlegen.Spec
 	dir  string
 	// key is what started it (e.g. a portal), so others there join the
@@ -230,6 +234,18 @@ func (s *serverInterface) mountRiftWorld(world *worlds.World) {
 
 // openRift generates and mounts a new rift (nobody is in it yet).
 func (s *serverInterface) openRift(spec puzzlegen.Spec, key string) (*rift, error) {
+	id, dir := s.reserveRiftId()
+	t0 := time.Now()
+	world, res, err := generateRift(id, dir, spec)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, err
+	}
+	return s.registerRift(id, dir, spec, key, world, res, t0), nil
+}
+
+// reserveRiftId is a new rift world's id and directory.
+func (s *serverInterface) reserveRiftId() (string, string) {
 	ps := s.riftState()
 	ps.next++
 	id := fmt.Sprintf("%s%d", riftPrefix, ps.next)
@@ -237,13 +253,13 @@ func (s *serverInterface) openRift(spec puzzlegen.Spec, key string) (*rift, erro
 		ps.next++
 		id = fmt.Sprintf("%s%d", riftPrefix, ps.next)
 	}
-	dir := filepath.Join(riftsDir(), id)
-	t0 := time.Now()
-	world, res, err := generateRift(id, dir, spec)
-	if err != nil {
-		_ = os.RemoveAll(dir)
-		return nil, err
-	}
+	return id, filepath.Join(riftsDir(), id)
+}
+
+// registerRift makes a generated puzzle rift live (rift_async.go generates
+// them off the frame loop).
+func (s *serverInterface) registerRift(id, dir string, spec puzzlegen.Spec, key string, world *worlds.World, res *puzzlegen.Result, t0 time.Time) *rift {
+	ps := s.riftState()
 	inst := &rift{id: id, spec: spec, dir: dir, key: key, origins: map[string]riftOrigin{}, actions: len(res.Solution.Actions) - 1, result: res}
 	ps.instances[id] = inst
 	if key != "" {
@@ -254,6 +270,33 @@ func (s *serverInterface) openRift(spec puzzlegen.Spec, key string) (*rift, erro
 		"world": id, "level": spec.Level, "seed": spec.Seed, "actions": inst.actions,
 		"took": time.Since(t0).Round(time.Millisecond),
 	}).Info("Opened rift")
+	return inst
+}
+
+// openResourceRift generates and mounts a resource island (resource_rift.go).
+func (s *serverInterface) openResourceRift(seed int64, key string) (*rift, error) {
+	ps := s.riftState()
+	ps.next++
+	id := fmt.Sprintf("%s%d", riftPrefix, ps.next)
+	for s.loadedWorlds[id] != nil {
+		ps.next++
+		id = fmt.Sprintf("%s%d", riftPrefix, ps.next)
+	}
+	dir := filepath.Join(riftsDir(), id)
+	t0 := time.Now()
+	world, err := generateResourceRift(id, dir, seed)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, err
+	}
+	inst := &rift{id: id, kind: riftKindResource, seed: seed, dir: dir, key: key, origins: map[string]riftOrigin{}}
+	ps.instances[id] = inst
+	if key != "" {
+		ps.byKey[key] = id
+	}
+	s.forgetBrokenDeposits(id)
+	s.mountRiftWorld(world)
+	log.WithFields(log.Fields{"world": id, "kind": inst.kind, "seed": seed, "took": time.Since(t0).Round(time.Millisecond)}).Info("Opened rift")
 	return inst, nil
 }
 
@@ -267,6 +310,9 @@ type RiftRequest struct {
 	// Key shares the instance: everyone entering with the same key while it
 	// runs joins it (e.g. a portal's id). "" is a private instance.
 	Key string
+	// Kind: riftKindPuzzle, or riftKindResource (a portal whose totem
+	// holds a rift coin). Level, Mechanics and Rooms are for puzzles only.
+	Kind string
 }
 
 // riftSpec is the level's spec on the curve, cut to rooms rooms if set.
@@ -302,16 +348,18 @@ func (s *serverInterface) enterRift(rp *RemotePlayer, req RiftRequest) (*rift, e
 	if req.Key != "" {
 		inst = ps.instances[ps.byKey[req.Key]]
 	}
-	if inst == nil {
-		level := req.Level
-		if level <= 0 {
-			level = s.riftLevelCleared(rp.Username) + 1
-		}
+	if inst == nil && req.Kind == riftKindResource {
 		seed := req.Seed
 		if seed == 0 {
 			seed = ps.rng.Int63n(1<<31) + 1
 		}
-		spec, err := riftSpec(level, seed, req.Mechanics, req.Rooms)
+		var err error
+		if inst, err = s.openResourceRift(seed, req.Key); err != nil {
+			return nil, err
+		}
+	}
+	if inst == nil {
+		spec, err := s.riftSpecFor(rp, req)
 		if err != nil {
 			return nil, err
 		}
@@ -320,12 +368,31 @@ func (s *serverInterface) enterRift(rp *RemotePlayer, req RiftRequest) (*rift, e
 			return nil, err
 		}
 	}
+	return inst, s.enterInstance(rp, inst)
+}
+
+// riftSpecFor is the puzzle a new rift for rp would be (req's level, or
+// one above their best; a random seed unless given).
+func (s *serverInterface) riftSpecFor(rp *RemotePlayer, req RiftRequest) (puzzlegen.Spec, error) {
+	level := req.Level
+	if level <= 0 {
+		level = s.riftLevelCleared(rp.Username) + 1
+	}
+	seed := req.Seed
+	if seed == 0 {
+		seed = s.riftState().rng.Int63n(1<<31) + 1
+	}
+	return riftSpec(level, seed, req.Mechanics, req.Rooms)
+}
+
+// enterInstance sends rp into a running rift.
+func (s *serverInterface) enterInstance(rp *RemotePlayer, inst *rift) error {
 	inst.origins[rp.Username] = riftOrigin{World: rp.CurrentWorldId, Grid: rp.CurrentGridId, X: rp.Entity.X, Y: rp.Entity.Y}
 	inst.emptySince = time.Time{}
 	if err := s.loadPlayerWorld(rp, inst.id); err != nil {
 		delete(inst.origins, rp.Username)
 		s.playerLeftWorld(inst.id)
-		return nil, err
+		return err
 	}
 	s.publish(&Event{Name: "rift_entered", Player: rp, World: inst.id, Level: inst.spec.Level})
 	// They arrive on the entry teleporter: it only fires once they have
@@ -335,9 +402,15 @@ func (s *serverInterface) enterRift(rp *RemotePlayer, req RiftRequest) (*rift, e
 	if len(s.playersInWorld(inst.id)) > 1 {
 		msg = fmt.Sprintf("Joined the party in rift level %d.", inst.spec.Level)
 	}
+	if inst.kind == riftKindResource {
+		msg = "A resource rift: an island to gather from. Step back on the teleporter to go home; the island is lost once everyone has left."
+		if len(s.playersInWorld(inst.id)) > 1 {
+			msg = "Joined the party on the resource island. Step back on the teleporter to go home."
+		}
+	}
 	rp.PendingHudMessage = &msg
 	rp.PendingHudEntityId = 0
-	return inst, nil
+	return nil
 }
 
 func (s *serverInterface) playersInWorld(worldId string) []*RemotePlayer {
@@ -382,7 +455,13 @@ func (s *serverInterface) leaveRift(rp *RemotePlayer) error {
 		return err
 	}
 	msg := fmt.Sprintf("You fled rift level %d.", inst.spec.Level)
-	if inst.key != "" {
+	switch {
+	case inst.kind == riftKindResource:
+		msg = "You left the resource island."
+		if len(s.playersInWorld(inst.id)) > 0 {
+			msg += " Your party is still there: step on the portal to rejoin."
+		}
+	case inst.key != "":
 		msg = fmt.Sprintf("You left rift level %d. It stays open: step on the portal to go back.", inst.spec.Level)
 	}
 	rp.PendingHudMessage = &msg
@@ -464,7 +543,7 @@ func (s *serverInterface) playerLeftWorld(worldId string) {
 	if inst == nil || len(s.playersInWorld(worldId)) > 0 {
 		return
 	}
-	if inst.key == "" || inst.cleared || inst.abandoned {
+	if inst.key == "" || inst.cleared || inst.abandoned || inst.kind == riftKindResource {
 		s.closeRift(inst)
 		return
 	}
@@ -515,6 +594,8 @@ func (s *serverInterface) closeRift(inst *rift) {
 	if err := os.RemoveAll(inst.dir); err != nil {
 		log.Warnf("Cannot remove %s: %v", inst.dir, err)
 	}
+	// Rocks smashed in it: the id may be reused by a later rift.
+	s.forgetBrokenDeposits(inst.id)
 	log.WithFields(log.Fields{"world": inst.id}).Info("Closed rift")
 }
 
@@ -523,6 +604,14 @@ func (s *serverInterface) closeRift(inst *rift) {
 func (s *serverInterface) regenerateRift(inst *rift) error {
 	s.purgeWorldEntities(inst.id)
 	delete(s.loadedWorlds, inst.id)
+	if inst.kind == riftKindResource {
+		world, err := generateResourceRift(inst.id, inst.dir, inst.seed)
+		if err != nil {
+			return err
+		}
+		s.mountRiftWorld(world)
+		return nil
+	}
 	world, res, err := generateRift(inst.id, inst.dir, inst.spec)
 	if err != nil {
 		return err

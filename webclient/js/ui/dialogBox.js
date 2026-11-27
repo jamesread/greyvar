@@ -89,10 +89,12 @@ function portraitFor (doc, entityId) {
  * Draw a dialog: menu {title (speaker), subtitle (text), dialog: {entityId}}
  * and its choices (control specs). Returns the view.
  */
-export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
+export function renderDialogBox (doc, menu, specs, { back, decorate, refresh = false, focusItemId = null } = {}) {
   const settings = uiSettings()
   const speaker = menu.title ?? ''
-  const pages = splitPages(menu.subtitle ?? '')
+  // refresh: the same step again after a choice (a purchase): all its text
+  // at once, the choices up, on the same one, so it can be picked again.
+  const pages = refresh ? [String(menu.subtitle ?? '').trim()] : splitPages(menu.subtitle ?? '')
   const entityId = menu.dialog?.entityId
 
   const wrap = doc.createElement('div')
@@ -146,6 +148,15 @@ export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
   aside.className = 'gv-aside'
   box.appendChild(aside)
   wrap.append(overlay, box)
+  // A shop: the rift coins the player can spend, top left, as an item token.
+  if (menu.coins != null) {
+    const coins = doc.createElement('div')
+    coins.className = 'gv-frame gv-coins'
+    coins.setAttribute('role', 'status')
+    coins.setAttribute('aria-label', `${menu.coins} rift coins`)
+    coins.appendChild(richNodes(doc, `{item:rift_coin:${menu.coins}}`))
+    wrap.appendChild(coins)
+  }
 
   const decoration = decorate?.({ doc, aside, menuSystem: null }) ?? null
   if (aside.childElementCount === 0) {
@@ -164,7 +175,7 @@ export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
   let units = []
   let timer = null
   const speed = TEXT_SPEEDS[settings.textSpeed] ?? TEXT_SPEEDS.normal
-  const instant = speed === 0 || settings.reducedMotion
+  const instant = speed === 0 || settings.reducedMotion || refresh
 
   const lastPage = () => page >= pages.length - 1
   const revealing = () => shown < units.length
@@ -176,7 +187,12 @@ export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
     list.style.display = choices ? '' : 'none'
     more.style.visibility = done && !lastPage() ? 'visible' : 'hidden'
     if (choices && focus.index < 0) {
-      focus.focusFirst()
+      const again = focusItemId != null ? focus.controls().findIndex((c) => c.dataset.itemId === focusItemId) : -1
+      if (again >= 0) {
+        focus.focus(again)
+      } else {
+        focus.focusFirst()
+      }
     }
   }
   const stop = () => {
@@ -194,7 +210,7 @@ export function renderDialogBox (doc, menu, specs, { back, decorate } = {}) {
     page = n
     units = revealUnits(pages[n])
     shown = instant ? units.length : 0
-    announce((n === 0 && speaker ? `${plainText(speaker)}: ` : '') + plainText(pages[n]))
+    announce((n === 0 && speaker && !refresh ? `${plainText(speaker)}: ` : '') + plainText(pages[n]))
     drawText()
     stop()
     if (!instant && units.length > 0) {

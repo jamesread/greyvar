@@ -188,7 +188,16 @@ func (c *cropStore) save(worldId string) error {
 
 // cropNetTile is the client tile for a crop cell's current stage.
 func (c *cropStore) netTile(k cropKey, cell *cropCell) *pb.Tile {
-	id := c.stageTiles[cell.Crop][cell.Stage]
+	// A stage with no tile (a sapling grown, waiting to become its tree)
+	// shows the last stage that has one.
+	stage := cell.Stage
+	for stage > 0 {
+		if _, ok := c.stageTiles[cell.Crop][stage]; ok {
+			break
+		}
+		stage--
+	}
+	id := c.stageTiles[cell.Crop][stage]
 	return &pb.Tile{
 		Row:              k.Row,
 		Col:              k.Col,
@@ -245,6 +254,7 @@ func (s *serverInterface) broadcastCrop(worldId string, k cropKey, cell *cropCel
 		}
 	}
 	s.crops.dirty[worldId] = true
+	s.touchGrid(worldId, k.Grid)
 }
 
 func frameTileChanges(s *serverInterface, p *RemotePlayer) {
@@ -263,7 +273,13 @@ func (s *serverInterface) tickCrops(nowMs int64) {
 	}
 	for worldId, cells := range c.worlds {
 		for k, cell := range cells {
-			if advanceCrop(c.defs[cell.Crop], cell, nowMs) {
+			def := c.defs[cell.Crop]
+			changed := advanceCrop(def, cell, nowMs)
+			// A sapling grown: the tree, where nobody stands (planted.go).
+			if def != nil && def.GrowsInto != "" && cell.Stage >= def.RipeStage() && s.growUp(worldId, k, def) {
+				continue
+			}
+			if changed {
 				s.broadcastCrop(worldId, k, cell)
 			}
 		}
@@ -332,7 +348,7 @@ func (s *serverInterface) processCellInteract(rp *RemotePlayer, row, col uint32)
 	if cell, ok := cells[k]; ok {
 		def := c.defs[cell.Crop]
 		advanceCrop(def, cell, nowMs())
-		if cell.Stage < def.RipeStage() {
+		if cell.Stage < def.RipeStage() || def.GrowsInto != "" {
 			s.sayToPlayer(rp, fmt.Sprintf("The %s is still growing.", def.Title))
 			return true
 		}
@@ -363,8 +379,15 @@ func (s *serverInterface) processCellInteract(rp *RemotePlayer, row, col uint32)
 		}
 		return false
 	}
-	if !s.cellPlantable(rp, row, col) {
-		s.sayToPlayer(rp, "Nothing will grow there.")
+	if def := c.defs[cropId]; !s.cropPlantable(rp, row, col, def) {
+		switch {
+		case !s.cellPlantable(rp, row, col):
+			s.sayToPlayer(rp, "Nothing will grow there.")
+		case def.GrowsInto != "" && s.solidNear(rp.CurrentWorldId, rp.CurrentGridId, row, col):
+			s.sayToPlayer(rp, "Too close to another tree to grow.")
+		default:
+			s.sayToPlayer(rp, fmt.Sprintf("%s only grows in %s.", itemTitle(s, held), groundWords(def.Ground)))
+		}
 		return true
 	}
 	if !rp.removeInventoryItem(held, 1) {

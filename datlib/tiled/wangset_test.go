@@ -105,3 +105,18 @@ func TestBlankTilesOnRepoTileset(t *testing.T) {
 		t.Fatal("tile 0 is empty in grass_terrains.png and should be blank")
 	}
 }
+
+func TestWangColorLevels(t *testing.T) {
+	sets, err := LoadWangSets("../../res/img/textures/tilesets/grass_terrains.tsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"water": 0, "sand": 1, "grass": 1, "mud": 1, "ravine": 1, "high": 2, "wall": 3, "path": 1}
+	for _, ws := range sets {
+		for _, c := range ws.Colors {
+			if c.Level != want[c.Name] {
+				t.Errorf("%s/%s: level %d, want %d", ws.Name, c.Name, c.Level, want[c.Name])
+			}
+		}
+	}
+}

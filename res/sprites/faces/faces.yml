@@ -33,6 +33,175 @@ sources:
     stairs: true
     repeat: [11, 13]
 
+# Variety: below its lit top lip (rows `top`..), each face is drawn from one
+# of these hand-made rock faces, picked per cell (neighbours differ). A
+# variant is a block map, one letter per rock chunk: chunk edges are shaded
+# from the palette (G lit top/left edge, H body, S shadow bottom/right edge),
+# then `over` paints details ('.' keeps the shading). Rows: 15 (from `top`
+# down to the base outline); columns 0 and 15 must shade the same in every
+# variant so neighbouring faces join. Faces with another face directly above
+# or below them use the first variant.
+texture:
+  top: 12
+  palette:
+    G: "#d79d59"   # lit edge (the hill face's own highlight)
+    H: "#a06622"   # rock body (the hill face's own brown)
+    S: "#7a4a19"   # shadow edge
+    D: "#3d240c"   # deep crack
+    P: "#e9c08a"   # pebble highlight
+    A: "#22b14c"   # moss (the hill's grass)
+    B: "#3fbb43"   # moss highlight
+  variants:
+    - name: chunks
+      blocks:
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaabbbbaaaa"
+        - "aaaaaabbbbbbbaaa"
+        - "ccaabbbbbbbbbbcc"
+        - "cccccbbbbbbbcccc"
+        - "ccccccbbbbbccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "ddddddcccccddddd"
+        - "dddddddcccdddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+    - name: boulder
+      blocks:
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaabbbbbbaaaaa"
+        - "aaaabbbbbbbbaaaa"
+        - "aaabbbbbbbbbbaaa"
+        - "aaabbbbbbbbbbbaa"
+        - "ccbbbbbbbbbbbbcc"
+        - "ccbbbbbbbbbbbccc"
+        - "cccbbbbbbbbbcccc"
+        - "ccccbbbbbbbccccc"
+        - "cccccccccccccccc"
+        - "dddddddddddddddd"
+        - "ddddddddeeeedddd"
+        - "dddddddeeeeeeddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+      over:
+        - "................"
+        - "................"
+        - "......PG........"
+        - ".....PG........."
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+    - name: crack
+      blocks:
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaacccccaaa"
+        - "aaaaaaccccccccaa"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccddccc"
+        - "cccccccdddddddcc"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+      over:
+        - "....S..........."
+        - "....DS.........."
+        - ".....D.........."
+        - ".....DS........."
+        - "................"
+        - ".......S........"
+        - ".......DS......."
+        - "........D......."
+        - "........D......."
+        - "................"
+        - "..........S....."
+        - "..........D....."
+        - "...........D...."
+        - "................"
+        - "................"
+    - name: moss
+      blocks:
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaabbbbaaaaaaaa"
+        - "aaabbbbbbbaaaaaa"
+        - "ccbbbbbbbbbbbbcc"
+        - "cccbbbbbbbbbcccc"
+        - "ccccccbbbbcccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+      over:
+        - "..AABAABAA......"
+        - "...ABAAAB......."
+        - "...A..AB........"
+        - "......A........."
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "..........PG...."
+        - "..........SS...."
+        - "................"
+        - "...PG..........."
+        - "...SS..........."
+        - "................"
+    - name: pebbles
+      blocks:
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "aaaaaaaaaaaaaaaa"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "cccccccccccccccc"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+        - "dddddddddddddddd"
+      over:
+        - "................"
+        - "................"
+        - ".........PG....."
+        - ".........SS....."
+        - "................"
+        - "................"
+        - "................"
+        - "....PG.........."
+        - "....SS.........."
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+        - "................"
+
 # Maps that get the taller faces. Add maps here to roll them out.
 maps:
   - ../../../server/dat/worlds/isleOfStarting_dev_tiled/0.0.tmj
@@ -47,4 +216,5 @@ maps:
   - ../../../server/dat/worlds/isleOfStarting_dev_tiled/1.2.tmj
   - ../../../server/dat/worlds/isleOfStarting_dev_tiled/2.0.tmj
   - ../../../server/dat/worlds/isleOfStarting_dev_tiled/2.1.tmj
+  - ../../../server/dat/worlds/isleOfStarting_dev_tiled/2.2.tmj
   - ../../../server/dat/worlds/isleOfDebug_dev_tiled/0.0.tmj

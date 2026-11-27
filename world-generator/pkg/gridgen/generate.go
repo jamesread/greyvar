@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 
@@ -84,10 +85,12 @@ func prepare(cfg *GenerationConfig) (*prepared, error) {
 	for i, ep := range cfg.Entities {
 		level, ok := p.palette.LevelOf(ep.Terrain)
 		if !ok {
-			return nil, fmt.Errorf("entity %q terrain %q is not one of %v", ep.Definition, ep.Terrain, cfg.Terrains)
+			return nil, fmt.Errorf("entity %q terrain %q is not one of %v", ep.Name(), ep.Terrain, cfg.Terrains)
 		}
 		p.entityLevels[i] = level
-		warnUnknownEntdef(cfg.EntdefsDir, ep.Definition)
+		for _, d := range ep.Definitions() {
+			warnUnknownEntdef(cfg.EntdefsDir, d)
+		}
 	}
 
 	if cfg.DecorTilesetPath != "" && cfg.DecorDensity > 0 {
@@ -139,10 +142,13 @@ func (p *prepared) writeMap(m *mapBuilder, outDir, name string, objects []Object
 		}
 	}
 
+	for _, rc := range cfg.KeepClear[name] {
+		used[cellPos{rc[0], rc[1]}] = true
+	}
 	for i, ep := range cfg.Entities {
-		placed := m.scatter(ep.Definition, p.entityLevels[i], ep.PerMap, used)
-		if placed < ep.PerMap && !p.quiet {
-			log.Warnf("%s: placed %d/%d %s (not enough all-%s cells)", name, placed, ep.PerMap, ep.Definition, ep.Terrain)
+		placed, want := m.place(ep, p.entityLevels[i], used)
+		if placed < want && !p.quiet {
+			log.Warnf("%s: placed %d/%d %s (not enough all-%s cells)", name, placed, want, ep.Name(), ep.Terrain)
 		}
 	}
 
@@ -152,9 +158,8 @@ func (p *prepared) writeMap(m *mapBuilder, outDir, name string, objects []Object
 			if err != nil {
 				return err
 			}
-			doc.Layers = append(doc.Layers, tmjLayer{
-				ID: len(doc.Layers) + 1, Type: "tilelayer", Name: "decor",
-				Width: cfg.MapCols, Height: cfg.MapRows, Data: data, Opacity: 1, Visible: true,
+			insertDecor(doc, p.palette.Elevation[p.decorLevel], tmjLayer{
+				Type: "tilelayer", Width: cfg.MapCols, Height: cfg.MapRows, Data: data, Opacity: 1, Visible: true,
 			})
 			doc.Tilesets = append(doc.Tilesets, tmjTileset{FirstGID: p.decorFirst, Source: decorSource})
 		}
@@ -291,6 +296,7 @@ type mapBuilder struct {
 	rng        *rand.Rand
 	row0, col0 int
 	objects    []tmjObject
+	types      map[cellPos]string      // the entity type placed on each cell
 	faces      map[int]tiled.FaceBelow // tile -> lower half of its tall south face
 }
 
@@ -316,6 +322,7 @@ func (m *mapBuilder) build(tilesetSource string, cellsByLevel []int) *tmjDoc {
 		Tilesets:         []tmjTileset{{FirstGID: 1, Source: tilesetSource}},
 	}
 
+	names := m.layerNames()
 	for level := 0; level < levels; level++ {
 		data := make([]uint32, rows*cols)
 		for r := 0; r < rows; r++ {
@@ -341,10 +348,7 @@ func (m *mapBuilder) build(tilesetSource string, cellsByLevel []int) *tmjDoc {
 				data[r*cols+c] = uint32(id + 1)
 			}
 		}
-		name := m.palette.Terrains[level]
-		if level == 0 {
-			name = "base: " + name
-		}
+		name := names[level]
 		doc.Layers = append(doc.Layers, tmjLayer{
 			ID:      level + 1,
 			Type:    "tilelayer",
@@ -437,6 +441,10 @@ func (m *mapBuilder) addObjectWithProps(typ, name string, p cellPos, props map[s
 	for _, k := range keys {
 		tp = append(tp, tiledProperty{Name: k, Type: "string", Value: props[k]})
 	}
+	if m.types == nil {
+		m.types = map[cellPos]string{}
+	}
+	m.types[p] = typ
 	m.objects = append(m.objects, tmjObject{
 		Properties: tp,
 		ID:         len(m.objects) + 1,
@@ -460,6 +468,64 @@ func (m *mapBuilder) objectLayer(id int) tmjLayer {
 		Opacity:   1,
 		Visible:   true,
 	}
+}
+
+// Standard layer names (res/ART_RULES.md "Map layers", checked by
+// res/tools/map_layers.py): <level>_<role>, more layers on a level numbered
+// after it, decor last on its level.
+var levelRoles = []string{"base", "ground", "hill", "wall"}
+
+func standardName(level, sub int, decor bool) string {
+	role := "level"
+	if level >= 0 && level < len(levelRoles) {
+		role = levelRoles[level]
+	}
+	if sub == 0 && !decor {
+		return fmt.Sprintf("%d_%s", level, role)
+	}
+	if decor {
+		return fmt.Sprintf("%d_%d_%s_decor", level, sub, role)
+	}
+	return fmt.Sprintf("%d_%d_%s", level, sub, role)
+}
+
+// layerNames names the terrain layers by their elevation: water, sand,
+// grass is 0_base, 1_ground, 1_1_ground.
+func (m *mapBuilder) layerNames() []string {
+	names := make([]string, len(m.palette.Terrains))
+	sub := map[int]int{}
+	for i, e := range m.palette.Elevation {
+		names[i] = standardName(e, sub[e], false)
+		sub[e]++
+	}
+	return names
+}
+
+// insertDecor puts the decor layer last on its level: after every layer of
+// that level or below (named by level), before the higher ones.
+func insertDecor(doc *tmjDoc, level int, layer tmjLayer) {
+	at, sub := 0, 0
+	for i, l := range doc.Layers {
+		if lv := nameLevel(l.Name); lv <= level {
+			at = i + 1
+			if lv == level && !strings.Contains(l.Name, " (generated)") {
+				sub++
+			}
+		}
+	}
+	layer.Name = standardName(level, sub, true)
+	doc.Layers = append(doc.Layers[:at], append([]tmjLayer{layer}, doc.Layers[at:]...)...)
+	for i := range doc.Layers {
+		doc.Layers[i].ID = i + 1
+	}
+}
+
+// nameLevel is the level a standard layer name starts with.
+func nameLevel(name string) int {
+	if len(name) >= 2 && name[0] >= '0' && name[0] <= '9' && name[1] == '_' {
+		return int(name[0] - '0')
+	}
+	return 0
 }
 
 // addFaceLayers gives tall south faces their lower half. A terrain tile with

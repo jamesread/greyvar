@@ -1,8 +1,11 @@
 import { dumpMovementDebug, dumpGameStatus } from '../movementDebug.js'
+import { consoleTextToCopy, copyToClipboard } from './clipboard.js'
 import { sceneSnapshot } from '../sceneDebug.js'
 import { toggleCollisionDebug } from '../collisionDebug.js'
 import { toggleDebugPos } from '../debugPos.js'
 import { toggleDebugFps } from '../debugFps.js'
+import { recordTrace, formatSummary, worstHitches, toggleHitchLog } from '../perfTrace.js'
+import { showRenderReport } from '../renderDiag.js'
 import { getRig, sizeOf, RIG_URLS } from '../sprites/PlayerRig.js'
 import { parseAppearanceArgs, describeAppearanceOptions } from '../sprites/appearance.js'
 import { parseRiftArgs } from './riftArgs.js'
@@ -29,6 +32,19 @@ export function registerDefaultCommands (gameConsole) {
       ctx.console.clear()
     }, {
       description: 'Clear console output'
+    })
+    .registerCommand('cp', async (args, ctx) => {
+      const text = consoleTextToCopy(ctx.console.lines, args[0])
+      const n = text === '' ? 0 : text.split('\n').length
+      if (n === 0) {
+        return 'nothing to copy'
+      }
+      return (await copyToClipboard(text))
+        ? `copied ${n} line${n === 1 ? '' : 's'} to the clipboard`
+        : 'could not copy: the browser refused clipboard access'
+    }, {
+      description: 'Copy the console output to the clipboard (or only the last N lines)',
+      usage: '[N]'
     })
     .registerCommand('echo', (args) => args.join(' '), {
       description: 'Print text',
@@ -202,7 +218,7 @@ export function registerDefaultCommands (gameConsole) {
       window.serverConnection.sendCheatRequest(impulse)
       return `impulse ${impulse}...`
     }, {
-      description: 'Cheats: impulse 101 fills your inventory with every resource; impulse 102 toggles free build (projects like the causeway need nothing)',
+      description: 'Cheats: impulse 101 fills your inventory with every resource; impulse 102 toggles free build (projects like the broken bridge need nothing)',
       usage: '101|102'
     })
     .registerCommand('debug collision', () => toggleCollisionDebug(), {
@@ -228,11 +244,30 @@ export function registerDefaultCommands (gameConsole) {
       usage: '[N|in|out|+N|-N|reset]'
     })
     .registerCommand('debug pos', () => toggleDebugPos(), {
-      description: "Toggle the player's position (pixels, tile, map) in the bottom-left corner",
+      description: "Toggle the player's position (pixels, tile, map) in the top-right corner",
       usage: ''
     })
     .registerCommand('debug fps', () => toggleDebugFps(), {
-      description: 'Toggle the frame rate counter in the bottom-left corner',
+      description: 'Toggle the frame rate counter in the top-right corner',
+      usage: ''
+    })
+    .registerCommand('debug trace', async (args, ctx) => {
+      const seconds = Math.min(60, Math.max(1, Number(args[0] ?? 10) || 10))
+      ctx.console.log?.(`tracing for ${seconds} s: play as usual...`)
+      const trace = await recordTrace(seconds)
+      const file = `greyvar-trace-${trace.recordedAt.replace(/[:.]/g, '-')}.json`
+      saveJson(file, trace)
+      return [...formatSummary(trace.summary, worstHitches(trace.hitches)), `saved ${file}`]
+    }, {
+      description: 'Record frame and network timing for N seconds (default 10), print where the hitches came from, and save it as JSON',
+      usage: '[seconds]'
+    })
+    .registerCommand('debug render', () => showRenderReport().split('\n'), {
+      description: 'Show what the renderer reports (GPU, textures, map views) on screen and here: for tiles that draw black',
+      usage: ''
+    })
+    .registerCommand('debug hitches', () => toggleHitchLog(), {
+      description: 'Toggle printing each hitch (a long frame or a gap in server updates) and its cause to the browser console',
       usage: ''
     })
     .registerCommand('music', (args) => {
@@ -259,4 +294,34 @@ export function registerDefaultCommands (gameConsole) {
       description: 'Background music status / mute control',
       usage: '[status|mute|unmute|toggle]'
     })
+    .registerCommand('sfx', (args) => {
+      const sfx = window.soundEffects
+      if (sfx == null) {
+        return 'sound effects not initialized'
+      }
+      const key = args[0]
+      if (key == null || key === 'status') {
+        return sfx.statusLines()
+      }
+      const played = sfx.play(key)
+      return `sfx ${key}: ${played ? 'playing' : 'not played (see the browser console)'}\n` + sfx.statusLines()
+    }, {
+      description: 'Sound effects status, or play one (swing, rock_strike, rock_crack, rock_pickup, wood_chop, spade_dig, portal_enter, portal_exit, totem_place, totem_remove)',
+      usage: '[status|<effect>]'
+    })
+}
+
+/** Offer a JSON file to save (the browser's download). */
+function saveJson (name, data) {
+  if (typeof document === 'undefined') {
+    return
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

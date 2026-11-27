@@ -9,17 +9,25 @@
 // then the tile's own bottom rows (the base outline) follow. So every variant
 // (over sand, over water, notches, steps) keeps its own colours and shape.
 //
-// Two overlay tiles per face tile are generated into one tileset:
+// With a texture (variants.go), face columns below Texture.Top are drawn
+// from one of several hand-made rock faces instead, chosen per cell.
 //
-//	cap        drawn over the face tile itself: replaces its bottom outline
-//	           with more face (no collision; the face tile has its own)
+// Overlay tiles generated per face tile and variant, into one tileset:
+//
+//	cap        drawn over the face tile itself: replaces its lower face and
+//	           bottom outline (no collision; the face tile has its own)
 //	extension  drawn over the cell below: the rest of the face, with
 //	           collision (overlay=true adds it to the cell's own collision)
 //
-// For each listed map, two locked layers ("face caps (generated)" and
-// "faces (generated)") are written above the map's tile layers, placing a
-// cap on every face tile and an extension below it. Re-run after editing a
-// map's terrain (`make sprites`); `make sprites-check` flags stale maps.
+// plus a combined tile for every pair of face tiles, for a face standing
+// right under another (its cap and the upper one's extension share a cell). So
+// every map needs one locked layer, "faces (generated)", above its tile
+// layers. Re-run after editing a map's terrain (`make sprites`);
+// `make sprites-check` flags stale maps.
+//
+// The Tiled extension res/extensions/faces applies the same rules live while
+// painting (facesCore.mjs); webclient/js/facesExtension.test.js checks it
+// against the layers written here. Change both together.
 package faces
 
 import (
@@ -38,9 +46,13 @@ import (
 )
 
 const (
-	tileSize  = 16
-	CapLayer  = "face caps (generated)"
-	FaceLayer = "faces (generated)"
+	tileSize = 16
+	// FaceLayer holds the hill faces: level 2 in the standard map layers
+	// (res/tools/map_layers.py), above every layer of level 2 or below.
+	FaceLayer = "2_hill faces (generated)"
+	// OldFaceLayer and CapLayer are earlier names; Build removes them.
+	OldFaceLayer = "faces (generated)"
+	CapLayer     = "face caps (generated)"
 )
 
 // Spec is faces.yml.
@@ -52,6 +64,8 @@ type Spec struct {
 	Extend  int      `yaml:"extend"`
 	Columns int      `yaml:"columns,omitempty"`
 	Sources []Source `yaml:"sources"`
+	// Texture, if set, gives the faces their varied rock (variants.go).
+	Texture *Texture `yaml:"texture,omitempty"`
 	// Maps (.tmj, relative to the spec dir) that get the generated layers.
 	Maps []string `yaml:"maps"`
 }
@@ -133,7 +147,7 @@ func (f *Faces) Validate() []string {
 			errs = append(errs, where+": repeat must be [first, last] within the tile, above its bottom row")
 		}
 	}
-	return errs
+	return append(errs, f.validateTexture()...)
 }
 
 // column classes
@@ -144,14 +158,20 @@ const (
 	colStair
 )
 
-// FaceTile is one source tile that grows, with its generated overlays.
+// FaceTile is one source tile that grows, with its generated overlays
+// (one cap and one extension per texture variant).
 type FaceTile struct {
 	Tileset string // cleaned path of the source .tsx
 	ID      int
-	Cap     *image.NRGBA
-	Ext     *image.NRGBA
+	Caps    []*image.NRGBA
+	Exts    []*image.NRGBA
 	// ExtCollision is the extension's blocking rects (x, y, w, h).
 	ExtCollision [][4]int
+}
+
+// Key names the source tile, as the tileset properties do: "grass_terrains#90".
+func (ft *FaceTile) Key() string {
+	return fmt.Sprintf("%s#%d", strings.TrimSuffix(filepath.Base(ft.Tileset), ".tsx"), ft.ID)
 }
 
 type tsxInfo struct {
@@ -310,8 +330,9 @@ func (src Source) classify(t *image.NRGBA) []int {
 	return cls
 }
 
-// grow builds the cap and extension for one tile; nil if it has no face.
-func (src Source) grow(t *image.NRGBA, extend int) *FaceTile {
+// grow builds the caps and extensions (one per texture, or one plain) for
+// one tile; nil if it has no face.
+func (src Source) grow(t *image.NRGBA, extend, top int, textures [][][]rig.RGB) *FaceTile {
 	cls := src.classify(t)
 	hasFace := false
 	for _, c := range cls {
@@ -322,6 +343,7 @@ func (src Source) grow(t *image.NRGBA, extend int) *FaceTile {
 	}
 	first, last := src.Repeat[0], src.Repeat[1]
 	period := last - first + 1
+	bottom := tileSize - 1 + extend // the base outline's row
 	// Virtual row v of the taller face, from the row after the probe down
 	// to the new bottom (15 + extend), maps to a row of the original tile.
 	srcRow := func(v int) int {
@@ -330,22 +352,35 @@ func (src Source) grow(t *image.NRGBA, extend int) *FaceTile {
 		}
 		return v - extend
 	}
-	ft := &FaceTile{
-		Cap: image.NewNRGBA(image.Rect(0, 0, tileSize, tileSize)),
-		Ext: image.NewNRGBA(image.Rect(0, 0, tileSize, tileSize)),
-	}
-	for x, c := range cls {
-		if c == colNone {
-			continue
-		}
-		for v := last + 1; v < tileSize+extend; v++ {
-			px := t.NRGBAAt(x, srcRow(v))
-			if v < tileSize {
-				ft.Cap.SetNRGBA(x, v, px)
-			} else {
-				ft.Ext.SetNRGBA(x, v-tileSize, px)
+	ft := &FaceTile{}
+	n := max(1, len(textures))
+	for k := 0; k < n; k++ {
+		capImg := image.NewNRGBA(image.Rect(0, 0, tileSize, tileSize))
+		extImg := image.NewNRGBA(image.Rect(0, 0, tileSize, tileSize))
+		for x, c := range cls {
+			if c == colNone {
+				continue
+			}
+			start := last + 1
+			textured := textures != nil && c == colFace
+			if textured {
+				start = min(start, top)
+			}
+			for v := start; v <= bottom; v++ {
+				px := t.NRGBAAt(x, srcRow(v))
+				if textured && v >= top && v < bottom {
+					rgb := textures[k][v-top][x]
+					px.R, px.G, px.B, px.A = rgb.R, rgb.G, rgb.B, 255
+				}
+				if v < tileSize {
+					capImg.SetNRGBA(x, v, px)
+				} else {
+					extImg.SetNRGBA(x, v-tileSize, px)
+				}
 			}
 		}
+		ft.Caps = append(ft.Caps, capImg)
+		ft.Exts = append(ft.Exts, extImg)
 	}
 	// Blocking rects: runs of face/outline columns (stairs stay walkable).
 	for x := 0; x < tileSize; {
@@ -360,6 +395,21 @@ func (src Source) grow(t *image.NRGBA, extend int) *FaceTile {
 		ft.ExtCollision = append(ft.ExtCollision, [4]int{start, 0, x - start, extend})
 	}
 	return ft
+}
+
+// combine draws an extension (from the face above) and a cap into one tile.
+func combine(ext, capImg *image.NRGBA) *image.NRGBA {
+	out := image.NewNRGBA(image.Rect(0, 0, tileSize, tileSize))
+	for _, src := range []*image.NRGBA{ext, capImg} {
+		for y := 0; y < tileSize; y++ {
+			for x := 0; x < tileSize; x++ {
+				if c := src.NRGBAAt(x, y); c.A > 0 {
+					out.SetNRGBA(x, y, c)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // Result is everything Build computed.
@@ -377,6 +427,11 @@ func (f *Faces) Build() (*Result, error) {
 	}
 	res := &Result{Placed: map[string]int{}}
 	index := map[string]int{} // "tsx#id" -> FaceTiles index
+	textures := f.textures()
+	top := 0
+	if f.Spec.Texture != nil {
+		top = f.Spec.Texture.Top
+	}
 	for _, src := range f.Spec.Sources {
 		tsxPath := f.path(src.Tileset)
 		info, err := readTsx(tsxPath)
@@ -391,7 +446,7 @@ func (f *Faces) Build() (*Result, error) {
 			if id < 0 || id >= info.count {
 				return nil, fmt.Errorf("%s: tile %d out of range", src.Tileset, id)
 			}
-			ft := src.grow(info.tile(id), f.Spec.Extend)
+			ft := src.grow(info.tile(id), f.Spec.Extend, top, textures)
 			if ft == nil {
 				continue
 			}
@@ -409,9 +464,9 @@ func (f *Faces) Build() (*Result, error) {
 	}
 
 	outBase := f.path(f.Spec.Out)
+	lay := newLayout(res.Tiles)
 	cols := f.Spec.Columns
-	count := 2 * len(res.Tiles)
-	rows := (count + cols - 1) / cols
+	rows := (lay.count + cols - 1) / cols
 	sheet := image.NewNRGBA(image.Rect(0, 0, cols*tileSize, rows*tileSize))
 	put := func(id int, img *image.NRGBA) {
 		ox, oy := (id%cols)*tileSize, (id/cols)*tileSize
@@ -422,17 +477,22 @@ func (f *Faces) Build() (*Result, error) {
 		}
 	}
 	for i, ft := range res.Tiles {
-		put(2*i, ft.Cap)
-		put(2*i+1, ft.Ext)
+		for k := range ft.Caps {
+			put(lay.capID(i, k), ft.Caps[k])
+			put(lay.extID(i, k), ft.Exts[k])
+		}
+	}
+	for j, c := range lay.combos {
+		put(lay.comboBase+j, combine(res.Tiles[c[0]].Exts[0], res.Tiles[c[1]].Caps[0]))
 	}
 	res.Outputs = append(res.Outputs,
 		rig.Output{Path: outBase + ".png", Data: rig.EncodePNG(sheet)},
-		rig.Output{Path: outBase + ".tsx", Data: []byte(f.tsx(res.Tiles, outBase, cols, rows))},
+		rig.Output{Path: outBase + ".tsx", Data: []byte(f.tsx(res.Tiles, lay, outBase, cols, rows))},
 	)
 
 	for _, m := range f.Spec.Maps {
 		mapPath := f.path(m)
-		out, placed, err := f.applyMap(mapPath, outBase+".tsx", count, index)
+		out, placed, err := f.applyMap(mapPath, outBase+".tsx", lay, index)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", mapPath, err)
 		}
@@ -442,30 +502,63 @@ func (f *Faces) Build() (*Result, error) {
 	return res, nil
 }
 
-func (f *Faces) tsx(tiles []*FaceTile, outBase string, cols, rows int) string {
+// layout numbers the generated tiles: per face tile i and variant k a cap
+// (even) and its extension (odd), then one combined tile per combo.
+type layout struct {
+	variants  int
+	combos    [][2]int       // (face above, face below) tile indices
+	comboID   map[[2]int]int // -> tile id
+	comboBase int
+	count     int
+}
+
+func newLayout(tiles []*FaceTile) *layout {
+	l := &layout{variants: len(tiles[0].Caps), comboID: map[[2]int]int{}}
+	l.comboBase = 2 * len(tiles) * l.variants
+	l.combos = combos(tiles)
+	for j, c := range l.combos {
+		l.comboID[c] = l.comboBase + j
+	}
+	l.count = l.comboBase + len(l.combos)
+	return l
+}
+
+func (l *layout) capID(i, k int) int { return 2 * (i*l.variants + k) }
+func (l *layout) extID(i, k int) int { return 2*(i*l.variants+k) + 1 }
+
+func (f *Faces) tsx(tiles []*FaceTile, lay *layout, outBase string, cols, rows int) string {
 	var b strings.Builder
 	name := filepath.Base(outBase)
 	fmt.Fprintf(&b, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
 	fmt.Fprintf(&b, "<!-- Generated by `spritegen tiles faces` from res/sprites/faces/faces.yml; do not edit.\n")
-	fmt.Fprintf(&b, "     Even ids: caps over a face tile. Odd ids: the face's extension into the cell below. -->\n")
+	fmt.Fprintf(&b, "     Per face tile and variant: a cap over the face tile (even id) and the face's\n")
+	fmt.Fprintf(&b, "     extension into the cell below (odd id); then combined tiles (a cap under the\n")
+	fmt.Fprintf(&b, "     extension of the face above). The face property names the parts. -->\n")
 	fmt.Fprintf(&b, "<tileset version=\"1.10\" tiledversion=\"1.12.2\" name=\"%s\" tilewidth=\"%d\" tileheight=\"%d\" tilecount=\"%d\" columns=\"%d\">\n",
-		name, tileSize, tileSize, 2*len(tiles), cols)
+		name, tileSize, tileSize, lay.count, cols)
 	fmt.Fprintf(&b, " <image source=\"%s.png\" width=\"%d\" height=\"%d\"/>\n", name, cols*tileSize, rows*tileSize)
-	for i, ft := range tiles {
-		from := fmt.Sprintf("%s#%d", strings.TrimSuffix(filepath.Base(ft.Tileset), ".tsx"), ft.ID)
-		for k, part := range []string{"cap", "extension"} {
-			fmt.Fprintf(&b, " <tile id=\"%d\">\n  <properties>\n", 2*i+k)
-			fmt.Fprintf(&b, "   <property name=\"face\" value=\"%s %s\"/>\n", part, from)
-			fmt.Fprintf(&b, "   <property name=\"overlay\" type=\"bool\" value=\"true\"/>\n  </properties>\n")
-			if k == 1 && len(ft.ExtCollision) > 0 {
-				fmt.Fprintf(&b, "  <objectgroup draworder=\"index\" id=\"2\">\n")
-				for j, r := range ft.ExtCollision {
-					fmt.Fprintf(&b, "   <object id=\"%d\" x=\"%d\" y=\"%d\" width=\"%d\" height=\"%d\"/>\n", j+1, r[0], r[1], r[2], r[3])
-				}
-				fmt.Fprintf(&b, "  </objectgroup>\n")
+	tile := func(id int, face string, collision [][4]int) {
+		fmt.Fprintf(&b, " <tile id=\"%d\">\n  <properties>\n", id)
+		fmt.Fprintf(&b, "   <property name=\"face\" value=\"%s\"/>\n", face)
+		fmt.Fprintf(&b, "   <property name=\"overlay\" type=\"bool\" value=\"true\"/>\n  </properties>\n")
+		if len(collision) > 0 {
+			fmt.Fprintf(&b, "  <objectgroup draworder=\"index\" id=\"2\">\n")
+			for j, r := range collision {
+				fmt.Fprintf(&b, "   <object id=\"%d\" x=\"%d\" y=\"%d\" width=\"%d\" height=\"%d\"/>\n", j+1, r[0], r[1], r[2], r[3])
 			}
-			fmt.Fprintf(&b, " </tile>\n")
+			fmt.Fprintf(&b, "  </objectgroup>\n")
 		}
+		fmt.Fprintf(&b, " </tile>\n")
+	}
+	for i, ft := range tiles {
+		for k := range ft.Caps {
+			tile(lay.capID(i, k), fmt.Sprintf("cap %s v%d", ft.Key(), k), nil)
+			tile(lay.extID(i, k), fmt.Sprintf("extension %s v%d", ft.Key(), k), ft.ExtCollision)
+		}
+	}
+	for j, c := range lay.combos {
+		above, below := tiles[c[0]], tiles[c[1]]
+		tile(lay.comboBase+j, fmt.Sprintf("cap %s v0 + extension %s v0", below.Key(), above.Key()), above.ExtCollision)
 	}
 	fmt.Fprintf(&b, "</tileset>\n")
 	return b.String()
@@ -497,7 +590,8 @@ type tmjMap struct {
 
 const gidMask = 0x1fffffff
 
-func (f *Faces) applyMap(mapPath, outTsx string, count int, index map[string]int) ([]byte, int, error) {
+func (f *Faces) applyMap(mapPath, outTsx string, lay *layout, index map[string]int) ([]byte, int, error) {
+	count := lay.count
 	raw, err := os.ReadFile(mapPath)
 	if err != nil {
 		return nil, 0, err
@@ -508,9 +602,21 @@ func (f *Faces) applyMap(mapPath, outTsx string, count int, index map[string]int
 		return nil, 0, err
 	}
 	dir := filepath.Dir(mapPath)
+	// Our tileset may have grown: make room for it in the gid ranges (the
+	// way Tiled renumbers later tilesets), then read the map again.
+	for _, t := range m.Tilesets {
+		if t.Source != "" && filepath.Clean(filepath.Join(dir, filepath.FromSlash(t.Source))) == outTsx {
+			if text, err = ensureRoom(text, t.FirstGID, count); err != nil {
+				return nil, 0, err
+			}
+			if err := json.Unmarshal([]byte(text), &m); err != nil {
+				return nil, 0, err
+			}
+		}
+	}
 	hasGenerated := false
 	for _, l := range m.Layers {
-		hasGenerated = hasGenerated || l.Name == CapLayer || l.Name == FaceLayer
+		hasGenerated = hasGenerated || l.Name == CapLayer || l.Name == FaceLayer || l.Name == OldFaceLayer
 	}
 	original := raw
 
@@ -522,20 +628,13 @@ func (f *Faces) applyMap(mapPath, outTsx string, count int, index map[string]int
 	}
 	var sets []ts
 	ourFirst, maxEnd := 0, 1
-	for i, t := range m.Tilesets {
+	for _, t := range m.Tilesets {
 		s := ts{first: t.FirstGID}
 		n := t.TileCount
 		if t.Source != "" {
 			s.path = filepath.Clean(filepath.Join(dir, filepath.FromSlash(t.Source)))
 			if s.path == outTsx {
 				ourFirst = t.FirstGID
-				if i != len(m.Tilesets)-1 {
-					// It may grow; only the last tileset can safely.
-					next := m.Tilesets[i+1].FirstGID
-					if t.FirstGID+count > next {
-						return nil, 0, fmt.Errorf("%s needs %d gids but the next tileset starts at %d; move it last", filepath.Base(outTsx), count, next)
-					}
-				}
 				continue
 			}
 			info, err := readTsx(s.path)
@@ -589,10 +688,10 @@ func (f *Faces) applyMap(mapPath, outTsx string, count int, index map[string]int
 
 	// The visible (topmost non-decor) tile of each cell decides.
 	W, H := m.Width, m.Height
-	caps := make([]int64, W*H)
-	exts := make([]int64, W*H)
+	faceAt := make([]int, W*H) // FaceTiles index, or -1
 	placed := 0
 	for cell := 0; cell < W*H; cell++ {
+		faceAt[cell] = -1
 		for li := len(m.Layers) - 1; li >= 0; li-- {
 			l := m.Layers[li]
 			if l.Type != "tilelayer" || isGenerated(l.Name) || cell >= len(l.Data) || l.Data[cell] == 0 {
@@ -603,26 +702,47 @@ func (f *Faces) applyMap(mapPath, outTsx string, count int, index map[string]int
 				continue
 			}
 			if i, ok := index[fmt.Sprintf("%s#%d", path, local)]; ok {
-				caps[cell] = int64(ourFirst + 2*i)
-				if below := cell + W; below < W*H {
-					exts[below] = int64(ourFirst + 2*i + 1)
-				}
+				faceAt[cell] = i
 				placed++
 			}
 			break
 		}
 	}
+	isFace := func(x, y int) bool { return faceAt[y*W+x] >= 0 }
+	variant := VariantAt(W, H, lay.variants, isFace)
+	// One layer: each cell's cap, the extension of the face above, or both.
+	faces := make([]int64, W*H)
+	for y := 0; y < H; y++ {
+		for x := 0; x < W; x++ {
+			below := faceAt[y*W+x]
+			above := -1
+			if y > 0 {
+				above = faceAt[(y-1)*W+x]
+			}
+			id := -1
+			switch {
+			case above >= 0 && below >= 0:
+				id = lay.comboID[[2]int{above, below}]
+			case below >= 0:
+				id = lay.capID(below, variant(x, y))
+			case above >= 0:
+				id = lay.extID(above, variant(x, y-1))
+			}
+			if id >= 0 {
+				faces[y*W+x] = int64(ourFirst + id)
+			}
+		}
+	}
 
 	if placed == 0 && !hasGenerated {
-		text = string(original) // no cliffs: no hill layers (nor their tileset)
+		text = string(original) // no cliffs: no hill layer (nor its tileset)
 	} else {
-		// Write (or replace) the two generated layers above the map's own.
-		for _, gen := range []struct {
-			name string
-			data []int64
-		}{{CapLayer, caps}, {FaceLayer, exts}} {
-			text, err = upsertLayer(text, gen.name, gen.data, W, H)
-			if err != nil {
+		text, err = upsertLayer(text, FaceLayer, faces, W, H)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, old := range []string{CapLayer, OldFaceLayer} {
+			if text, err = removeLayer(text, old); err != nil {
 				return nil, 0, err
 			}
 		}
@@ -643,10 +763,37 @@ func (f *Faces) applyMap(mapPath, outTsx string, count int, index map[string]int
 	return []byte(text), placed, nil
 }
 
+// removeLayer drops the named layer, if the map has it.
+func removeLayer(text, name string) (string, error) {
+	elems, _, err := arrayElements(text, `"layers":`)
+	if err != nil {
+		return "", err
+	}
+	for i, e := range elems {
+		var l tmjLayer
+		if err := json.Unmarshal([]byte(text[e[0]:e[1]]), &l); err != nil {
+			return "", err
+		}
+		if l.Name != name {
+			continue
+		}
+		if i > 0 {
+			return text[:elems[i-1][1]] + text[e[1]:], nil
+		}
+		if len(elems) > 1 {
+			return text[:e[0]] + text[elems[1][0]:], nil
+		}
+		return text[:e[0]] + text[e[1]:], nil
+	}
+	return text, nil
+}
+
 var reNextLayer = regexp.MustCompile(`"nextlayerid":\s*(\d+)`)
 
 // upsertLayer replaces the named layer's data, or inserts a new locked tile
-// layer after the last tile layer, in Tiled's own formatting.
+// layer after the last tile layer of level 2 or below (a standard name
+// starting 3_ or higher is a wall; other names count as low), in Tiled's own
+// formatting.
 func upsertLayer(text, name string, data []int64, w, h int) (string, error) {
 	elems, _, err := arrayElements(text, `"layers":`)
 	if err != nil {
@@ -662,7 +809,7 @@ func upsertLayer(text, name string, data []int64, w, h int) (string, error) {
 			// e[0] is the "{", after the indentation layerText also writes.
 			return text[:e[0]] + strings.TrimLeft(layerText(name, l.ID, data, w, h), " ") + text[e[1]:], nil
 		}
-		if l.Type == "tilelayer" {
+		if l.Type == "tilelayer" && layerLevel(l.Name) <= 2 {
 			lastTile = i
 		}
 	}
@@ -678,6 +825,15 @@ func upsertLayer(text, name string, data []int64, w, h int) (string, error) {
 	elems, _, _ = arrayElements(text, `"layers":`)
 	at := elems[lastTile][1]
 	return text[:at] + ", \n" + layerText(name, id, data, w, h) + text[at:], nil
+}
+
+// layerLevel is the level a standard layer name starts with ("3_wall",
+// "3_wall faces (generated)": 3), or 0 for any other name.
+func layerLevel(name string) int {
+	if len(name) >= 2 && name[0] >= '0' && name[0] <= '9' && name[1] == '_' {
+		return int(name[0] - '0')
+	}
+	return 0
 }
 
 func layerText(name string, id int, data []int64, w, h int) string {
